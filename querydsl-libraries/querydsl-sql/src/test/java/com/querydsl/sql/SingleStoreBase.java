@@ -20,7 +20,7 @@ public abstract class SingleStoreBase extends AbstractBaseTest {
 
   private SingleStoreQueryFactory queryFactory;
 
-  private void reset() {
+  private void restoreSurveyFixture() {
     delete(survey).execute();
     insert(survey).values(1, "Hello World", "Hello").execute();
   }
@@ -28,12 +28,12 @@ public abstract class SingleStoreBase extends AbstractBaseTest {
   @BeforeEach
   public void setUp() throws SQLException {
     queryFactory = new SingleStoreQueryFactory(configuration, () -> connection);
-    reset();
+    restoreSurveyFixture();
   }
 
   @AfterEach
   public void tearDown() {
-    reset();
+    restoreSurveyFixture();
   }
 
   @Test
@@ -156,7 +156,6 @@ public abstract class SingleStoreBase extends AbstractBaseTest {
     assertThat(queryFactory.select(survey.id).from(survey).forUpdate().fetch()).hasSize(1);
   }
 
-  @SuppressWarnings("deprecation")
   @Test
   public void forShare_unsupported() {
     assertThatThrownBy(() -> queryFactory.select(survey.id).from(survey).forShare())
@@ -180,11 +179,12 @@ public abstract class SingleStoreBase extends AbstractBaseTest {
 
   @Test
   public void timestamp_fractionalSeconds() {
-    var value = "2000-02-10 10:11:12.123456";
+    var timestampText = "2000-02-10 10:11:12.123456";
     var literal =
         Expressions.dateTimeTemplate(
-            Timestamp.class, configuration.getTemplates().serialize(value, Types.TIMESTAMP));
-    assertThat(queryFactory.select(literal).fetchOne()).isEqualTo(Timestamp.valueOf(value));
+            Timestamp.class,
+            configuration.getTemplates().serialize(timestampText, Types.TIMESTAMP));
+    assertThat(queryFactory.select(literal).fetchOne()).isEqualTo(Timestamp.valueOf(timestampText));
   }
 
   @Test

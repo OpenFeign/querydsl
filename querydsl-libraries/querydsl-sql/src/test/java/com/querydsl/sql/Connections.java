@@ -774,7 +774,7 @@ public final class Connections {
       return;
     }
 
-    createMySQLCompatibleTables(c, stmt);
+    createMySQLCompatibleTables(c, stmt, false);
     mysqlInited = true;
   }
 
@@ -789,7 +789,7 @@ public final class Connections {
       return;
     }
 
-    createMySQLCompatibleTables(c, stmt);
+    createMySQLCompatibleTables(c, stmt, false);
     mariadbInited = true;
   }
 
@@ -805,54 +805,7 @@ public final class Connections {
       return;
     }
 
-    var leftovers = new ArrayList<String>();
-    try (var rs =
-        stmt.executeQuery(
-            "select table_name from information_schema.tables"
-                + " where table_schema = database() and table_type = 'BASE TABLE'")) {
-      while (rs.next()) {
-        leftovers.add(rs.getString(1));
-      }
-    }
-    for (String table : leftovers) {
-      stmt.execute("drop table if exists `" + table + "`");
-    }
-
-    stmt.execute(
-        """
-        create table SURVEY(ID int primary key auto_increment, \
-        NAME varchar(30),\
-        NAME2 varchar(30))\
-        """);
-    stmt.execute("insert into SURVEY values (1,'Hello World','Hello');");
-
-    stmt.execute(CREATE_TABLE_TEST);
-    try (var pstmt = c.prepareStatement(INSERT_INTO_TEST_VALUES)) {
-      for (var i = 0; i < TEST_ROW_COUNT; i++) {
-        pstmt.setString(1, "name" + i);
-        pstmt.addBatch();
-      }
-      pstmt.executeBatch();
-    }
-
-    stmt.execute(
-        """
-        create table EMPLOYEE ( \
-        ID INT PRIMARY KEY AUTO_INCREMENT, \
-        FIRSTNAME VARCHAR(50), \
-        LASTNAME VARCHAR(50), \
-        SALARY DECIMAL, \
-        DATEFIELD DATE, \
-        TIMEFIELD TIME, \
-        SUPERIOR_ID INT \
-        )\
-        """);
-    addEmployees(INSERT_INTO_EMPLOYEE);
-
-    stmt.execute(CREATE_TABLE_TIMETEST);
-    stmt.execute(CREATE_TABLE_DATETEST);
-    stmt.execute("create table NUMBER_TEST(col1 tinyint(1))");
-    stmt.execute("create table XML_TEST(COL varchar(128))");
+    createMySQLCompatibleTables(c, stmt, true);
     syncAutoIncrement(stmt);
     singleStoreInited = true;
   }
@@ -863,7 +816,7 @@ public final class Connections {
     stmt.execute("aggregator sync auto_increment on querydsl.EMPLOYEE all");
   }
 
-  private static void createMySQLCompatibleTables(Connection c, Statement stmt)
+  private static void createMySQLCompatibleTables(Connection c, Statement stmt, boolean singleStore)
       throws SQLException {
     // The shared MySQL database accumulates tables from other suites under two naming conventions:
     // Hibernate keeps the entity case (Child2) while EclipseLink upper-cases it (CHILD2). On a
@@ -879,22 +832,26 @@ public final class Connections {
         leftovers.add(rs.getString(1));
       }
     }
-    stmt.execute("SET FOREIGN_KEY_CHECKS = 0");
+    if (!singleStore) {
+      stmt.execute("SET FOREIGN_KEY_CHECKS = 0");
+    }
     for (String table : leftovers) {
       stmt.execute("drop table if exists `" + table + "`");
     }
-    stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
+    if (!singleStore) {
+      stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
 
-    // shapes
-    stmt.execute("drop table if exists SHAPES");
-    stmt.execute("create table SHAPES (ID int not null primary key, GEOMETRY geometry)");
-    for (Map.Entry<Integer, String> entry : getSpatialData().entrySet()) {
-      stmt.execute(
-          "insert into SHAPES values("
-              + entry.getKey()
-              + ", ST_GeomFromText('"
-              + entry.getValue()
-              + "'))");
+      // shapes
+      stmt.execute("drop table if exists SHAPES");
+      stmt.execute("create table SHAPES (ID int not null primary key, GEOMETRY geometry)");
+      for (Map.Entry<Integer, String> entry : getSpatialData().entrySet()) {
+        stmt.execute(
+            "insert into SHAPES values("
+                + entry.getKey()
+                + ", ST_GeomFromText('"
+                + entry.getValue()
+                + "'))");
+      }
     }
 
     // survey
@@ -930,10 +887,11 @@ public final class Connections {
         SALARY DECIMAL, \
         DATEFIELD DATE, \
         TIMEFIELD TIME, \
-        SUPERIOR_ID INT, \
-        CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID) \
-        )\
-        """);
+        SUPERIOR_ID INT\
+        """
+            + (singleStore
+                ? ")"
+                : ", CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID))"));
 
     addEmployees(INSERT_INTO_EMPLOYEE);
 

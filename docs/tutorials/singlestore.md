@@ -8,7 +8,7 @@ nav_order: 11
 # Querying SingleStore
 
 SingleStore is supported by the `querydsl-sql` module through
-`SingleStoreTemplates`, `SingleStoreQuery` and `SingleStoreQueryFactory`.
+`SingleStoreTemplates` and `SingleStoreQueryFactory`.
 Everything described in [Querying SQL]({{ site.baseurl }}/tutorials/sql) applies;
 this page covers what is specific to SingleStore.
 
@@ -64,18 +64,20 @@ Generate query types from the database schema with the `querydsl-maven-plugin`
 </plugin>
 ```
 
-SingleStore has no foreign keys and its driver rejects foreign key metadata
-lookups. The exporter skips those lookups, so the generated types contain
-primary keys but no `ForeignKey` members; write joins with explicit `on(...)`
+SingleStore has no foreign keys, and its driver fails on foreign key metadata
+lookups. The exporter therefore skips those lookups. The generated types contain
+primary keys but no `ForeignKey` members, so write joins with explicit `on(...)`
 conditions.
 
 ## Templates Detection
 
 `SQLTemplatesRegistry` returns `SingleStoreTemplates` for connections made with
-the SingleStore driver, which reports the product name `SingleStore`. When you
+the SingleStore driver, which reports the product name `SingleStore`. If you
 connect through MySQL Connector/J, or set `useMysqlMetadata=true` on the
-SingleStore driver, the server is reported as MySQL and the registry returns
-`MySQLTemplates`. Configure `SingleStoreTemplates` explicitly in that case:
+SingleStore driver, the driver reports the server as MySQL and the registry
+returns `MySQLTemplates`. Those templates do not fit SingleStore; for example,
+their `forShare()` emits `LOCK IN SHARE MODE`, which SingleStore rejects. In that
+case, configure `SingleStoreTemplates` explicitly:
 
 ```java
 SQLTemplates templates = SingleStoreTemplates.builder().build();
@@ -86,8 +88,9 @@ SingleStoreQueryFactory queryFactory =
 
 ## Queries and DML
 
-`SingleStoreQueryFactory` creates `SingleStoreQuery` instances and the usual
-insert, update, delete and merge clauses. It also offers:
+`SingleStoreQueryFactory` is a `SQLQueryFactory`, so it creates `SQLQuery`
+instances and the usual insert, update, delete and merge clauses. It also offers
+the MySQL insert variants:
 
 ```java
 // insert ignore into SURVEY ...
@@ -106,10 +109,13 @@ queryFactory.replace(survey)
 `merge(...)` is emulated with a select followed by an update or an insert,
 because SingleStore has no `MERGE` statement.
 
-`SingleStoreQuery` does not expose the MySQL-only hints of `MySQLQuery`
-(`straightJoin`, `calcFoundRows`, `lockInShareMode`, buffer and priority hints).
-`forUpdate()` is supported. `forShare()` is deprecated on `SingleStoreQuery` and
-always throws; `forShare(true)` falls back to `forUpdate()`.
+The MySQL-only query hints of `MySQLQuery` (`straightJoin`, `calcFoundRows`,
+`lockInShareMode`, buffer and priority hints) are not available. `forUpdate()`
+is supported. `forShare()` throws, and `forShare(true)` falls back to
+`forUpdate()`.
+
+`insertOnDuplicateKeyUpdate(entity, String)` inlines the clause without escaping.
+Use the `Expression` overloads for anything that is not a constant.
 
 ## SingleStore Constraints
 
@@ -125,10 +131,10 @@ always throws; `forShare(true)` falls back to `forUpdate()`.
 - `corr`, `covar_pop`, `covar_samp`, `cume_dist` and the `regr_*` window
   functions are not supported.
 - `update ... limit` must be constrained to a single partition.
-- SingleStore applies a trailing `order by` of a `union` to its last branch, so
-  `SingleStoreTemplates` wraps unions in a derived table. Branches of a union
-  must therefore have unique column labels.
-- The auto increment counter does not move past explicitly inserted ids, so
-  generated keys can collide with ids inserted explicitly before them. Avoid
-  mixing both, or run `aggregator sync auto_increment on db.table all` after
-  explicit inserts. That command must run on the master aggregator.
+- SingleStore applies a trailing `order by` on a `union` to the last branch
+  only. `SingleStoreTemplates` therefore wraps unions in a derived table, so
+  every branch of a union must have unique column labels.
+- The auto increment counter does not move past IDs you insert explicitly, so
+  generated keys can collide with them. Avoid mixing explicit and generated IDs,
+  or run `aggregator sync auto_increment on db.table all` after explicit inserts.
+  That command must run on the master aggregator.
