@@ -79,10 +79,37 @@ public class DuckDBQuery<T> extends AbstractSQLQuery<T, DuckDBQuery<T>> {
    * Not supported, DuckDB has no row level locking
    *
    * @throws QueryException always
+   * @deprecated DuckDB has no row level locking
    */
+  @Deprecated
   @Override
   public DuckDBQuery<T> forUpdate() {
     throw new QueryException("DuckDB does not support FOR UPDATE");
+  }
+
+  /**
+   * Not supported, DuckDB has no row level locking
+   *
+   * @throws QueryException always
+   * @deprecated DuckDB has no row level locking
+   */
+  @Deprecated
+  @Override
+  public DuckDBQuery<T> forShare() {
+    return forShare(false);
+  }
+
+  /**
+   * Not supported, DuckDB has no row level locking
+   *
+   * @param fallbackToForUpdate ignored, FOR UPDATE is not supported either
+   * @throws QueryException always
+   * @deprecated DuckDB has no row level locking
+   */
+  @Deprecated
+  @Override
+  public DuckDBQuery<T> forShare(boolean fallbackToForUpdate) {
+    throw new QueryException("DuckDB does not support FOR SHARE");
   }
 
   @Override

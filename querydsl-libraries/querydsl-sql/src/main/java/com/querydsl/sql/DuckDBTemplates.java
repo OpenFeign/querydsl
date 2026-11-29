@@ -14,6 +14,12 @@
 package com.querydsl.sql;
 
 import com.querydsl.core.types.Ops;
+import com.querydsl.sql.types.BigIntegerType;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Types;
 
 /**
@@ -22,6 +28,32 @@ import java.sql.Types;
  * <p>tested with DuckDB 2.0
  */
 public class DuckDBTemplates extends SQLTemplates {
+
+  private static final class HugeIntType extends BigIntegerType {
+
+    @Override
+    public BigInteger getValue(ResultSet rs, int startIndex) throws SQLException {
+      var value = rs.getObject(startIndex);
+      if (value == null || value instanceof BigInteger) {
+        return (BigInteger) value;
+      } else if (value instanceof BigDecimal decimal) {
+        return decimal.toBigInteger();
+      } else if (value instanceof Number number) {
+        return BigInteger.valueOf(number.longValue());
+      }
+      return new BigInteger(value.toString());
+    }
+
+    @Override
+    public void setValue(PreparedStatement st, int startIndex, BigInteger value)
+        throws SQLException {
+      if (value.bitLength() < 128) {
+        st.setObject(startIndex, value);
+      } else {
+        st.setString(startIndex, value.toString());
+      }
+    }
+  }
 
   @SuppressWarnings("FieldNameHidesFieldInSuperclass") // Intentional
   public static final DuckDBTemplates DEFAULT = new DuckDBTemplates();
@@ -51,6 +83,7 @@ public class DuckDBTemplates extends SQLTemplates {
     setDefaultValues("\ndefault values");
     setSupportsUnquotedReservedWordsAsIdentifier(true);
     setForShareSupported(false);
+    addCustomType(new HugeIntType());
 
     setPrecedence(Precedence.COMPARISON - 3, Ops.IS_NULL, Ops.IS_NOT_NULL);
     setPrecedence(Precedence.COMPARISON - 2, Ops.CONCAT);
@@ -125,9 +158,10 @@ public class DuckDBTemplates extends SQLTemplates {
     var monthsDiff = "(" + yearsDiff + " * 12 + date_part('month', age({1}, {0})))";
     var weeksDiff = "trunc((cast({1} as date) - cast({0} as date))/7)";
     var daysDiff = "(cast({1} as date) - cast({0} as date))";
-    var hoursDiff = "(" + daysDiff + " * 24 + date_part('hour', age({1}, {0})))";
-    var minutesDiff = "(" + hoursDiff + " * 60 + date_part('minute', age({1}, {0})))";
-    var secondsDiff = "(" + minutesDiff + " * 60 + date_part('second', age({1}, {0})))";
+    var elapsedSeconds = "(epoch(cast({1} as timestamp)) - epoch(cast({0} as timestamp)))";
+    var hoursDiff = "cast(trunc(" + elapsedSeconds + " / 3600) as bigint)";
+    var minutesDiff = "cast(trunc(" + elapsedSeconds + " / 60) as bigint)";
+    var secondsDiff = "cast(trunc" + elapsedSeconds + " as bigint)";
 
     add(Ops.DateTimeOps.DIFF_YEARS, yearsDiff);
     add(Ops.DateTimeOps.DIFF_MONTHS, monthsDiff);

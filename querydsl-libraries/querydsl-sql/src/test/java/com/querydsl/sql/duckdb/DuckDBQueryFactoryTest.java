@@ -5,11 +5,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.querydsl.core.QueryException;
 import com.querydsl.core.types.Path;
+import com.querydsl.core.types.dsl.ComparablePath;
+import com.querydsl.core.types.dsl.DateTimeExpression;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.NumberPath;
+import com.querydsl.sql.ColumnMetadata;
 import com.querydsl.sql.Connections;
+import com.querydsl.sql.DatePart;
 import com.querydsl.sql.DuckDBTemplates;
+import com.querydsl.sql.RelationalPathBase;
 import com.querydsl.sql.SQLExpressions;
 import com.querydsl.sql.SQLTemplatesRegistry;
 import com.querydsl.sql.domain.QEmployee;
+import java.math.BigInteger;
+import java.sql.Timestamp;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,11 +32,35 @@ public class DuckDBQueryFactoryTest {
 
   private static final QEmployee employee = new QEmployee("e");
 
+  private static final QAccount account = new QAccount();
+
+  private static class QAccount extends RelationalPathBase<QAccount> {
+
+    final NumberPath<BigInteger> id = createNumber("id", BigInteger.class);
+
+    final NumberPath<BigInteger> balance = createNumber("balance", BigInteger.class);
+
+    final NumberPath<BigInteger> total = createNumber("total", BigInteger.class);
+
+    final ComparablePath<UUID> externalId = createComparable("externalId", UUID.class);
+
+    QAccount() {
+      super(QAccount.class, "account", "", "ACCOUNT");
+      addMetadata(id, ColumnMetadata.named("ID"));
+      addMetadata(balance, ColumnMetadata.named("BALANCE"));
+      addMetadata(total, ColumnMetadata.named("TOTAL"));
+      addMetadata(externalId, ColumnMetadata.named("EXTERNAL_ID"));
+    }
+  }
+
   private DuckDBQueryFactory queryFactory;
 
   @BeforeAll
   public static void setUpClass() throws Exception {
     Connections.initDuckDB();
+    Connections.getStatement()
+        .execute(
+            "create table ACCOUNT (ID hugeint primary key, BALANCE ubigint, TOTAL uhugeint, EXTERNAL_ID uuid)");
   }
 
   @AfterAll
@@ -89,9 +123,60 @@ public class DuckDBQueryFactoryTest {
   @Test
   public void forShare_isRejected() {
     assertThatThrownBy(() -> queryFactory.selectFrom(employee).forShare())
-        .isInstanceOf(QueryException.class);
+        .isInstanceOf(QueryException.class)
+        .hasMessage("DuckDB does not support FOR SHARE");
     assertThatThrownBy(() -> queryFactory.selectFrom(employee).forShare(true))
-        .isInstanceOf(QueryException.class);
+        .isInstanceOf(QueryException.class)
+        .hasMessage("DuckDB does not support FOR SHARE");
+  }
+
+  @Test
+  public void datediff_timeUnits_overMoreThanAMonth() {
+    var start = Timestamp.valueOf("2020-01-01 23:00:00");
+    var end = Timestamp.valueOf("2020-03-02 01:00:30");
+
+    assertThat(datediff(DatePart.hour, start, end)).isEqualTo(1442);
+    assertThat(datediff(DatePart.minute, start, end)).isEqualTo(86520);
+    assertThat(datediff(DatePart.second, start, end)).isEqualTo(5191230);
+    assertThat(datediff(DatePart.hour, end, start)).isEqualTo(-1442);
+    assertThat(datediff(DatePart.minute, end, start)).isEqualTo(-86520);
+    assertThat(datediff(DatePart.second, end, start)).isEqualTo(-5191230);
+  }
+
+  @Test
+  public void datediff_timeUnits_acrossLeapDay() {
+    var start = Timestamp.valueOf("2020-01-31 10:30:15");
+    var end = Timestamp.valueOf("2020-03-01 09:15:10");
+
+    assertThat(datediff(DatePart.hour, start, end)).isEqualTo(718);
+    assertThat(datediff(DatePart.minute, start, end)).isEqualTo(43124);
+    assertThat(datediff(DatePart.second, start, end)).isEqualTo(2587495);
+  }
+
+  @Test
+  public void hugeint_ubigint_uuid_roundTrip() {
+    var id = new BigInteger("170141183460469231731687303715884105727");
+    var balance = new BigInteger("18446744073709551615");
+    var total = new BigInteger("340282366920938463463374607431768211455");
+    var externalId = UUID.randomUUID();
+
+    queryFactory
+        .insert(account)
+        .set(account.id, id)
+        .set(account.balance, balance)
+        .set(account.total, total)
+        .set(account.externalId, externalId)
+        .execute();
+
+    var row =
+        queryFactory
+            .select(account.id, account.balance, account.total, account.externalId)
+            .from(account)
+            .fetchOne();
+    assertThat(row.get(account.id)).isEqualTo(id);
+    assertThat(row.get(account.balance)).isEqualTo(balance);
+    assertThat(row.get(account.total)).isEqualTo(total);
+    assertThat(row.get(account.externalId)).isEqualTo(externalId);
   }
 
   @Test
@@ -215,6 +300,12 @@ public class DuckDBQueryFactoryTest {
     assertThat(id).isGreaterThanOrEqualTo(100);
     assertThat(firstname(id)).isEqualTo("Generated");
     queryFactory.delete(employee).where(employee.id.eq(id)).execute();
+  }
+
+  private Integer datediff(DatePart unit, Timestamp start, Timestamp end) {
+    DateTimeExpression<Timestamp> endExpr =
+        Expressions.dateTimeTemplate(Timestamp.class, "{0}", end);
+    return queryFactory.select(SQLExpressions.datediff(unit, start, endExpr)).fetchOne();
   }
 
   private void insertEmployee(int id, String firstname) {
