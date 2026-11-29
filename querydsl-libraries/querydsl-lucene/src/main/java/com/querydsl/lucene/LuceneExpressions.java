@@ -22,25 +22,25 @@ import org.apache.lucene.search.Query;
 /** Lucene specific predicates */
 public final class LuceneExpressions {
 
-  public static BooleanExpression fuzzyLike(Path<String> path, String value) {
-    return query(new FuzzyQuery(term(path, value)));
+  public static BooleanExpression fuzzyLike(Path<String> path, String termText) {
+    return wrapQuery(new FuzzyQuery(createTerm(path, termText)));
   }
 
-  public static BooleanExpression fuzzyLike(Path<String> path, String value, int maxEdits) {
-    return query(new FuzzyQuery(term(path, value), maxEdits));
+  public static BooleanExpression fuzzyLike(Path<String> path, String termText, int maxEdits) {
+    return wrapQuery(new FuzzyQuery(createTerm(path, termText), maxEdits));
   }
 
   public static BooleanExpression fuzzyLike(
-      Path<String> path, String value, int maxEdits, int prefixLength) {
-    return query(new FuzzyQuery(term(path, value), maxEdits, prefixLength));
+      Path<String> path, String termText, int maxEdits, int prefixLength) {
+    return wrapQuery(new FuzzyQuery(createTerm(path, termText), maxEdits, prefixLength));
   }
 
-  public static BooleanExpression query(Query query) {
-    return new QueryElement(query);
+  public static BooleanExpression wrapQuery(Query luceneQuery) {
+    return new NativeQueryElement(luceneQuery);
   }
 
-  private static Term term(Path<String> path, String value) {
-    return new Term(LuceneSerializer.DEFAULT.toField(path), value);
+  private static Term createTerm(Path<String> path, String termText) {
+    return new Term(LuceneSerializer.DEFAULT.toField(path), termText);
   }
 
   private LuceneExpressions() {}

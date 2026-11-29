@@ -133,7 +133,7 @@ class LuceneQueryTest {
   }
 
   @Test
-  void list_not_sorted_is_by_relevance() {
+  void fetch_not_sorted_is_by_relevance() {
     var documents = query.where(book.text.eq("one ring")).fetch();
     assertThat(documents)
         .extracting(doc -> doc.get("title"))
@@ -141,14 +141,14 @@ class LuceneQueryTest {
   }
 
   @Test
-  void list_not_sorted_limit_and_offset() {
+  void fetch_not_sorted_limit_and_offset() {
     query.where(book.year.between(1800, 2000));
     assertThat(query.limit(2).fetch()).hasSize(2);
     assertThat(query.limit(10).offset(2).fetch()).hasSize(2);
   }
 
   @Test
-  void list_sorted_ascending_by_year() {
+  void fetch_sorted_ascending_by_year() {
     var documents = query.where(book.year.between(1800, 2000)).orderBy(book.year.asc()).fetch();
     assertThat(documents)
         .extracting(doc -> doc.get("year"))
@@ -156,21 +156,21 @@ class LuceneQueryTest {
   }
 
   @Test
-  void list_sorted_ascending_by_year_offset_2() {
+  void fetch_sorted_ascending_by_year_offset_2() {
     var documents = query.orderBy(book.year.asc()).offset(2).fetch();
     assertThat(documents).extracting(doc -> doc.get("year")).containsExactly("1990", "1990");
   }
 
   @Test
-  void list_sorted_ascending_by_year_restrict_limit_2_offset_1() {
+  void fetch_sorted_ascending_by_year_restrict_limit_2_offset_1() {
     var documents = query.orderBy(book.year.asc()).restrict(new QueryModifiers(2L, 1L)).fetch();
     assertThat(documents).extracting(doc -> doc.get("year")).containsExactly("1954", "1990");
   }
 
   @Test
-  void list_sort() {
+  void fetch_lucene_sort() {
     var sort = new Sort(new SortField("title", SortField.Type.STRING, true));
-    var documents = query.orderBy(book.year.asc()).sort(sort).fetch();
+    var documents = query.orderBy(book.year.asc()).orderBy(sort).fetch();
     assertThat(documents)
         .extracting(doc -> doc.get("title"))
         .containsExactly(
@@ -181,7 +181,14 @@ class LuceneQueryTest {
   }
 
   @Test
-  void list_sorted_descending_by_gross() {
+  void fetch_index_order() {
+    assertThat(query.orderBy(Sort.INDEXORDER).limit(2).fetch())
+        .extracting(doc -> doc.get("title"))
+        .containsExactly("Jurassic Park", "Nummisuutarit");
+  }
+
+  @Test
+  void fetch_sorted_descending_by_gross() {
     var documents =
         query.where(book.gross.between(0.0, 1000.00)).orderBy(book.gross.desc()).fetch();
     assertThat(documents)
@@ -190,7 +197,7 @@ class LuceneQueryTest {
   }
 
   @Test
-  void list_sorted_descending_by_year_and_ascending_by_title() {
+  void fetch_sorted_descending_by_year_and_ascending_by_title() {
     var documents = query.orderBy(book.year.desc(), book.title.asc()).limit(2).fetch();
     assertThat(documents)
         .extracting(doc -> doc.get("title"))
@@ -198,7 +205,7 @@ class LuceneQueryTest {
   }
 
   @Test
-  void list_sorted_descending_by_year_and_descending_by_title() {
+  void fetch_sorted_descending_by_year_and_descending_by_title() {
     var documents = query.orderBy(book.year.desc(), book.title.desc()).limit(2).fetch();
     assertThat(documents)
         .extracting(doc -> doc.get("title"))
@@ -217,15 +224,15 @@ class LuceneQueryTest {
   }
 
   @Test
-  void load_paths() {
-    var document = query.where(book.title.ne("")).load(book.title).fetchFirst();
+  void loadOnlyFields_paths() {
+    var document = query.where(book.title.ne("")).loadOnlyFields(book.title).fetchFirst();
     assertThat(document.get("title")).isNotNull();
     assertThat(document.get("year")).isNull();
   }
 
   @Test
-  void load_field_names() {
-    var document = query.load(Set.of("title")).fetch().getFirst();
+  void loadOnlyFields_field_names() {
+    var document = query.loadOnlyFields(Set.of("title")).fetch().getFirst();
     assertThat(document.get("title")).isNotNull();
     assertThat(document.get("year")).isNull();
   }
@@ -298,8 +305,18 @@ class LuceneQueryTest {
   }
 
   @Test
-  void limit_must_be_positive() {
-    assertThatThrownBy(() -> query.limit(0)).isInstanceOf(IllegalArgumentException.class);
+  void limit_zero_returns_no_results() {
+    query.limit(0);
+    assertThat(query.fetch()).isEmpty();
+    assertThat(query.fetchFirst()).isNull();
+    assertThat(query.fetchOne()).isNull();
+    assertThat(query.fetchCount()).isEqualTo(4);
+    assertThat(query.limit(3).fetch()).hasSize(3);
+  }
+
+  @Test
+  void negative_limit_and_offset_are_rejected() {
+    assertThatThrownBy(() -> query.limit(-1)).isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> query.offset(-1)).isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -323,8 +340,8 @@ class LuceneQueryTest {
 
   @Test
   void stream() {
-    try (var titles = query.orderBy(book.year.asc()).stream()) {
-      assertThat(titles.map(doc -> doc.get("title")).findFirst()).contains("Nummisuutarit");
+    try (var documents = query.orderBy(book.year.asc()).stream()) {
+      assertThat(documents.map(doc -> doc.get("title")).findFirst()).contains("Nummisuutarit");
     }
   }
 
@@ -333,10 +350,10 @@ class LuceneQueryTest {
     var directory = new ByteBuffersDirectory();
     new IndexWriter(directory, new IndexWriterConfig()).close();
     try (var reader = DirectoryReader.open(directory)) {
-      var empty = new LuceneQuery(new IndexSearcher(reader));
-      assertThat(empty.fetch()).isEmpty();
-      assertThat(empty.fetchFirst()).isNull();
-      assertThat(empty.fetchCount()).isZero();
+      var emptyIndexQuery = new LuceneQuery(new IndexSearcher(reader));
+      assertThat(emptyIndexQuery.fetch()).isEmpty();
+      assertThat(emptyIndexQuery.fetchFirst()).isNull();
+      assertThat(emptyIndexQuery.fetchCount()).isZero();
     }
   }
 
@@ -358,9 +375,9 @@ class LuceneQueryTest {
 
   @Test
   void function_projection() {
-    var titles =
+    var titleQuery =
         new TypedQuery<>(searcher, doc -> doc.get("title")).orderBy(book.year.asc()).limit(1);
-    assertThat(titles.fetch()).containsExactly("Nummisuutarit");
+    assertThat(titleQuery.fetch()).containsExactly("Nummisuutarit");
   }
 
   @Test

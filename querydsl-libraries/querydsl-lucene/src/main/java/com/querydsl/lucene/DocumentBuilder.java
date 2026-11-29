@@ -36,35 +36,35 @@ final class DocumentBuilder {
     this.mapper = mapper;
   }
 
-  String toField(Path<?> path) {
+  String toFieldName(Path<?> path) {
     return serializer.toField(path);
   }
 
   void set(Path<?> path, @Nullable Object value) {
-    var field = serializer.toField(path);
-    document.removeFields(field);
+    var fieldName = serializer.toField(path);
+    document.removeFields(fieldName);
     if (value instanceof Iterable<?> values) {
       for (Object element : values) {
         if (element != null) {
-          mapper.toFields(path, field, element, true).forEach(document::add);
+          mapper.toFields(path, fieldName, element, true).forEach(document::add);
         }
       }
     } else if (value != null) {
-      mapper.toFields(path, field, value, false).forEach(document::add);
+      mapper.toFields(path, fieldName, value, false).forEach(document::add);
     }
   }
 
   void populate(Path<?> entity, Object bean) {
-    for (var field : entity.getClass().getFields()) {
-      if (Modifier.isStatic(field.getModifiers())
-          || !Path.class.isAssignableFrom(field.getType())) {
+    for (var pathField : entity.getClass().getFields()) {
+      if (Modifier.isStatic(pathField.getModifiers())
+          || !Path.class.isAssignableFrom(pathField.getType())) {
         continue;
       }
-      var path = (Path<?>) read(field, entity);
+      var path = (Path<?>) readField(pathField, entity);
       if (path == null || path.getMetadata().getParent() != entity) {
         continue;
       }
-      var value = property(bean, path.getMetadata().getName());
+      var value = readProperty(bean, path.getMetadata().getName());
       if (path instanceof BeanPath<?> embedded) {
         if (value != null) {
           populate(embedded, value);
@@ -75,7 +75,7 @@ final class DocumentBuilder {
     }
   }
 
-  private static Object property(Object bean, String name) {
+  private static Object readProperty(Object bean, String name) {
     var getter = ReflectionUtils.getGetterOrNull(bean.getClass(), name);
     if (getter != null) {
       getter.setAccessible(true);
@@ -85,15 +85,15 @@ final class DocumentBuilder {
         throw new QueryException(e);
       }
     }
-    var field = ReflectionUtils.getFieldOrNull(bean.getClass(), name);
-    if (field == null) {
+    var beanField = ReflectionUtils.getFieldOrNull(bean.getClass(), name);
+    if (beanField == null) {
       throw new IllegalArgumentException(
           "No property " + name + " on " + bean.getClass().getName());
     }
-    return read(field, bean);
+    return readField(beanField, bean);
   }
 
-  private static Object read(Field field, Object target) {
+  private static Object readField(Field field, Object target) {
     try {
       field.setAccessible(true);
       return field.get(target);
@@ -102,7 +102,7 @@ final class DocumentBuilder {
     }
   }
 
-  void add(IndexableField field) {
+  void addField(IndexableField field) {
     document.add(field);
   }
 
@@ -114,7 +114,7 @@ final class DocumentBuilder {
     return document.getFields().isEmpty();
   }
 
-  Document build() {
+  Document buildAndReset() {
     var built = document;
     document = new Document();
     return built;

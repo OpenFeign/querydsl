@@ -21,7 +21,7 @@ public class TermElement extends StringOperation {
 
   private static final long serialVersionUID = 2350215644019186077L;
 
-  public TermElement(String str) {
-    super(LuceneOps.TERM, ConstantImpl.create(str));
+  public TermElement(String term) {
+    super(LuceneOps.TERM_TEXT, ConstantImpl.create(term));
   }
 }

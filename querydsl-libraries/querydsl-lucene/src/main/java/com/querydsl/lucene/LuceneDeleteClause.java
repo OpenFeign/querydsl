@@ -19,11 +19,16 @@ import com.querydsl.core.dml.DeleteClause;
 import com.querydsl.core.types.ParamExpression;
 import com.querydsl.core.types.Predicate;
 import java.io.IOException;
+import java.util.function.Supplier;
 import org.apache.lucene.index.DirectoryReader;
 import org.apache.lucene.index.IndexWriter;
+import org.apache.lucene.index.Term;
+import org.apache.lucene.search.BooleanClause.Occur;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.MatchAllDocsQuery;
 import org.apache.lucene.search.Query;
+import org.apache.lucene.search.QueryVisitor;
+import org.apache.lucene.util.automaton.ByteRunAutomaton;
 
 /**
  * Deletes the documents matching a predicate through {@link IndexWriter#deleteDocuments(Query...)};
@@ -38,7 +43,7 @@ public class LuceneDeleteClause implements DeleteClause<LuceneDeleteClause> {
 
   private final DefaultQueryMetadata metadata = new DefaultQueryMetadata();
 
-  private boolean countAffected;
+  private boolean affectedCountEnabled;
 
   public LuceneDeleteClause(IndexWriter writer) {
     this(writer, LuceneSerializer.DEFAULT);
@@ -50,8 +55,8 @@ public class LuceneDeleteClause implements DeleteClause<LuceneDeleteClause> {
   }
 
   @Override
-  public LuceneDeleteClause where(Predicate... o) {
-    for (Predicate predicate : o) {
+  public LuceneDeleteClause where(Predicate... predicates) {
+    for (Predicate predicate : predicates) {
       metadata.addWhere(predicate);
     }
     return this;
@@ -72,31 +77,72 @@ public class LuceneDeleteClause implements DeleteClause<LuceneDeleteClause> {
    * deleting. Opening that reader flushes pending changes into a new segment, and the count can be
    * off when other threads write concurrently.
    */
-  public LuceneDeleteClause countAffected() {
-    this.countAffected = true;
+  public LuceneDeleteClause enableAffectedCount() {
+    this.affectedCountEnabled = true;
     return this;
   }
 
   /**
-   * @return the number of matching documents when {@link #countAffected()} was called, otherwise -1
-   *     (unknown)
+   * @return the number of matching documents when {@link #enableAffectedCount()} was called,
+   *     otherwise -1 (unknown)
    */
   @Override
   public long execute() {
     var query = asQuery();
+    checkClauseCount(query);
     try {
-      var deleted = countAffected ? count(writer, query) : -1;
+      var deletedCount = affectedCountEnabled ? countMatchingDocuments(writer, query) : -1;
       writer.deleteDocuments(query);
-      return deleted;
+      return deletedCount;
     } catch (IOException e) {
       throw new QueryException(e);
     }
   }
 
-  static long count(IndexWriter writer, Query query) throws IOException {
+  static long countMatchingDocuments(IndexWriter writer, Query query) throws IOException {
     try (var reader = DirectoryReader.open(writer)) {
       return new IndexSearcher(reader).count(query);
     }
+  }
+
+  /**
+   * IndexWriter applies buffered deletes later and closes itself when one fails, so a query
+   * IndexSearcher would reject is rejected here, in the caller's thread.
+   */
+  private static void checkClauseCount(Query query) {
+    var maxClauseCount = IndexSearcher.getMaxClauseCount();
+    query.visit(
+        new QueryVisitor() {
+          private int clauseCount;
+
+          private void countClause() {
+            if (++clauseCount > maxClauseCount) {
+              throw new QueryException(
+                  "Delete query has more than " + maxClauseCount + " clauses: " + query);
+            }
+          }
+
+          @Override
+          public QueryVisitor getSubVisitor(Occur occur, Query parent) {
+            return this;
+          }
+
+          @Override
+          public void visitLeaf(Query leaf) {
+            countClause();
+          }
+
+          @Override
+          public void consumeTerms(Query leaf, Term... terms) {
+            countClause();
+          }
+
+          @Override
+          public void consumeTermsMatching(
+              Query leaf, String field, Supplier<ByteRunAutomaton> automaton) {
+            countClause();
+          }
+        });
   }
 
   @Override

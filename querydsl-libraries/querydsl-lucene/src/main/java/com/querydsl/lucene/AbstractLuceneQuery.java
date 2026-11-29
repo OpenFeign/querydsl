@@ -28,25 +28,27 @@ import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import org.apache.lucene.document.Document;
+import org.apache.lucene.index.StoredFields;
 import org.apache.lucene.search.BooleanClause.Occur;
 import org.apache.lucene.search.BooleanQuery;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.MatchAllDocsQuery;
 import org.apache.lucene.search.Query;
-import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.Sort;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Base class for queries over an {@link IndexSearcher}.
  *
- * <p>Results are ordered by relevance unless {@link #orderBy} or {@link #sort} is given. Joins,
- * grouping, aggregation and subqueries have no Lucene equivalent and are not offered.
+ * <p>Results are ordered by relevance unless an order is given. Joins, grouping, aggregation and
+ * subqueries have no Lucene equivalent and are not offered.
  *
  * <p>The top {@code offset + limit} hits are collected in memory before results are returned;
  * without a limit that is up to one entry per document in the index.
@@ -57,7 +59,7 @@ import org.jetbrains.annotations.Nullable;
 public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>>
     implements FilteredClause<Q>, Fetchable<T> {
 
-  private static final String JAVA_ISO_CONTROL = "[\\p{Cntrl}&&[^\r\n\t]]";
+  private static final String NON_WHITESPACE_CONTROL_CHARACTERS = "[\\p{Cntrl}&&[^\r\n\t]]";
 
   private final QueryMixin<Q> queryMixin;
 
@@ -71,7 +73,9 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
 
   @Nullable private Set<String> fieldsToLoad;
 
-  @Nullable private Sort sort;
+  @Nullable private Sort luceneSort;
+
+  private boolean zeroLimit;
 
   @SuppressWarnings("unchecked")
   public AbstractLuceneQuery(
@@ -86,24 +90,25 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
     this(LuceneSerializer.DEFAULT, searcher, transformer);
   }
 
-  public Q where(Predicate e) {
-    return queryMixin.where(e);
+  public Q where(Predicate predicate) {
+    return queryMixin.where(predicate);
   }
 
   @Override
-  public Q where(Predicate... e) {
-    return queryMixin.where(e);
+  public Q where(Predicate... predicates) {
+    return queryMixin.where(predicates);
   }
 
   /** Adds a non-scoring Lucene query that every result must match */
-  @SuppressWarnings("unchecked")
   public Q filter(Query filter) {
     filters.add(filter);
-    return (Q) this;
+    return queryMixin.getSelf();
   }
 
+  /** A limit of 0 returns no results */
   public Q limit(long limit) {
-    return queryMixin.limit(limit);
+    zeroLimit = limit == 0;
+    return zeroLimit ? queryMixin.getSelf() : queryMixin.limit(limit);
   }
 
   public Q offset(long offset) {
@@ -111,22 +116,22 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
   }
 
   public Q restrict(QueryModifiers modifiers) {
+    zeroLimit = false;
     return queryMixin.restrict(modifiers);
   }
 
-  public Q orderBy(OrderSpecifier<?> o) {
-    return queryMixin.orderBy(o);
+  public Q orderBy(OrderSpecifier<?> orderSpecifier) {
+    return queryMixin.orderBy(orderSpecifier);
   }
 
-  public Q orderBy(OrderSpecifier<?>... o) {
-    return queryMixin.orderBy(o);
+  public Q orderBy(OrderSpecifier<?>... orderSpecifiers) {
+    return queryMixin.orderBy(orderSpecifiers);
   }
 
-  /** Uses the given Lucene sort instead of the {@link #orderBy} clauses */
-  @SuppressWarnings("unchecked")
-  public Q sort(Sort sort) {
-    this.sort = sort;
-    return (Q) this;
+  /** Orders by the given Lucene sort instead of the {@link OrderSpecifier}s */
+  public Q orderBy(Sort sort) {
+    this.luceneSort = sort;
+    return queryMixin.getSelf();
   }
 
   public <P> Q set(ParamExpression<P> param, P value) {
@@ -134,38 +139,36 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
   }
 
   /** Loads only the given stored fields */
-  @SuppressWarnings("unchecked")
-  public Q load(Set<String> fieldsToLoad) {
+  public Q loadOnlyFields(Set<String> fieldsToLoad) {
     this.fieldsToLoad = fieldsToLoad;
-    return (Q) this;
+    return queryMixin.getSelf();
   }
 
-  public Q load(Path<?>... paths) {
+  public Q loadOnlyFields(Path<?>... paths) {
     Set<String> fields = new HashSet<>();
     for (Path<?> path : paths) {
       fields.add(serializer.toField(path));
     }
-    return load(fields);
+    return loadOnlyFields(fields);
   }
 
   /** The Lucene query this Querydsl query executes, filters included */
   public Query asQuery() {
     var metadata = queryMixin.getMetadata();
     var where = metadata.getWhere();
-    Query query = where == null ? MatchAllDocsQuery.INSTANCE : serializer.toQuery(where, metadata);
+    Query searchQuery =
+        where == null ? MatchAllDocsQuery.INSTANCE : serializer.toQuery(where, metadata);
     if (filters.isEmpty()) {
-      return query;
+      return searchQuery;
     }
-    var builder = new BooleanQuery.Builder().add(query, Occur.MUST);
-    filters.forEach(filter -> builder.add(filter, Occur.FILTER));
-    return builder.build();
+    var booleanQueryBuilder = new BooleanQuery.Builder().add(searchQuery, Occur.MUST);
+    filters.forEach(filter -> booleanQueryBuilder.add(filter, Occur.FILTER));
+    return booleanQueryBuilder.build();
   }
 
   @Override
   public List<T> fetch() {
-    List<T> results = new ArrayList<>();
-    search(Long.MAX_VALUE).forEachRemaining(results::add);
-    return results;
+    return CloseableIterator.asList(search(Long.MAX_VALUE));
   }
 
   @Override
@@ -176,22 +179,22 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
   @Nullable
   @Override
   public T fetchFirst() {
-    var results = search(1);
-    return results.hasNext() ? results.next() : null;
+    var resultIterator = search(1);
+    return resultIterator.hasNext() ? resultIterator.next() : null;
   }
 
   @Nullable
   @Override
   public T fetchOne() throws NonUniqueResultException {
-    var results = search(2);
-    if (!results.hasNext()) {
+    var resultIterator = search(2);
+    if (!resultIterator.hasNext()) {
       return null;
     }
-    var result = results.next();
-    if (results.hasNext()) {
+    var onlyResult = resultIterator.next();
+    if (resultIterator.hasNext()) {
       throw new NonUniqueResultException();
     }
-    return result;
+    return onlyResult;
   }
 
   @Override
@@ -208,25 +211,39 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
     }
   }
 
-  private ResultIterator<T> search(long maxResults) {
+  private CloseableIterator<T> search(long maxResults) {
     var modifiers = queryMixin.getMetadata().getModifiers();
     long offset = modifiers.getOffset() != null ? modifiers.getOffset() : 0;
     long limit =
         modifiers.getLimit() != null ? Math.min(modifiers.getLimit(), maxResults) : maxResults;
     try {
-      var storedFields = searcher.storedFields();
       int maxDoc = searcher.getIndexReader().maxDoc();
-      if (offset >= maxDoc) {
-        return new ResultIterator<>(new ScoreDoc[0], 0, storedFields, fieldsToLoad, transformer);
+      if (zeroLimit || offset >= maxDoc) {
+        return CloseableIterator.of(Collections.emptyIterator());
       }
       var numHits = (int) (offset + Math.min(limit, maxDoc - offset));
-      var luceneSort = sort != null ? sort : toSort();
+      var sort = luceneSort != null ? luceneSort : toSort();
       var topDocs =
-          luceneSort == null
+          sort == null
               ? searcher.search(asQuery(), numHits)
-              : searcher.search(asQuery(), numHits, luceneSort);
-      return new ResultIterator<>(
-          topDocs.scoreDocs, (int) offset, storedFields, fieldsToLoad, transformer);
+              : searcher.search(asQuery(), numHits, sort);
+      var storedFields = searcher.storedFields();
+      return CloseableIterator.of(
+          Arrays.stream(topDocs.scoreDocs)
+              .skip(offset)
+              .map(hit -> load(storedFields, hit.doc))
+              .iterator());
+    } catch (IOException e) {
+      throw new QueryException(e);
+    }
+  }
+
+  private T load(StoredFields storedFields, int docId) {
+    try {
+      return transformer.apply(
+          fieldsToLoad == null
+              ? storedFields.document(docId)
+              : storedFields.document(docId, fieldsToLoad));
     } catch (IOException e) {
       throw new QueryException(e);
     }
@@ -240,6 +257,6 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
 
   @Override
   public String toString() {
-    return asQuery().toString().replaceAll(JAVA_ISO_CONTROL, "_");
+    return asQuery().toString().replaceAll(NON_WHITESPACE_CONTROL_CHARACTERS, "_");
   }
 }

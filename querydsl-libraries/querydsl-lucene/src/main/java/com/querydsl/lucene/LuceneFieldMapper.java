@@ -23,9 +23,10 @@ public interface LuceneFieldMapper {
 
   /**
    * @param path the path being written
-   * @param field the Lucene field name of the path
-   * @param value a non-null value, one element at a time for collection paths
+   * @param fieldName the Lucene field name of the path
+   * @param pathValue a non-null value, one element at a time for collection paths
    * @param multiValued whether the path holds several values in the document
    */
-  List<IndexableField> toFields(Path<?> path, String field, Object value, boolean multiValued);
+  List<IndexableField> toFields(
+      Path<?> path, String fieldName, Object pathValue, boolean multiValued);
 }

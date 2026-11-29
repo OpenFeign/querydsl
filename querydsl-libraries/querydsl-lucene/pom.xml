@@ -13,7 +13,6 @@
   <description>Apache Lucene support for Querydsl</description>
 
   <properties>
-    <!-- Lucene 10 requires Java 21 -->
     <main.java.version>21</main.java.version>
     <osgi.import.package>org.apache.lucene.*;version="[10,11)",
             ${osgi.import.package.root}</osgi.import.package>

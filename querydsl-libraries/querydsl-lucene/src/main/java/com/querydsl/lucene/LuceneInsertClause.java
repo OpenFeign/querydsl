@@ -26,53 +26,54 @@ import org.apache.lucene.index.IndexableField;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Adds documents through an {@link IndexWriter}. Nothing is committed: call {@link
- * IndexWriter#commit()} for durability and reopen searchers (e.g. {@code SearcherManager}) to see
- * the new documents.
+ * Adds documents through an {@link IndexWriter}. Use the serializer that queries the index, so
+ * keyword paths (such as update keys) are indexed as untokenized terms. Nothing is committed: call
+ * {@link IndexWriter#commit()} for durability and reopen searchers (e.g. {@code SearcherManager})
+ * to see the new documents.
  */
 public class LuceneInsertClause implements DMLClause<LuceneInsertClause> {
 
   private final IndexWriter writer;
 
-  private final DocumentBuilder document;
+  private final DocumentBuilder documentBuilder;
 
-  private final List<Document> batch = new ArrayList<>();
+  private final List<Document> pendingDocuments = new ArrayList<>();
 
-  public LuceneInsertClause(IndexWriter writer) {
-    this(writer, LuceneSerializer.DEFAULT, new DefaultFieldMapper());
+  public LuceneInsertClause(IndexWriter writer, LuceneSerializer serializer) {
+    this(writer, serializer, new DefaultFieldMapper(serializer));
   }
 
   public LuceneInsertClause(
       IndexWriter writer, LuceneSerializer serializer, LuceneFieldMapper mapper) {
     this.writer = writer;
-    this.document = new DocumentBuilder(serializer, mapper);
+    this.documentBuilder = new DocumentBuilder(serializer, mapper);
   }
 
   public <T> LuceneInsertClause set(Path<T> path, @Nullable T value) {
-    document.set(path, value);
+    documentBuilder.set(path, value);
     return this;
   }
 
   /** Sets every property of {@code bean} that has a path in {@code entity} */
   public <T> LuceneInsertClause populate(EntityPath<T> entity, T bean) {
-    document.populate(entity, bean);
+    documentBuilder.populate(entity, bean);
     return this;
   }
 
   /** Adds a field as is, for index options the field mapper does not cover */
-  public LuceneInsertClause add(IndexableField field) {
-    document.add(field);
+  public LuceneInsertClause addField(IndexableField field) {
+    documentBuilder.addField(field);
     return this;
   }
 
   /** Finishes the current document and starts the next one */
   public LuceneInsertClause addBatch() {
-    batch.add(document.build());
+    pendingDocuments.add(documentBuilder.buildAndReset());
     return this;
   }
 
   public boolean isEmpty() {
-    return batch.isEmpty() && document.isEmpty();
+    return pendingDocuments.isEmpty() && documentBuilder.isEmpty();
   }
 
   /**
@@ -80,21 +81,23 @@ public class LuceneInsertClause implements DMLClause<LuceneInsertClause> {
    */
   @Override
   public long execute() {
-    if (!document.isEmpty()) {
+    if (!documentBuilder.isEmpty()) {
       addBatch();
     }
     try {
-      writer.addDocuments(batch);
-      return batch.size();
+      writer.addDocuments(pendingDocuments);
+      return pendingDocuments.size();
     } catch (IOException e) {
       throw new QueryException(e);
     } finally {
-      batch.clear();
+      pendingDocuments.clear();
     }
   }
 
   @Override
   public String toString() {
-    return batch.isEmpty() ? document.peek().toString() : batch.toString();
+    return pendingDocuments.isEmpty()
+        ? documentBuilder.peek().toString()
+        : pendingDocuments.toString();
   }
 }

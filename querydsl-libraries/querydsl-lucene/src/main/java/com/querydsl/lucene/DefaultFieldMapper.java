@@ -15,12 +15,7 @@ package com.querydsl.lucene;
 
 import com.querydsl.core.types.Path;
 import java.util.List;
-import java.util.Set;
-import org.apache.lucene.document.DoubleField;
 import org.apache.lucene.document.Field.Store;
-import org.apache.lucene.document.FloatField;
-import org.apache.lucene.document.IntField;
-import org.apache.lucene.document.LongField;
 import org.apache.lucene.document.SortedDocValuesField;
 import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
@@ -28,49 +23,63 @@ import org.apache.lucene.index.IndexableField;
 import org.apache.lucene.util.BytesRef;
 
 /**
- * Stores every value and indexes it so that {@link LuceneSerializer} can query it:
+ * Stores every value and indexes it the way {@link LuceneSerializer} queries it, choosing the field
+ * kind from the declared path type:
  *
  * <ul>
  *   <li>{@code Integer}, {@code Short}, {@code Byte}, {@code Long}, {@code Float}, {@code Double}:
  *       {@code IntField}, {@code LongField}, {@code FloatField}, {@code DoubleField} (points and
  *       sortable doc values)
- *   <li>{@code String} paths given as keywords, and any other type via {@code toString()}: an
- *       untokenized {@code StringField}, sortable when single valued
+ *   <li>keyword paths of the serializer, and any other type via {@code toString()}: an untokenized
+ *       {@code StringField}, sortable when single valued
  *   <li>other {@code String} paths: a tokenized {@code TextField}
  * </ul>
  */
 public class DefaultFieldMapper implements LuceneFieldMapper {
 
-  private final Set<Path<?>> keywords;
+  private final LuceneSerializer serializer;
 
-  public DefaultFieldMapper(Path<?>... keywords) {
-    this.keywords = Set.of(keywords);
+  public DefaultFieldMapper(LuceneSerializer serializer) {
+    this.serializer = serializer;
   }
 
   @Override
   public List<IndexableField> toFields(
-      Path<?> path, String field, Object value, boolean multiValued) {
-    if (value instanceof Number number) {
-      var type = number.getClass();
-      if (LuceneSerializer.isInt(type)) {
-        return List.of(new IntField(field, number.intValue(), Store.YES));
-      } else if (type == Long.class) {
-        return List.of(new LongField(field, number.longValue(), Store.YES));
-      } else if (type == Float.class) {
-        return List.of(new FloatField(field, number.floatValue(), Store.YES));
-      } else if (type == Double.class) {
-        return List.of(new DoubleField(field, number.doubleValue(), Store.YES));
+      Path<?> path, String fieldName, Object pathValue, boolean multiValued) {
+    var valueType = LuceneSerializer.valueType(path);
+    if (Number.class.isAssignableFrom(valueType)) {
+      var pointType = PointType.of(valueType);
+      if (!(pathValue instanceof Number number)) {
+        throw typeMismatch(path, pathValue, valueType);
       }
-      throw LuceneSerializer.unsupportedNumber(type);
+      return List.of(pointType.field(fieldName, pointType.narrow(number)));
     }
-    var str = value.toString();
-    if (value instanceof String && !keywords.contains(path)) {
-      return List.of(new TextField(field, str, Store.YES));
+    if (!valueType.isInstance(pathValue)) {
+      throw typeMismatch(path, pathValue, valueType);
     }
-    if (multiValued) {
-      return List.of(new StringField(field, str, Store.YES));
+    if (serializer.isKeyword(path)) {
+      return keyword(fieldName, pathValue.toString(), !multiValued);
     }
-    return List.of(
-        new StringField(field, str, Store.YES), new SortedDocValuesField(field, new BytesRef(str)));
+    return List.of(new TextField(fieldName, (String) pathValue, Store.YES));
+  }
+
+  static List<IndexableField> keyword(String fieldName, String stringValue, boolean sortable) {
+    var field = new StringField(fieldName, stringValue, Store.YES);
+    if (!sortable) {
+      return List.of(field);
+    }
+    return List.of(field, new SortedDocValuesField(fieldName, new BytesRef(stringValue)));
+  }
+
+  private static IllegalArgumentException typeMismatch(
+      Path<?> path, Object pathValue, Class<?> valueType) {
+    return new IllegalArgumentException(
+        pathValue.getClass().getName()
+            + " value "
+            + pathValue
+            + " cannot be written to "
+            + path
+            + ", which holds "
+            + valueType.getName());
   }
 }

@@ -21,7 +21,7 @@ public class PhraseElement extends StringOperation {
 
   private static final long serialVersionUID = 2350215644019186076L;
 
-  public PhraseElement(String str) {
-    super(LuceneOps.PHRASE, ConstantImpl.create(str));
+  public PhraseElement(String phrase) {
+    super(LuceneOps.PHRASE_TEXT, ConstantImpl.create(phrase));
   }
 }

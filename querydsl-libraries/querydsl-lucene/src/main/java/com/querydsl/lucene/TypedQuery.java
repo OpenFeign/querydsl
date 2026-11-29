@@ -13,9 +13,7 @@
  */
 package com.querydsl.lucene;
 
-import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.FactoryExpression;
-import com.querydsl.core.types.Path;
 import java.util.function.Function;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.search.IndexSearcher;
@@ -43,15 +41,12 @@ public class TypedQuery<T> extends AbstractLuceneQuery<T, TypedQuery<T>> {
 
   public TypedQuery(
       LuceneSerializer serializer, IndexSearcher searcher, FactoryExpression<T> projection) {
-    super(serializer, searcher, new DocumentProjection<>(serializer, projection));
-    load(projection.getArgs().stream().map(TypedQuery::path).toArray(Path<?>[]::new));
+    this(serializer, searcher, new DocumentProjection<>(serializer, projection));
   }
 
-  private static Path<?> path(Expression<?> arg) {
-    if (arg instanceof Path<?> path) {
-      return path;
-    }
-    throw new UnsupportedOperationException(
-        "Lucene projections can only read stored fields, not " + arg);
+  private TypedQuery(
+      LuceneSerializer serializer, IndexSearcher searcher, DocumentProjection<T> projection) {
+    super(serializer, searcher, projection);
+    loadOnlyFields(projection.fields());
   }
 }

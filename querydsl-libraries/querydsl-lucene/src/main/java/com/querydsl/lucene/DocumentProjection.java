@@ -17,18 +17,36 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.FactoryExpression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.util.MathUtils;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import org.apache.lucene.document.Document;
 
 final class DocumentProjection<T> implements Function<Document, T> {
 
-  private final LuceneSerializer serializer;
-
   private final FactoryExpression<T> projection;
 
+  private final List<String> fieldNames;
+
   DocumentProjection(LuceneSerializer serializer, FactoryExpression<T> projection) {
-    this.serializer = serializer;
     this.projection = projection;
+    this.fieldNames =
+        projection.getArgs().stream()
+            .map(projectionArg -> serializer.toField(requirePath(projectionArg)))
+            .toList();
+  }
+
+  private static Path<?> requirePath(Expression<?> projectionArg) {
+    if (projectionArg instanceof Path<?> path) {
+      return path;
+    }
+    throw new UnsupportedOperationException(
+        "Lucene projections can only read stored fields, not " + projectionArg);
+  }
+
+  Set<String> fields() {
+    return new HashSet<>(fieldNames);
   }
 
   @Override
@@ -36,21 +54,24 @@ final class DocumentProjection<T> implements Function<Document, T> {
     var args = projection.getArgs();
     var values = new Object[args.size()];
     for (var i = 0; i < values.length; i++) {
-      values[i] = value(document, args.get(i));
+      values[i] = readProjectedValue(document, fieldNames.get(i), args.get(i).getType());
     }
     return projection.newInstance(values);
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
-  private Object value(Document document, Expression<?> arg) {
-    var field = document.getField(serializer.toField((Path<?>) arg));
-    if (field == null) {
+  private static Object readProjectedValue(Document document, String fieldName, Class<?> type) {
+    var indexableField = document.getField(fieldName);
+    if (indexableField == null) {
       return null;
     }
-    var number = field.numericValue();
-    if (number != null && Number.class.isAssignableFrom(arg.getType())) {
-      return MathUtils.cast(number, (Class) arg.getType());
+    if (type == String.class) {
+      return indexableField.stringValue();
     }
-    return number != null && arg.getType() != String.class ? number : field.stringValue();
+    var number = indexableField.numericValue();
+    if (number != null && Number.class.isAssignableFrom(type)) {
+      return MathUtils.cast(number, (Class) type);
+    }
+    return number != null ? number : indexableField.stringValue();
   }
 }

@@ -18,22 +18,18 @@ import com.querydsl.core.dml.DMLClause;
 import com.querydsl.core.types.EntityPath;
 import com.querydsl.core.types.Path;
 import java.io.IOException;
-import org.apache.lucene.document.Field.Store;
-import org.apache.lucene.document.SortedDocValuesField;
-import org.apache.lucene.document.StringField;
 import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexableField;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.search.TermQuery;
-import org.apache.lucene.util.BytesRef;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Replaces the documents whose keyword {@code key} field equals the key value with one new
- * document, through {@link IndexWriter#updateDocument}. Lucene cannot modify a document in place,
- * so the new document is built only from what is set here; fields that are not set are gone after
- * the update. The key field is always written as an untokenized {@code StringField}, so index the
- * key the same way when inserting (e.g. {@code new DefaultFieldMapper(person.id)}).
+ * Replaces the documents whose {@code key} field equals the key value with one new document,
+ * through {@link IndexWriter#updateDocument}. Lucene cannot modify a document in place, so the new
+ * document is built only from what is set here; fields that are not set are gone after the update.
+ * The key must be a keyword path of the serializer, so inserts made with that serializer index it
+ * as the untokenized term the update matches.
  *
  * <p>Nothing is committed: call {@link IndexWriter#commit()} for durability and reopen searchers to
  * see the change.
@@ -42,14 +38,15 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
 
   private final IndexWriter writer;
 
-  private final DocumentBuilder document;
+  private final DocumentBuilder documentBuilder;
 
-  private final Term key;
+  private final Term keyTerm;
 
-  private boolean countAffected;
+  private boolean affectedCountEnabled;
 
-  public LuceneUpdateClause(IndexWriter writer, Path<String> key, String value) {
-    this(writer, LuceneSerializer.DEFAULT, new DefaultFieldMapper(key), key, value);
+  public LuceneUpdateClause(
+      IndexWriter writer, LuceneSerializer serializer, Path<String> key, String keyValue) {
+    this(writer, serializer, new DefaultFieldMapper(serializer), key, keyValue);
   }
 
   public LuceneUpdateClause(
@@ -57,26 +54,30 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
       LuceneSerializer serializer,
       LuceneFieldMapper mapper,
       Path<String> key,
-      String value) {
+      String keyValue) {
+    if (!serializer.isKeyword(key)) {
+      throw new IllegalArgumentException(
+          key + " must be a keyword path of the serializer to be used as an update key");
+    }
     this.writer = writer;
-    this.document = new DocumentBuilder(serializer, mapper);
-    this.key = new Term(document.toField(key), value);
+    this.documentBuilder = new DocumentBuilder(serializer, mapper);
+    this.keyTerm = new Term(documentBuilder.toFieldName(key), keyValue);
   }
 
   public <T> LuceneUpdateClause set(Path<T> path, @Nullable T value) {
-    document.set(path, value);
+    documentBuilder.set(path, value);
     return this;
   }
 
   /** Sets every property of {@code bean} that has a path in {@code entity} */
   public <T> LuceneUpdateClause populate(EntityPath<T> entity, T bean) {
-    document.populate(entity, bean);
+    documentBuilder.populate(entity, bean);
     return this;
   }
 
   /** Adds a field as is, for index options the field mapper does not cover */
-  public LuceneUpdateClause add(IndexableField field) {
-    document.add(field);
+  public LuceneUpdateClause addField(IndexableField field) {
+    documentBuilder.addField(field);
     return this;
   }
 
@@ -85,36 +86,38 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
    * replacing them. Opening that reader flushes pending changes into a new segment, and the count
    * can be off when other threads write concurrently.
    */
-  public LuceneUpdateClause countAffected() {
-    this.countAffected = true;
+  public LuceneUpdateClause enableAffectedCount() {
+    this.affectedCountEnabled = true;
     return this;
   }
 
   /**
-   * @return when {@link #countAffected()} was called, the number of documents replaced (0 when the
-   *     key was absent and the document was added), otherwise -1 (unknown)
+   * @return when {@link #enableAffectedCount()} was called, the number of documents replaced (0
+   *     when the key was absent and the document was added), otherwise -1 (unknown)
    */
   @Override
   public long execute() {
-    var doc = document.build();
-    for (var value : doc.getValues(key.field())) {
-      if (!value.equals(key.text())) {
+    for (var existingKeyValue : documentBuilder.peek().getValues(keyTerm.field())) {
+      if (!existingKeyValue.equals(keyTerm.text())) {
         throw new IllegalArgumentException(
             "Key field "
-                + key.field()
+                + keyTerm.field()
                 + " is "
-                + key.text()
+                + keyTerm.text()
                 + ", it cannot be changed to "
-                + value);
+                + existingKeyValue);
       }
     }
-    doc.removeFields(key.field());
-    doc.add(new StringField(key.field(), key.text(), Store.YES));
-    doc.add(new SortedDocValuesField(key.field(), new BytesRef(key.text())));
+    var replacement = documentBuilder.buildAndReset();
+    replacement.removeFields(keyTerm.field());
+    DefaultFieldMapper.keyword(keyTerm.field(), keyTerm.text(), true).forEach(replacement::add);
     try {
-      var replaced = countAffected ? LuceneDeleteClause.count(writer, new TermQuery(key)) : -1;
-      writer.updateDocument(key, doc);
-      return replaced;
+      var affectedCount =
+          affectedCountEnabled
+              ? LuceneDeleteClause.countMatchingDocuments(writer, new TermQuery(keyTerm))
+              : -1;
+      writer.updateDocument(keyTerm, replacement);
+      return affectedCount;
     } catch (IOException e) {
       throw new QueryException(e);
     }
@@ -122,6 +125,6 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
 
   @Override
   public String toString() {
-    return key + " " + document.peek();
+    return keyTerm + " " + documentBuilder.peek();
   }
 }

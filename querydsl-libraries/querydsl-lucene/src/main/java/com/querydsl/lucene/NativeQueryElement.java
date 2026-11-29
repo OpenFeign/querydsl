@@ -18,11 +18,11 @@ import com.querydsl.core.types.dsl.BooleanOperation;
 import org.apache.lucene.search.Query;
 
 /** Embeds a native Lucene {@link Query} into a Querydsl predicate */
-public class QueryElement extends BooleanOperation {
+public class NativeQueryElement extends BooleanOperation {
 
   private static final long serialVersionUID = 470868107363840155L;
 
-  public QueryElement(Query query) {
-    super(LuceneOps.LUCENE_QUERY, ConstantImpl.create(query));
+  public NativeQueryElement(Query query) {
+    super(LuceneOps.NATIVE_QUERY, ConstantImpl.create(query));
   }
 }
