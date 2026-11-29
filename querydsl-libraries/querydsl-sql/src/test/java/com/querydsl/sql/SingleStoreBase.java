@@ -1,12 +1,17 @@
 package com.querydsl.sql;
 
+import static com.querydsl.sql.Constants.employee;
 import static com.querydsl.sql.Constants.survey;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.querydsl.core.QueryException;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.singlestore.SingleStoreQueryFactory;
+import java.sql.Date;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -151,6 +156,7 @@ public abstract class SingleStoreBase extends AbstractBaseTest {
     assertThat(queryFactory.select(survey.id).from(survey).forUpdate().fetch()).hasSize(1);
   }
 
+  @SuppressWarnings("deprecation")
   @Test
   public void forShare_unsupported() {
     assertThatThrownBy(() -> queryFactory.select(survey.id).from(survey).forShare())
@@ -160,5 +166,37 @@ public abstract class SingleStoreBase extends AbstractBaseTest {
   @Test
   public void forShare_fallbackToForUpdate() {
     assertThat(queryFactory.select(survey.id).from(survey).forShare(true).fetch()).hasSize(1);
+  }
+
+  @Test
+  public void union_orderBy() {
+    var low = query().from(employee).where(employee.id.lt(3)).select(employee.id);
+    var high = query().from(employee).where(employee.id.gt(20)).select(employee.id);
+    assertThat(query().union(low, high).orderBy(employee.id.desc()).fetch())
+        .containsExactly(23, 22, 21, 2, 1);
+    assertThat(query().unionAll(low, high).orderBy(employee.id.desc()).fetch())
+        .containsExactly(23, 22, 21, 2, 1);
+  }
+
+  @Test
+  public void timestamp_fractionalSeconds() {
+    var value = "2000-02-10 10:11:12.123456";
+    var literal =
+        Expressions.dateTimeTemplate(
+            Timestamp.class, configuration.getTemplates().serialize(value, Types.TIMESTAMP));
+    assertThat(queryFactory.select(literal).fetchOne()).isEqualTo(Timestamp.valueOf(value));
+  }
+
+  @Test
+  public void yearWeek_yearBoundary() {
+    assertThat(
+            queryFactory
+                .select(
+                    Expressions.asDate(Date.valueOf("2014-01-01")).yearWeek(),
+                    Expressions.asDate(Date.valueOf("2016-01-01")).yearWeek(),
+                    Expressions.asDate(Date.valueOf("2016-02-10")).yearWeek())
+                .fetchOne()
+                .toArray())
+        .containsExactly(201352, 201552, 201606);
   }
 }

@@ -41,6 +41,10 @@ public class SingleStoreTemplates extends MySQLTemplates {
 
   public SingleStoreTemplates(char escape, boolean quote) {
     super(Keywords.SINGLESTORE, escape, quote);
+    if (escape != '\\') {
+      throw new IllegalArgumentException(
+          "SingleStore has no LIKE ... ESCAPE, only the backslash escape is supported");
+    }
     setForShareSupported(false);
     add(SQLOps.UNION, "select * from ({0}\nunion\n{1}) as union_", Precedence.OR + 1);
     add(SQLOps.UNION_ALL, "select * from ({0}\nunion all\n{1}) as union_", Precedence.OR + 1);

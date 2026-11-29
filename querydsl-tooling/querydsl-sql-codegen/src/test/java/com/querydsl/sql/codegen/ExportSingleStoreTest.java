@@ -6,37 +6,26 @@ import static org.assertj.core.api.Assertions.contentOf;
 import com.querydsl.sql.Connections;
 import java.io.File;
 import java.sql.SQLException;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 @Tag("com.querydsl.core.testutil.SingleStore")
-public class ExportSingleStoreTest {
-
-  @TempDir File folder;
+public class ExportSingleStoreTest extends ExportBaseTest {
 
   @BeforeAll
   public static void setUpClass() throws Exception {
     Connections.initSingleStore();
   }
 
-  @AfterAll
-  public static void tearDownAfterClass() throws SQLException {
-    Connections.close();
+  @Override
+  protected String getSchemaPattern() {
+    return "querydsl";
   }
 
   @Test
-  public void export() throws SQLException {
-    var config = new MetadataExporterConfigImpl();
-    config.setSchemaPattern("querydsl");
-    config.setPackageName("test");
-    config.setTargetFolder(folder);
-    config.setNamingStrategyClass(DefaultNamingStrategy.class);
-    config.setExportForeignKeys(false);
-
-    new MetaDataExporter(config).export(Connections.getConnection().getMetaData());
+  public void exportsPrimaryKeysWithoutForeignKeys() throws SQLException {
+    export();
 
     var employee = new File(folder, "test/QEmployee.java");
     assertThat(employee).exists();

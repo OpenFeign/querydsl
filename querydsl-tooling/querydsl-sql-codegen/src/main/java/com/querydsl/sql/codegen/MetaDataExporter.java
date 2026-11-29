@@ -49,6 +49,7 @@ import java.nio.file.Files;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -508,7 +509,7 @@ public class MetaDataExporter {
     if (config.isExportForeignKeys()) {
       if (config.isExportDirectForeignKeys()) {
         // collect foreign keys
-        var foreignKeyData = keyDataFactory.getImportedKeys(md, catalog, schema, tableName);
+        var foreignKeyData = importedKeys(md, catalog, schema, tableName);
         if (!foreignKeyData.isEmpty()) {
           Collection<ForeignKeyData> foreignKeysToGenerate = new LinkedHashSet<>();
           for (ForeignKeyData fkd : foreignKeyData.values()) {
@@ -525,7 +526,7 @@ public class MetaDataExporter {
 
       if (config.isExportInverseForeignKeys()) {
         // collect inverse foreign keys
-        var inverseForeignKeyData = keyDataFactory.getExportedKeys(md, catalog, schema, tableName);
+        var inverseForeignKeyData = exportedKeys(md, catalog, schema, tableName);
         if (!inverseForeignKeyData.isEmpty()) {
           classModel.getData().put(InverseForeignKeyData.class, inverseForeignKeyData.values());
         }
@@ -543,6 +544,26 @@ public class MetaDataExporter {
     serialize(classModel, schemaAndTable);
 
     logger.info("Exported " + tableName + " successfully");
+  }
+
+  private Map<String, ForeignKeyData> importedKeys(
+      DatabaseMetaData md, String catalog, String schema, String tableName) throws SQLException {
+    try {
+      return keyDataFactory.getImportedKeys(md, catalog, schema, tableName);
+    } catch (SQLFeatureNotSupportedException e) {
+      logger.info("Skipping foreign keys of " + tableName + ": " + e.getMessage());
+      return Collections.emptyMap();
+    }
+  }
+
+  private Map<String, InverseForeignKeyData> exportedKeys(
+      DatabaseMetaData md, String catalog, String schema, String tableName) throws SQLException {
+    try {
+      return keyDataFactory.getExportedKeys(md, catalog, schema, tableName);
+    } catch (SQLFeatureNotSupportedException e) {
+      logger.info("Skipping inverse foreign keys of " + tableName + ": " + e.getMessage());
+      return Collections.emptyMap();
+    }
   }
 
   private String normalize(String str) {

@@ -14,6 +14,7 @@
 package com.querydsl.sql.singlestore;
 
 import com.querydsl.core.DefaultQueryMetadata;
+import com.querydsl.core.QueryException;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
@@ -55,6 +56,16 @@ public class SingleStoreQuery<T> extends AbstractSQLQuery<T, SingleStoreQuery<T>
 
   public SingleStoreQuery(Supplier<Connection> connProvider, Configuration configuration) {
     super(connProvider, configuration, new DefaultQueryMetadata());
+  }
+
+  /**
+   * @deprecated SingleStore has no shared row locks, this always throws; use {@link #forUpdate()}
+   *     or {@link #forShare(boolean)}
+   */
+  @Deprecated
+  @Override
+  public SingleStoreQuery<T> forShare() {
+    throw new QueryException("SingleStore does not support FOR SHARE, use forUpdate()");
   }
 
   @Override

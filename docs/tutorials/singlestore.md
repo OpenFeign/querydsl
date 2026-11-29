@@ -51,7 +51,6 @@ Generate query types from the database schema with the `querydsl-maven-plugin`
     <jdbcUser>root</jdbcUser>
     <jdbcPassword>secret</jdbcPassword>
     <schemaPattern>mydb</schemaPattern>
-    <exportForeignKeys>false</exportForeignKeys>
     <packageName>com.myproject.domain</packageName>
     <targetFolder>${project.basedir}/target/generated-sources/java</targetFolder>
   </configuration>
@@ -66,7 +65,7 @@ Generate query types from the database schema with the `querydsl-maven-plugin`
 ```
 
 SingleStore has no foreign keys and its driver rejects foreign key metadata
-lookups, so `exportForeignKeys` must be `false`. The generated types contain
+lookups. The exporter skips those lookups, so the generated types contain
 primary keys but no `ForeignKey` members; write joins with explicit `on(...)`
 conditions.
 
@@ -109,16 +108,18 @@ because SingleStore has no `MERGE` statement.
 
 `SingleStoreQuery` does not expose the MySQL-only hints of `MySQLQuery`
 (`straightJoin`, `calcFoundRows`, `lockInShareMode`, buffer and priority hints).
-`forUpdate()` is supported; `forShare()` throws, and `forShare(true)` falls back
-to `forUpdate()`.
+`forUpdate()` is supported. `forShare()` is deprecated on `SingleStoreQuery` and
+always throws; `forShare(true)` falls back to `forUpdate()`.
 
 ## SingleStore Constraints
 
 - Columns of the shard key cannot be updated. Such an update fails with the
   server error `Shard-key-affecting columns cannot be updated`.
 - Unique and primary keys must contain the shard key.
-- `LIKE ... ESCAPE` is not supported. Use the default backslash escape
-  instead of `like(pattern, escapeChar)`.
+- `LIKE ... ESCAPE` is not supported. `SingleStoreTemplates` accepts only the
+  default backslash escape, so `builder().escape(ch)` with any other character
+  throws `IllegalArgumentException`, and `like(pattern, escapeChar)` fails on the
+  server.
 - Quantified subqueries (`> any (...)`, `> all (...)`) and row-value `in`
   subqueries are not supported.
 - `corr`, `covar_pop`, `covar_samp`, `cume_dist` and the `regr_*` window
@@ -127,5 +128,7 @@ to `forUpdate()`.
 - SingleStore applies a trailing `order by` of a `union` to its last branch, so
   `SingleStoreTemplates` wraps unions in a derived table. Branches of a union
   must therefore have unique column labels.
-- The auto increment counter does not move past explicitly inserted ids. Run
-  `aggregator sync auto_increment` after inserting explicit ids if you mix both.
+- The auto increment counter does not move past explicitly inserted ids, so
+  generated keys can collide with ids inserted explicitly before them. Avoid
+  mixing both, or run `aggregator sync auto_increment on db.table all` after
+  explicit inserts. That command must run on the master aggregator.

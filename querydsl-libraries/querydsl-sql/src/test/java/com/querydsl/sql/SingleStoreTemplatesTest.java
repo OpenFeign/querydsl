@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.querydsl.core.QueryException;
 import com.querydsl.core.types.dsl.Expressions;
+import java.sql.Types;
 import org.junit.jupiter.api.Test;
 
 public class SingleStoreTemplatesTest extends AbstractSQLTemplatesTest {
@@ -61,5 +62,25 @@ public class SingleStoreTemplatesTest extends AbstractSQLTemplatesTest {
   public void limitOffset() {
     query.from(survey1).limit(5).offset(10);
     assertThat(query.toString()).isEqualTo("from SURVEY survey1 limit ? offset ?");
+  }
+
+  @Test
+  public void startsWith_withoutEscapeClause() {
+    query.from(survey1).where(survey1.name.startsWith("a"), survey1.name.contains("b"));
+    assertThat(query.toString())
+        .isEqualTo("from SURVEY survey1 where survey1.NAME like ? and survey1.NAME like ?");
+  }
+
+  @Test
+  public void customEscape_rejected() {
+    assertThatThrownBy(() -> SingleStoreTemplates.builder().escape('!').build())
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  public void timestampLiteral() {
+    assertThat(
+            SingleStoreTemplates.DEFAULT.serialize("2000-02-10 10:11:12.123456", Types.TIMESTAMP))
+        .isEqualTo("timestamp('2000-02-10 10:11:12.123456')");
   }
 }
