@@ -14,7 +14,6 @@
 package com.querydsl.sql.duckdb;
 
 import com.querydsl.core.DefaultQueryMetadata;
-import com.querydsl.core.QueryException;
 import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
@@ -31,9 +30,6 @@ import java.util.function.Supplier;
 
 /**
  * {@code DuckDBQuery} provides DuckDB related extensions to SQLQuery
- *
- * <p>DuckDB uses optimistic concurrency control and has no row locks, so {@link #forUpdate()} and
- * {@link #forShare()} are rejected.
  *
  * @param <T> result type
  */
@@ -71,45 +67,8 @@ public class DuckDBQuery<T> extends AbstractSQLQuery<T, DuckDBQuery<T>> {
    * @return the current object
    */
   public DuckDBQuery<T> qualify(Predicate predicate) {
-    predicate = ExpressionUtils.predicate(SQLOps.QUALIFY, predicate);
-    return queryMixin.addFlag(new QueryFlag(QueryFlag.Position.BEFORE_ORDER, predicate));
-  }
-
-  /**
-   * Not supported, DuckDB has no row level locking
-   *
-   * @throws QueryException always
-   * @deprecated DuckDB has no row level locking
-   */
-  @Deprecated
-  @Override
-  public DuckDBQuery<T> forUpdate() {
-    throw new QueryException("DuckDB does not support FOR UPDATE");
-  }
-
-  /**
-   * Not supported, DuckDB has no row level locking
-   *
-   * @throws QueryException always
-   * @deprecated DuckDB has no row level locking
-   */
-  @Deprecated
-  @Override
-  public DuckDBQuery<T> forShare() {
-    return forShare(false);
-  }
-
-  /**
-   * Not supported, DuckDB has no row level locking
-   *
-   * @param fallbackToForUpdate ignored, FOR UPDATE is not supported either
-   * @throws QueryException always
-   * @deprecated DuckDB has no row level locking
-   */
-  @Deprecated
-  @Override
-  public DuckDBQuery<T> forShare(boolean fallbackToForUpdate) {
-    throw new QueryException("DuckDB does not support FOR SHARE");
+    var qualifyPredicate = ExpressionUtils.predicate(SQLOps.QUALIFY, predicate);
+    return queryMixin.addFlag(new QueryFlag(QueryFlag.Position.BEFORE_ORDER, qualifyPredicate));
   }
 
   @Override

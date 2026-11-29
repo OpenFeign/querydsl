@@ -3,8 +3,9 @@ package com.querydsl.sql.duckdb;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.querydsl.core.QueryException;
-import com.querydsl.core.types.Path;
+import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.Operator;
+import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.dsl.ComparablePath;
 import com.querydsl.core.types.dsl.DateTimeExpression;
 import com.querydsl.core.types.dsl.Expressions;
@@ -18,7 +19,9 @@ import com.querydsl.sql.SQLExpressions;
 import com.querydsl.sql.SQLTemplatesRegistry;
 import com.querydsl.sql.domain.QEmployee;
 import java.math.BigInteger;
+import java.sql.Time;
 import java.sql.Timestamp;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -113,34 +116,16 @@ public class DuckDBQueryFactoryTest {
   }
 
   @Test
-  public void forUpdate_isRejected() {
-    var query = queryFactory.selectFrom(employee);
-    assertThatThrownBy(query::forUpdate)
-        .isInstanceOf(QueryException.class)
-        .hasMessage("DuckDB does not support FOR UPDATE");
-  }
-
-  @Test
-  public void forShare_isRejected() {
-    assertThatThrownBy(() -> queryFactory.selectFrom(employee).forShare())
-        .isInstanceOf(QueryException.class)
-        .hasMessage("DuckDB does not support FOR SHARE");
-    assertThatThrownBy(() -> queryFactory.selectFrom(employee).forShare(true))
-        .isInstanceOf(QueryException.class)
-        .hasMessage("DuckDB does not support FOR SHARE");
-  }
-
-  @Test
   public void datediff_timeUnits_overMoreThanAMonth() {
     var start = Timestamp.valueOf("2020-01-01 23:00:00");
     var end = Timestamp.valueOf("2020-03-02 01:00:30");
 
-    assertThat(datediff(DatePart.hour, start, end)).isEqualTo(1442);
-    assertThat(datediff(DatePart.minute, start, end)).isEqualTo(86520);
-    assertThat(datediff(DatePart.second, start, end)).isEqualTo(5191230);
-    assertThat(datediff(DatePart.hour, end, start)).isEqualTo(-1442);
-    assertThat(datediff(DatePart.minute, end, start)).isEqualTo(-86520);
-    assertThat(datediff(DatePart.second, end, start)).isEqualTo(-5191230);
+    assertThat(fetchDatediff(DatePart.hour, start, end)).isEqualTo(1442);
+    assertThat(fetchDatediff(DatePart.minute, start, end)).isEqualTo(86520);
+    assertThat(fetchDatediff(DatePart.second, start, end)).isEqualTo(5191230);
+    assertThat(fetchDatediff(DatePart.hour, end, start)).isEqualTo(-1442);
+    assertThat(fetchDatediff(DatePart.minute, end, start)).isEqualTo(-86520);
+    assertThat(fetchDatediff(DatePart.second, end, start)).isEqualTo(-5191230);
   }
 
   @Test
@@ -148,9 +133,9 @@ public class DuckDBQueryFactoryTest {
     var start = Timestamp.valueOf("2020-01-31 10:30:15");
     var end = Timestamp.valueOf("2020-03-01 09:15:10");
 
-    assertThat(datediff(DatePart.hour, start, end)).isEqualTo(718);
-    assertThat(datediff(DatePart.minute, start, end)).isEqualTo(43124);
-    assertThat(datediff(DatePart.second, start, end)).isEqualTo(2587495);
+    assertThat(fetchDatediff(DatePart.hour, start, end)).isEqualTo(718);
+    assertThat(fetchDatediff(DatePart.minute, start, end)).isEqualTo(43124);
+    assertThat(fetchDatediff(DatePart.second, start, end)).isEqualTo(2587495);
   }
 
   @Test
@@ -192,7 +177,7 @@ public class DuckDBQueryFactoryTest {
                 .set(employee.firstname, "Second")
                 .execute())
         .isZero();
-    assertThat(firstname(500)).isEqualTo("First");
+    assertThat(fetchFirstnameById(500)).isEqualTo("First");
   }
 
   @Test
@@ -205,7 +190,7 @@ public class DuckDBQueryFactoryTest {
         .set(employee.firstname, "Second")
         .execute();
 
-    assertThat(firstname(501)).isEqualTo("Second");
+    assertThat(fetchFirstnameById(501)).isEqualTo("Second");
   }
 
   @Test
@@ -225,7 +210,7 @@ public class DuckDBQueryFactoryTest {
             values (?, ?)
             on conflict (ID) do nothing""");
     assertThat(insert.execute()).isZero();
-    assertThat(firstname(502)).isEqualTo("First");
+    assertThat(fetchFirstnameById(502)).isEqualTo("First");
   }
 
   @Test
@@ -235,7 +220,7 @@ public class DuckDBQueryFactoryTest {
     var insert =
         queryFactory
             .insertOnConflictDoUpdate(
-                employee, new Path<?>[] {employee.id}, employee.firstname, employee.lastname)
+                employee, List.of(employee.id), employee.firstname, employee.lastname)
             .set(employee.id, 503)
             .set(employee.firstname, "Second")
             .set(employee.lastname, "Last");
@@ -248,7 +233,7 @@ public class DuckDBQueryFactoryTest {
             on conflict (ID) do update set FIRSTNAME = excluded.FIRSTNAME, \
             LASTNAME = excluded.LASTNAME""");
     assertThat(insert.execute()).isOne();
-    assertThat(firstname(503)).isEqualTo("Second");
+    assertThat(fetchFirstnameById(503)).isEqualTo("Second");
   }
 
   @Test
@@ -256,12 +241,30 @@ public class DuckDBQueryFactoryTest {
     insertEmployee(504, "First");
 
     queryFactory
-        .insertOnConflictDoUpdate(employee, new Path<?>[0], employee.firstname)
+        .insertOnConflictDoUpdate(employee, List.of(), employee.firstname)
         .set(employee.id, 504)
         .set(employee.firstname, "Second")
         .execute();
 
-    assertThat(firstname(504)).isEqualTo("Second");
+    assertThat(fetchFirstnameById(504)).isEqualTo("Second");
+  }
+
+  @Test
+  public void insertOnConflictDoUpdate_withoutColumnsToOverwrite() {
+    assertThatThrownBy(() -> queryFactory.insertOnConflictDoUpdate(employee, List.of(employee.id)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("At least one column to overwrite is required");
+  }
+
+  @Test
+  public void datediff_timeOperands() {
+    var start = Expressions.timeTemplate(Time.class, "time '10:30:00'");
+    var end = Expressions.timeTemplate(Time.class, "time '13:29:59'");
+
+    assertThat(fetchTimeDiff(Ops.DateTimeOps.DIFF_HOURS, start, end)).isEqualTo(2);
+    assertThat(fetchTimeDiff(Ops.DateTimeOps.DIFF_MINUTES, start, end)).isEqualTo(179);
+    assertThat(fetchTimeDiff(Ops.DateTimeOps.DIFF_SECONDS, start, end)).isEqualTo(10799);
+    assertThat(fetchTimeDiff(Ops.DateTimeOps.DIFF_SECONDS, end, start)).isEqualTo(-10799);
   }
 
   @Test
@@ -298,21 +301,29 @@ public class DuckDBQueryFactoryTest {
             .executeWithKey(employee.id);
 
     assertThat(id).isGreaterThanOrEqualTo(100);
-    assertThat(firstname(id)).isEqualTo("Generated");
+    assertThat(fetchFirstnameById(id)).isEqualTo("Generated");
     queryFactory.delete(employee).where(employee.id.eq(id)).execute();
   }
 
-  private Integer datediff(DatePart unit, Timestamp start, Timestamp end) {
-    DateTimeExpression<Timestamp> endExpr =
+  private Integer fetchDatediff(DatePart unit, Timestamp start, Timestamp end) {
+    DateTimeExpression<Timestamp> endTimestampExpression =
         Expressions.dateTimeTemplate(Timestamp.class, "{0}", end);
-    return queryFactory.select(SQLExpressions.datediff(unit, start, endExpr)).fetchOne();
+    return queryFactory
+        .select(SQLExpressions.datediff(unit, start, endTimestampExpression))
+        .fetchOne();
+  }
+
+  private Integer fetchTimeDiff(Operator diff, Expression<Time> start, Expression<Time> end) {
+    return queryFactory
+        .select(Expressions.numberOperation(Integer.class, diff, start, end))
+        .fetchOne();
   }
 
   private void insertEmployee(int id, String firstname) {
     queryFactory.insert(employee).set(employee.id, id).set(employee.firstname, firstname).execute();
   }
 
-  private String firstname(int id) {
+  private String fetchFirstnameById(int id) {
     return queryFactory
         .select(employee.firstname)
         .from(employee)

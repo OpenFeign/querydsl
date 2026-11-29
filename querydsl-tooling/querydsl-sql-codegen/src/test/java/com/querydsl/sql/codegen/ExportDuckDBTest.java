@@ -43,8 +43,9 @@ public class ExportDuckDBTest extends ExportBaseTest {
 
     exportTo(config);
 
-    var employee = Files.readString(new File(keysFolder, "test/QEmployee.java").toPath());
-    assertThat(employee)
+    var employeeQueryTypeSource =
+        Files.readString(new File(keysFolder, "test/QEmployee.java").toPath());
+    assertThat(employeeQueryTypeSource)
         .contains("createPrimaryKey(id)")
         .contains("createForeignKey(superiorId, \"ID\")")
         .contains("NumberPath<Integer> superiorId")
@@ -66,8 +67,9 @@ public class ExportDuckDBTest extends ExportBaseTest {
 
     exportTo(config);
 
-    var account = Files.readString(new File(mappingsFolder, "test/QAccount.java").toPath());
-    assertThat(account)
+    var accountQueryTypeSource =
+        Files.readString(new File(mappingsFolder, "test/QAccount.java").toPath());
+    assertThat(accountQueryTypeSource)
         .contains("NumberPath<java.math.BigInteger> id")
         .contains("NumberPath<java.math.BigInteger> balance")
         .contains("SimplePath<java.util.UUID> externalId");

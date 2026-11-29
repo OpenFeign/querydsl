@@ -119,7 +119,7 @@ public final class Connections {
 
   private static Connection getDuckDB() throws SQLException, ClassNotFoundException {
     Class.forName("org.duckdb.DuckDBDriver");
-    return DriverManager.getConnection("jdbc:duckdb:");
+    return DriverManager.getConnection("jdbc:duckdb:;autoinstall_known_extensions=false");
   }
 
   private static Connection getFirebird() throws SQLException, ClassNotFoundException {

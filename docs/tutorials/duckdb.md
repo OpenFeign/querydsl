@@ -102,8 +102,16 @@ The registry picks `DuckDBTemplates` from the connection metadata. Use
 `DuckDBQueryFactory` to get the DuckDB specific clauses:
 
 ```java
+Supplier<Connection> connections =
+    () -> {
+      try {
+        return dataSource.getConnection();
+      } catch (SQLException e) {
+        throw new QueryException(e);
+      }
+    };
 DuckDBQueryFactory queryFactory =
-    new DuckDBQueryFactory(new Configuration(new DuckDBTemplates()), dataSource::getConnection);
+    new DuckDBQueryFactory(new Configuration(new DuckDBTemplates()), connections);
 
 List<String> topEarners =
     queryFactory
@@ -124,6 +132,9 @@ Inserts (including batches), updates, deletes, `merge` and `MERGE ... USING` wor
 any other database. Generated keys are returned for columns filled by a sequence default,
 such as `id integer default nextval('employee_seq')`.
 
+The emulated `merge` runs a separate update and insert, so it is not atomic; prefer
+`insertOnConflictDoUpdate` for upserts.
+
 For upserts, the factory offers:
 
 | Method | SQL |
@@ -131,11 +142,11 @@ For upserts, the factory offers:
 | `insertOrIgnore(entity)` | `insert or ignore into ...` |
 | `insertOrReplace(entity)` | `insert or replace into ...` |
 | `insertOnConflictDoNothing(entity, keyColumns...)` | `insert into ... on conflict (...) do nothing` |
-| `insertOnConflictDoUpdate(entity, keyColumns, columns...)` | `insert into ... on conflict (...) do update set col = excluded.col` |
+| `insertOnConflictDoUpdate(entity, List.of(keyColumns...), columns...)` | `insert into ... on conflict (...) do update set col = excluded.col` |
 
 ```java
 queryFactory
-    .insertOnConflictDoUpdate(employee, new Path<?>[] {employee.id}, employee.salary)
+    .insertOnConflictDoUpdate(employee, List.of(employee.id), employee.salary)
     .set(employee.id, 1)
     .set(employee.salary, 120000)
     .execute();
@@ -143,7 +154,7 @@ queryFactory
 
 ## Limitations
 
-- DuckDB has no row locks: `forUpdate()` and `forShare()` throw a `QueryException`.
+- DuckDB has no row locks, so `FOR UPDATE` and `FOR SHARE` are not supported.
 - DuckDB allows one writing process per database file. Within a process, share one
   database instance and open further connections from it rather than opening the file twice.
 - An explicit `NULL` written to a column does not fall back to its sequence default.

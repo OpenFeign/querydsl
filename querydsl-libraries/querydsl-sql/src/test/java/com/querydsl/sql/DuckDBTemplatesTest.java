@@ -61,11 +61,6 @@ public class DuckDBTemplatesTest extends AbstractSQLTemplatesTest {
   }
 
   @Test
-  public void forShare_notSupported() {
-    assertThat(createTemplates().isForShareSupported()).isFalse();
-  }
-
-  @Test
   public void bit_isBoolean() {
     assertThat(createTemplates().getTypeNameForCode(Types.BIT)).isEqualTo("boolean");
   }
