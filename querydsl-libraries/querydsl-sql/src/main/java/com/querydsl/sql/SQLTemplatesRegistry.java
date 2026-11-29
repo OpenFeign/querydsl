@@ -58,7 +58,7 @@ public class SQLTemplatesRegistry {
     } else if (name.equals("oracle")) {
       return OracleTemplates.builder();
     } else if (name.equals("postgresql")) {
-      return PostgreSQLTemplates.builder();
+      return isCockroachDB(md) ? CockroachDBTemplates.builder() : PostgreSQLTemplates.builder();
     } else if (name.equals("sqlite")) {
       return SQLiteTemplates.builder();
     } else if (name.equals("turso")) {
@@ -74,6 +74,15 @@ public class SQLTemplatesRegistry {
           return new SQLTemplates(Keywords.DEFAULT, "\"", escape, quote, false);
         }
       };
+    }
+  }
+
+  private boolean isCockroachDB(DatabaseMetaData md) {
+    try (var stmt = md.getConnection().createStatement();
+        var rs = stmt.executeQuery("select version()")) {
+      return rs.next() && rs.getString(1).contains("CockroachDB");
+    } catch (SQLException | RuntimeException e) {
+      return false;
     }
   }
 

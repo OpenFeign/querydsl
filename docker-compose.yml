@@ -162,3 +162,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
+  cockroachdb:
+    image: cockroachdb/cockroach:v26.2.12
+    command: start-single-node --insecure --store=type=mem,size=1GiB
+    ports:
+      - "26257:26257"
+    environment:
+      - COCKROACH_DATABASE=querydsl
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health?ready=1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30

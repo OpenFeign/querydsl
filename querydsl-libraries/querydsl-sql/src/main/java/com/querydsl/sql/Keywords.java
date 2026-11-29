@@ -40,6 +40,7 @@ public final class Keywords {
 
   public static final Set<String> DEFAULT = readLines("default");
 
+  public static final Set<String> COCKROACHDB = readLines("cockroachdb");
   public static final Set<String> CUBRID = readLines("cubrid");
   public static final Set<String> DB2 = readLines("db2");
   public static final Set<String> DERBY = readLines("derby");

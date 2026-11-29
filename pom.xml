@@ -1067,6 +1067,7 @@
       <properties>
         <excludedGroups>com.querydsl.core.testutil.Database,
                         com.querydsl.core.testutil.MongoDB,
+                        com.querydsl.core.testutil.CockroachDB,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
                         com.querydsl.core.testutil.Derby,
@@ -1100,6 +1101,7 @@
         <!-- default groups to exclude from surefire plugin -->
         <excludedGroups>com.querydsl.core.testutil.ExternalDatabase,
                         com.querydsl.core.testutil.MongoDB,
+                        com.querydsl.core.testutil.CockroachDB,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
                         com.querydsl.core.testutil.Firebird,

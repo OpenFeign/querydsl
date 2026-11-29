@@ -75,6 +75,7 @@ public final class Connections {
       cubridInited,
       oracleInited,
       postgresqlInited,
+      cockroachdbInited,
       sqliteInited,
       tursoInited,
       teradataInited,
@@ -156,6 +157,12 @@ public final class Connections {
     Class.forName("org.postgresql.Driver");
     var url = "jdbc:postgresql://localhost:5432/querydsl";
     return DriverManager.getConnection(url, "querydsl", "querydsl");
+  }
+
+  private static Connection getCockroachDB() throws ClassNotFoundException, SQLException {
+    Class.forName("org.postgresql.Driver");
+    var url = "jdbc:postgresql://localhost:26257/querydsl?sslmode=disable";
+    return DriverManager.getConnection(url, "root", "");
   }
 
   private static Connection getSQLServer() throws ClassNotFoundException, SQLException {
@@ -1063,6 +1070,85 @@ public final class Connections {
     stmt.execute("create table \"XML_TEST\"(\"COL\" XML)");
 
     postgresqlInited = true;
+  }
+
+  public static void initCockroachDB() throws SQLException, ClassNotFoundException {
+    targetHolder.set(Target.COCKROACHDB);
+    SQLTemplates templates = new CockroachDBTemplates(true);
+    var c = getCockroachDB();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+    stmt.execute("set default_int_size = 4");
+
+    if (cockroachdbInited) {
+      return;
+    }
+
+    dropTable(templates, "ARRAYTEST");
+    stmt.execute(
+        """
+        create table "ARRAYTEST" (
+        "ID" bigint primary key,
+        "INTEGERS" int4[],
+        "MYARRAY" varchar(8)[])\
+        """);
+
+    dropTable(templates, "UUIDS");
+    stmt.execute("create table \"UUIDS\" (\"FIELD\" uuid)");
+
+    dropTable(templates, "SURVEY");
+    stmt.execute("drop sequence if exists SURVEY_SEQ");
+    stmt.execute("create sequence SURVEY_SEQ");
+    stmt.execute(
+        """
+        create table "SURVEY"(\
+        "ID" int4 DEFAULT NEXTVAL('SURVEY_SEQ'), \
+        "NAME" varchar(30), "NAME2" varchar(30))\
+        """);
+    stmt.execute("insert into \"SURVEY\" values (1, 'Hello World', 'Hello')");
+
+    dropTable(templates, "TEST");
+    stmt.execute(quote(CREATE_TABLE_TEST, "TEST", "NAME"));
+    var sql = quote(INSERT_INTO_TEST_VALUES, "TEST");
+    try (var pstmt = c.prepareStatement(sql)) {
+      for (var i = 0; i < TEST_ROW_COUNT; i++) {
+        pstmt.setString(1, "name" + i);
+        pstmt.addBatch();
+      }
+      pstmt.executeBatch();
+    }
+
+    dropTable(templates, "EMPLOYEE");
+    stmt.execute(
+        """
+        create table "EMPLOYEE" (
+        "ID" int4 not null,
+        "FIRSTNAME" varchar(50),
+        "LASTNAME" varchar(50),
+        "SALARY" decimal,
+        "DATEFIELD" date,
+        "TIMEFIELD" time,
+        "SUPERIOR_ID" int4,
+        constraint "PK_EMPLOYEE" primary key ("ID"),
+        constraint "FK_SUPERIOR" foreign key ("SUPERIOR_ID") references "EMPLOYEE" ("ID"))\
+        """);
+    addEmployees(
+        """
+        insert into "EMPLOYEE" \
+        ("ID", "FIRSTNAME", "LASTNAME", "SALARY", "DATEFIELD", "TIMEFIELD", "SUPERIOR_ID") \
+        values (?,?,?,?,?,?,?)\
+        """);
+
+    dropTable(templates, "TIME_TEST");
+    dropTable(templates, "DATE_TEST");
+    stmt.execute(quote(CREATE_TABLE_TIMETEST, "TIME_TEST"));
+    stmt.execute(quote(CREATE_TABLE_DATETEST, "DATE_TEST"));
+
+    dropTable(templates, "NUMBER_TEST");
+    stmt.execute("create table \"NUMBER_TEST\"(\"COL1\" boolean)");
+
+    cockroachdbInited = true;
   }
 
   public static void initSQLite() throws SQLException, ClassNotFoundException {

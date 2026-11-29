@@ -14,6 +14,7 @@
  */
 package com.querydsl.sql;
 
+import static com.querydsl.core.Target.COCKROACHDB;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.DERBY;
@@ -253,7 +254,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn(POSTGRESQL) // TODO generalize array literal projections
+  @IncludeIn({POSTGRESQL, COCKROACHDB}) // TODO generalize array literal projections
   public void array() {
     Expression<Integer[]> expr = Expressions.template(Integer[].class, "'{1,2,3}'::int[]");
     var result = firstResult(expr);
@@ -264,7 +265,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn(POSTGRESQL) // TODO generalize array literal projections
+  @IncludeIn({POSTGRESQL, COCKROACHDB}) // TODO generalize array literal projections
   public void array2() {
     Expression<int[]> expr = Expressions.template(int[].class, "'{1,2,3}'::int[]");
     var result = firstResult(expr);
@@ -540,7 +541,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({CUBRID, DB2, DERBY, HSQLDB, TERADATA, TURSO})
+  @ExcludeIn({COCKROACHDB, CUBRID, DB2, DERBY, HSQLDB, TERADATA, TURSO})
   public void dates() throws SQLException {
     if (!configuration.getUseLiterals()) {
       dates(false);
@@ -1584,7 +1585,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({DERBY, POSTGRESQL})
+  @ExcludeIn({DERBY, POSTGRESQL, COCKROACHDB})
   public void number_as_boolean() {
     var numberTest = QNumberTest.numberTest;
     delete(numberTest).execute();
@@ -1839,7 +1840,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({FIREBIRD, ORACLE, POSTGRESQL, SQLITE, TERADATA, TURSO})
+  @ExcludeIn({FIREBIRD, ORACLE, POSTGRESQL, COCKROACHDB, SQLITE, TERADATA, TURSO})
   public void random2() {
     firstResult(MathExpressions.random(10));
   }
@@ -2137,7 +2138,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({POSTGRESQL, TURSO})
+  @ExcludeIn({POSTGRESQL, COCKROACHDB, TURSO})
   public void string_indexOf() {
     StringExpression str = Expressions.stringTemplate("'  abcd  '");
 
@@ -2379,7 +2380,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, COCKROACHDB})
   public void with() {
     assertThat(
             query()
@@ -2393,7 +2394,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, COCKROACHDB})
   public void with2() {
     var employee3 = new QEmployee("e3");
     assertThat(
@@ -2411,7 +2412,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, COCKROACHDB})
   public void with3() {
     assertThat(
             query()
@@ -2424,7 +2425,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, COCKROACHDB})
   public void with_limit() {
     assertThat(
             query()
@@ -2439,7 +2440,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, COCKROACHDB})
   public void with_limitOffset() {
     assertThat(
             query()
@@ -2455,7 +2456,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({ORACLE, POSTGRESQL})
+  @IncludeIn({ORACLE, POSTGRESQL, COCKROACHDB})
   public void with_recursive() {
     assertThat(
             query()
@@ -2469,7 +2470,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({ORACLE, POSTGRESQL})
+  @IncludeIn({ORACLE, POSTGRESQL, COCKROACHDB})
   public void with_recursive2() {
     assertThat(
             query()
