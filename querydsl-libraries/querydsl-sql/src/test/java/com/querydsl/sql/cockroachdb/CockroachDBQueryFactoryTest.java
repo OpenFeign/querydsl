@@ -16,8 +16,9 @@ class CockroachDBQueryFactoryTest {
 
   @BeforeEach
   void setUp() {
-    Supplier<Connection> provider = () -> EasyMock.<Connection>createNiceMock(Connection.class);
-    queryFactory = new CockroachDBQueryFactory(CockroachDBTemplates.DEFAULT, provider);
+    Supplier<Connection> connectionSupplier =
+        () -> EasyMock.<Connection>createNiceMock(Connection.class);
+    queryFactory = new CockroachDBQueryFactory(CockroachDBTemplates.DEFAULT, connectionSupplier);
   }
 
   @Test

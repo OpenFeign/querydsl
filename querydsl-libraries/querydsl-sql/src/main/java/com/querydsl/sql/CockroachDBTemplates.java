@@ -48,28 +48,55 @@ public class CockroachDBTemplates extends PostgreSQLTemplates {
     add(Ops.MathOps.SQRT, "sqrt(cast({0} as float8))");
     add(Ops.MathOps.POWER, "power(cast({0} as float8),cast({1} as float8))");
 
-    var start = "cast({0} as timestamp)";
-    var end = "cast({1} as timestamp)";
-    var wholeMonths =
-        ("((extract(year from %2$s) - extract(year from %1$s)) * 12"
-                + " + extract(month from %2$s) - extract(month from %1$s))")
-            .formatted(start, end);
-    var monthsDiff =
-        ("cast(%1$s - case when %1$s > 0 and %3$s < %2$s then 1"
-                + " when %1$s < 0 and %3$s > %2$s then -1 else 0 end as int4)")
-            .formatted(wholeMonths, timeOfMonth(start), timeOfMonth(end));
-    var elapsedSeconds = "extract(epoch from (%2$s - %1$s))".formatted(start, end);
+    var startTimestampSql = "cast({0} as timestamptz)";
+    var endTimestampSql = "cast({1} as timestamptz)";
+    var monthBoundariesCrossed =
+        "((extract(year from "
+            + endTimestampSql
+            + ") - extract(year from "
+            + startTimestampSql
+            + ")) * 12 + extract(month from "
+            + endTimestampSql
+            + ") - extract(month from "
+            + startTimestampSql
+            + "))";
+    var startSecondsIntoMonth = buildSecondsIntoMonthSql(startTimestampSql);
+    var endSecondsIntoMonth = buildSecondsIntoMonthSql(endTimestampSql);
+    var completedMonths =
+        "("
+            + monthBoundariesCrossed
+            + " - case when "
+            + monthBoundariesCrossed
+            + " > 0 and "
+            + endSecondsIntoMonth
+            + " < "
+            + startSecondsIntoMonth
+            + " then 1 when "
+            + monthBoundariesCrossed
+            + " < 0 and "
+            + endSecondsIntoMonth
+            + " > "
+            + startSecondsIntoMonth
+            + " then -1 else 0 end)";
+    var elapsedSeconds =
+        "extract(epoch from (" + endTimestampSql + " - " + startTimestampSql + "))";
 
-    add(Ops.DateTimeOps.DIFF_YEARS, "cast(trunc(" + monthsDiff + " / 12) as int4)");
-    add(Ops.DateTimeOps.DIFF_MONTHS, monthsDiff);
-    add(Ops.DateTimeOps.DIFF_HOURS, "cast(trunc(" + elapsedSeconds + " / 3600) as int4)");
-    add(Ops.DateTimeOps.DIFF_MINUTES, "cast(trunc(" + elapsedSeconds + " / 60) as int4)");
+    add(Ops.DateTimeOps.DIFF_YEARS, "cast(trunc(" + completedMonths + " / 12) as int8)");
+    add(Ops.DateTimeOps.DIFF_MONTHS, "cast(" + completedMonths + " as int8)");
+    add(Ops.DateTimeOps.DIFF_HOURS, "cast(trunc(" + elapsedSeconds + " / 3600) as int8)");
+    add(Ops.DateTimeOps.DIFF_MINUTES, "cast(trunc(" + elapsedSeconds + " / 60) as int8)");
     add(Ops.DateTimeOps.DIFF_SECONDS, "cast(trunc(" + elapsedSeconds + ") as int8)");
   }
 
-  private static String timeOfMonth(String ts) {
-    return ("(extract(day from %1$s) * 86400 + extract(hour from %1$s) * 3600"
-            + " + extract(minute from %1$s) * 60 + extract(second from %1$s))")
-        .formatted(ts);
+  private static String buildSecondsIntoMonthSql(String timestampSql) {
+    return "(extract(day from "
+        + timestampSql
+        + ") * 86400 + extract(hour from "
+        + timestampSql
+        + ") * 3600 + extract(minute from "
+        + timestampSql
+        + ") * 60 + extract(second from "
+        + timestampSql
+        + "))";
   }
 }

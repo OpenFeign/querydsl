@@ -3,16 +3,24 @@ package com.querydsl.sql.cockroachdb;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.core.types.PathMetadataFactory;
+import com.querydsl.core.types.dsl.DateExpression;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.sql.CockroachDBTemplates;
 import com.querydsl.sql.ColumnMetadata;
+import com.querydsl.sql.Connections;
+import com.querydsl.sql.DatePart;
+import com.querydsl.sql.Keywords;
 import com.querydsl.sql.RelationalPathBase;
+import com.querydsl.sql.SQLExpressions;
 import com.querydsl.sql.SQLTemplatesRegistry;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -30,10 +38,8 @@ class CockroachDBIntegrationTest {
   private CockroachDBQueryFactory queryFactory;
 
   @BeforeEach
-  void setUp() throws SQLException {
-    conn =
-        DriverManager.getConnection(
-            "jdbc:postgresql://localhost:26257/querydsl?sslmode=disable", "root", "");
+  void setUp() throws SQLException, ClassNotFoundException {
+    conn = Connections.getCockroachDB();
     try (var stmt = conn.createStatement()) {
       stmt.execute("drop table if exists ITEM");
       stmt.execute(
@@ -50,7 +56,62 @@ class CockroachDBIntegrationTest {
   @Test
   void registryDetectsCockroachDB() throws SQLException {
     assertThat(new SQLTemplatesRegistry().getTemplates(conn.getMetaData()))
-        .isInstanceOf(CockroachDBTemplates.class);
+        .isExactlyInstanceOf(CockroachDBTemplates.class);
+  }
+
+  @Test
+  void keywordsContainEveryReservedServerKeyword() throws SQLException {
+    List<String> serverKeywords = new ArrayList<>();
+    try (var stmt = conn.createStatement();
+        var rs =
+            stmt.executeQuery(
+                "select upper(word) from pg_get_keywords() where catcode in ('R', 'C', 'T')")) {
+      while (rs.next()) {
+        serverKeywords.add(rs.getString(1));
+      }
+    }
+
+    assertThat(serverKeywords).isNotEmpty();
+    assertThat(Keywords.COCKROACHDB).containsAll(serverKeywords);
+  }
+
+  @Test
+  void datediffMatchesJavaTimeAcrossMonthEndsAndNegativeSpans() {
+    var spans =
+        List.of(
+            List.of("2001-01-31", "2001-02-28"),
+            List.of("2001-02-28", "2001-01-31"),
+            List.of("2001-01-10", "2001-02-10"),
+            List.of("2001-02-10", "2001-01-10"),
+            List.of("2000-02-29", "2001-02-28"),
+            List.of("2001-03-15", "1999-03-16"),
+            List.of("1970-01-10", "2000-02-10"));
+    for (List<String> span : spans) {
+      var start = LocalDate.parse(span.get(0));
+      var end = LocalDate.parse(span.get(1));
+      assertThat(datediff(DatePart.year, start, end))
+          .as("years %s", span)
+          .isEqualTo(ChronoUnit.YEARS.between(start, end));
+      assertThat(datediff(DatePart.month, start, end))
+          .as("months %s", span)
+          .isEqualTo(ChronoUnit.MONTHS.between(start, end));
+      assertThat(datediff(DatePart.day, start, end))
+          .as("days %s", span)
+          .isEqualTo(ChronoUnit.DAYS.between(start, end));
+      assertThat(datediff(DatePart.hour, start, end))
+          .as("hours %s", span)
+          .isEqualTo(ChronoUnit.HOURS.between(start.atStartOfDay(), end.atStartOfDay()));
+    }
+  }
+
+  private long datediff(DatePart datePart, LocalDate start, LocalDate end) {
+    return queryFactory
+        .select(SQLExpressions.datediff(datePart, dateLiteral(start), dateLiteral(end)))
+        .fetchOne();
+  }
+
+  private static DateExpression<LocalDate> dateLiteral(LocalDate date) {
+    return Expressions.dateTemplate(LocalDate.class, "date '" + date + "'");
   }
 
   @Test
@@ -101,7 +162,7 @@ class CockroachDBIntegrationTest {
   }
 
   @Test
-  void upsertBatch() {
+  void upsertBatchOverwritesExistingRowAndInsertsNewRow() {
     queryFactory.insert(item).set(item.id, 1L).set(item.name, "a").execute();
 
     var upsert = queryFactory.upsert(item);
@@ -124,23 +185,28 @@ class CockroachDBIntegrationTest {
   @Test
   void asOfSystemTimeReadsHistoricalData() throws Exception {
     queryFactory.insert(item).set(item.name, "before").execute();
-    Timestamp before;
+    Timestamp snapshotTimestamp;
     try (var stmt = conn.createStatement();
         var rs = stmt.executeQuery("select now()")) {
       rs.next();
-      before = rs.getTimestamp(1);
+      snapshotTimestamp = rs.getTimestamp(1);
     }
     Thread.sleep(50);
     queryFactory.insert(item).set(item.name, "after").execute();
 
-    assertThat(queryFactory.select(item.name).from(item).asOfSystemTime(before.toInstant()).fetch())
+    assertThat(
+            queryFactory
+                .select(item.name)
+                .from(item)
+                .asOfSystemTime(snapshotTimestamp.toInstant())
+                .fetch())
         .containsExactly("before");
     assertThat(queryFactory.select(item.name).from(item).orderBy(item.name.asc()).fetch())
         .containsExactly("after", "before");
   }
 
   @Test
-  void asOfSystemTimeInterval() throws Exception {
+  void asOfSystemTimeAcceptsRelativeIntervalString() throws Exception {
     queryFactory.insert(item).set(item.name, "a").execute();
     Thread.sleep(50);
 
@@ -155,7 +221,7 @@ class CockroachDBIntegrationTest {
   }
 
   @Test
-  void lockingAndDistinctOn() {
+  void lockingClausesAndDistinctOnRunOnServer() {
     queryFactory.insert(item).set(item.name, "a").execute();
     queryFactory.insert(item).set(item.name, "a").execute();
 

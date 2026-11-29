@@ -27,7 +27,7 @@ class CockroachDBQueryTest {
   @Test
   void asOfSystemTimeInterval() {
     query.from(survey).asOfSystemTime("-10s").where(survey.id.eq(1)).select(survey.name);
-    assertThat(toString(query))
+    assertThat(renderSingleLineSql())
         .isEqualTo(
             "select survey.NAME from SURVEY survey as of system time '-10s' where survey.ID = ?");
   }
@@ -35,7 +35,7 @@ class CockroachDBQueryTest {
   @Test
   void asOfSystemTimeEscapesQuotes() {
     query.from(survey).asOfSystemTime("x' or '1").select(survey.name);
-    assertThat(toString(query))
+    assertThat(renderSingleLineSql())
         .isEqualTo("select survey.NAME from SURVEY survey as of system time 'x'' or ''1'");
   }
 
@@ -45,7 +45,7 @@ class CockroachDBQueryTest {
         .from(survey)
         .asOfSystemTime(Instant.parse("2026-01-02T03:04:05.123456Z"))
         .select(survey.name);
-    assertThat(toString(query))
+    assertThat(renderSingleLineSql())
         .isEqualTo(
             "select survey.NAME from SURVEY survey as of system time '2026-01-02T03:04:05.123456Z'");
   }
@@ -56,9 +56,9 @@ class CockroachDBQueryTest {
         .from(survey)
         .innerJoin(employee)
         .on(employee.id.eq(survey.id))
-        .followerRead()
+        .asOfFollowerReadTimestamp()
         .select(survey.name);
-    assertThat(toString(query))
+    assertThat(renderSingleLineSql())
         .isEqualTo(
             """
             select survey.NAME from SURVEY survey inner join EMPLOYEE employee\
@@ -67,19 +67,49 @@ class CockroachDBQueryTest {
   }
 
   @Test
+  void asOfSystemTimeTwiceKeepsLastValue() {
+    query.from(survey).asOfSystemTime("-10s").asOfSystemTime("-5s").select(survey.name);
+    assertThat(renderSingleLineSql())
+        .isEqualTo("select survey.NAME from SURVEY survey as of system time '-5s'");
+  }
+
+  @Test
+  void asOfFollowerReadTimestampReplacesEarlierAsOfSystemTime() {
+    query.from(survey).asOfSystemTime("-10s").asOfFollowerReadTimestamp().select(survey.name);
+    assertThat(renderSingleLineSql())
+        .isEqualTo(
+            "select survey.NAME from SURVEY survey as of system time follower_read_timestamp()");
+  }
+
+  @Test
+  void asOfSystemTimeKeepsPlaceholderSyntaxLiteral() {
+    query.from(survey).asOfSystemTime("{0}").select(survey.name);
+    assertThat(renderSingleLineSql())
+        .isEqualTo("select survey.NAME from SURVEY survey as of system time '{0}'");
+  }
+
+  @Test
+  void cloneKeepsSingleAsOfClause() {
+    query.from(survey).asOfSystemTime("-10s").select(survey.name);
+    var clonedQuery = query.clone(null).asOfSystemTime("-5s");
+    assertThat(clonedQuery.toString().replace('\n', ' '))
+        .isEqualTo("select survey.NAME from SURVEY survey as of system time '-5s'");
+  }
+
+  @Test
   void forShareNoWaitOf() {
     query.from(survey).forShare().of(survey).noWait();
-    assertThat(toString(query)).isEqualTo("from SURVEY survey for share of SURVEY nowait");
+    assertThat(renderSingleLineSql()).isEqualTo("from SURVEY survey for share of SURVEY nowait");
   }
 
   @Test
   void distinctOn() {
     query.from(employee).distinctOn(employee.datefield).select(employee.id);
-    assertThat(toString(query))
+    assertThat(renderSingleLineSql())
         .isEqualTo("select distinct on(employee.DATEFIELD) employee.ID from EMPLOYEE employee");
   }
 
-  private String toString(CockroachDBQuery<?> query) {
+  private String renderSingleLineSql() {
     return query.toString().replace('\n', ' ');
   }
 }

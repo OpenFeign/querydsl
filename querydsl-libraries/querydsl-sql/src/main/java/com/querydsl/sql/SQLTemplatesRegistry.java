@@ -78,10 +78,16 @@ public class SQLTemplatesRegistry {
   }
 
   private boolean isCockroachDB(DatabaseMetaData md) {
-    try (var stmt = md.getConnection().createStatement();
-        var rs = stmt.executeQuery("select version()")) {
-      return rs.next() && rs.getString(1).contains("CockroachDB");
-    } catch (SQLException | RuntimeException e) {
+    try {
+      var connection = md.getConnection();
+      if (connection == null || !connection.getAutoCommit()) {
+        return false;
+      }
+      try (var stmt = connection.createStatement();
+          var rs = stmt.executeQuery("select version()")) {
+        return rs.next() && rs.getString(1).contains("CockroachDB");
+      }
+    } catch (SQLException e) {
       return false;
     }
   }

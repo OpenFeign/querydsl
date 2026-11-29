@@ -37,18 +37,43 @@ SQLTemplates templates = CockroachDBTemplates.builder().build();
 Configuration configuration = new Configuration(templates);
 ```
 
-`SQLTemplatesRegistry` detects CockroachDB automatically: the driver reports
-`PostgreSQL`, so the registry runs `select version()` and picks
-`CockroachDBTemplates` when the result mentions CockroachDB. If that probe
-fails, it falls back to `PostgreSQLTemplates`.
+`SQLTemplatesRegistry` detects CockroachDB automatically. The driver reports
+`PostgreSQL`, so the registry spends one extra round-trip on
+`select version()` and picks `CockroachDBTemplates` when the result mentions
+CockroachDB. It falls back to `PostgreSQLTemplates` when the probe fails or
+the connection is not in auto-commit mode, because the probe never runs inside
+your transaction. On a non-autocommit connection, pass `CockroachDBTemplates`
+explicitly.
 
 ## Code Generation
 
-Schema-based code generation (`querydsl:export`) does not work against
-CockroachDB yet. The PostgreSQL JDBC driver filters metadata queries with
-`OPERATOR(pg_catalog.~~)`, which CockroachDB cannot parse, so
-`DatabaseMetaData.getTables` and `getColumns` fail. Write the query types by
-hand, or generate them from a PostgreSQL database that has the same schema.
+Code generation works like it does for PostgreSQL, with one limitation for now:
+`querydsl:export` needs pgjdbc 42.7.14 or older. Starting with 42.7.15, the
+driver filters its metadata queries with `OPERATOR(pg_catalog.~~)`, which
+CockroachDB cannot parse. Set the schema pattern to `public` (or your schema)
+so that the `crdb_internal`, `pg_catalog` and `information_schema` schemas are
+not exported:
+
+```xml
+<configuration>
+  <jdbcDriver>org.postgresql.Driver</jdbcDriver>
+  <jdbcUrl>jdbc:postgresql://localhost:26257/defaultdb?sslmode=disable</jdbcUrl>
+  <jdbcUser>root</jdbcUser>
+  <schemaPattern>public</schemaPattern>
+  <packageName>com.myproject.domain</packageName>
+  <targetFolder>${project.basedir}/target/generated-sources/java</targetFolder>
+</configuration>
+<dependencies>
+  <dependency>
+    <groupId>org.postgresql</groupId>
+    <artifactId>postgresql</artifactId>
+    <version>42.7.14</version>
+  </dependency>
+</dependencies>
+```
+
+For a table without a primary key, CockroachDB adds a hidden `rowid` column,
+and the export currently includes it.
 
 ## Queries
 
@@ -74,7 +99,7 @@ List<String> atInstant = queryFactory
 List<String> fromFollowers = queryFactory
     .select(customer.name)
     .from(customer)
-    .followerRead()
+    .asOfFollowerReadTimestamp()
     .fetch();
 ```
 

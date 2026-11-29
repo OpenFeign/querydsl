@@ -44,8 +44,8 @@ public class CockroachDBQueryFactory extends AbstractSQLQueryFactory<CockroachDB
     return new CockroachDBQuery<Void>(connection, configuration);
   }
 
-  public CockroachDBUpsertClause upsert(RelationalPath<?> entity) {
-    return new CockroachDBUpsertClause(connection, configuration, entity);
+  public CockroachDBUpsertClause upsert(RelationalPath<?> path) {
+    return new CockroachDBUpsertClause(connection, configuration, path);
   }
 
   @Override

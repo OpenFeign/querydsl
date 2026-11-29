@@ -92,8 +92,7 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
   @Test
   // The bundled CUBRID 9.3.9 JDBC driver reports a malformed keyword list (e.g. "TATISTICS",
   // "DATA_TYPE___") and MariaDB Connector/J 3.5 drops commas ("OFFSETON"), so completeness against
-  // the curated keyword file cannot be asserted. CockroachDB reports its unreserved keywords too,
-  // while its keyword file only lists the ones that need quoting.
+  // the curated keyword file cannot be asserted.
   @ExcludeIn({COCKROACHDB, CUBRID, MARIADB})
   public void validateKeywordsCompleteness() throws SQLException {
     var keywords =

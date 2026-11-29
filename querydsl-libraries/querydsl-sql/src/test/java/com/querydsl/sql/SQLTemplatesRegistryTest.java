@@ -29,62 +29,79 @@ class SQLTemplatesRegistryTest {
 
   @Test
   void mariaDBDriver() throws SQLException {
-    assertThat(registry.getTemplates(metadata("MariaDB", "11.8.9-MariaDB-ubu2404")))
+    assertThat(registry.getTemplates(mockMetadata("MariaDB", "11.8.9-MariaDB-ubu2404")))
         .isInstanceOf(MariaDBTemplates.class);
   }
 
   @Test
   void mariaDBBehindMySQLDriver() throws SQLException {
-    assertThat(registry.getTemplates(metadata("MySQL", "11.8.9-MariaDB-ubu2404")))
+    assertThat(registry.getTemplates(mockMetadata("MySQL", "11.8.9-MariaDB-ubu2404")))
         .isInstanceOf(MariaDBTemplates.class);
   }
 
   @Test
   void mySQL() throws SQLException {
-    assertThat(registry.getTemplates(metadata("MySQL", "8.4.6")))
+    assertThat(registry.getTemplates(mockMetadata("MySQL", "8.4.6")))
         .isExactlyInstanceOf(MySQLTemplates.class);
   }
 
   @Test
   void postgreSQLWithoutConnection() throws SQLException {
-    assertThat(registry.getTemplates(metadata("PostgreSQL", "16.4")))
+    assertThat(registry.getTemplates(mockMetadata("PostgreSQL", "16.4")))
         .isExactlyInstanceOf(PostgreSQLTemplates.class);
   }
 
   @Test
-  void postgreSQL() throws SQLException {
-    assertThat(registry.getTemplates(postgresMetadata("PostgreSQL 16.4 on x86_64-pc-linux-gnu")))
+  void postgreSQLWhenVersionProbeReportsPostgreSQL() throws SQLException {
+    assertThat(
+            registry.getTemplates(
+                mockPostgreSQLMetadata("PostgreSQL 16.4 on x86_64-pc-linux-gnu", true)))
         .isExactlyInstanceOf(PostgreSQLTemplates.class);
   }
 
   @Test
-  void cockroachDB() throws SQLException {
-    assertThat(registry.getTemplates(postgresMetadata("CockroachDB CCL v26.2.12 (x86_64)")))
-        .isInstanceOf(CockroachDBTemplates.class);
+  void cockroachDBBehindPostgreSQLDriver() throws SQLException {
+    assertThat(
+            registry.getTemplates(
+                mockPostgreSQLMetadata("CockroachDB CCL v26.2.12 (x86_64)", true)))
+        .isExactlyInstanceOf(CockroachDBTemplates.class);
+  }
+
+  @Test
+  void postgreSQLWhenConnectionIsNotAutoCommit() throws SQLException {
+    assertThat(
+            registry.getTemplates(
+                mockPostgreSQLMetadata("CockroachDB CCL v26.2.12 (x86_64)", false)))
+        .isExactlyInstanceOf(PostgreSQLTemplates.class);
   }
 
   @Test
   void postgreSQLWhenVersionProbeFails() throws SQLException {
-    Connection connection = EasyMock.createNiceMock(Connection.class);
-    EasyMock.expect(connection.createStatement()).andThrow(new SQLException("closed"));
-    EasyMock.replay(connection);
-    assertThat(registry.getTemplates(metadata("PostgreSQL", "13.0.0", connection)))
+    Connection failingConnection = EasyMock.createNiceMock(Connection.class);
+    EasyMock.expect(failingConnection.getAutoCommit()).andReturn(true);
+    EasyMock.expect(failingConnection.createStatement()).andThrow(new SQLException("closed"));
+    EasyMock.replay(failingConnection);
+    assertThat(registry.getTemplates(mockMetadata("PostgreSQL", "13.0.0", failingConnection)))
         .isExactlyInstanceOf(PostgreSQLTemplates.class);
   }
 
-  private static DatabaseMetaData postgresMetadata(String version) throws SQLException {
-    ResultSet rs = EasyMock.createNiceMock(ResultSet.class);
-    EasyMock.expect(rs.next()).andReturn(true);
-    EasyMock.expect(rs.getString(1)).andReturn(version);
-    Statement stmt = EasyMock.createNiceMock(Statement.class);
-    EasyMock.expect(stmt.executeQuery("select version()")).andReturn(rs);
-    Connection connection = EasyMock.createNiceMock(Connection.class);
-    EasyMock.expect(connection.createStatement()).andReturn(stmt);
-    EasyMock.replay(rs, stmt, connection);
-    return metadata("PostgreSQL", "13.0.0", connection);
+  private static DatabaseMetaData mockPostgreSQLMetadata(
+      String selectVersionOutput, boolean autoCommit) throws SQLException {
+    ResultSet resultSet = EasyMock.createNiceMock(ResultSet.class);
+    EasyMock.expect(resultSet.next()).andReturn(true);
+    EasyMock.expect(resultSet.getString(1)).andReturn(selectVersionOutput);
+    Statement statement = EasyMock.createNiceMock(Statement.class);
+    EasyMock.expect(statement.executeQuery("select version()")).andReturn(resultSet);
+    Connection connection = EasyMock.createMock(Connection.class);
+    EasyMock.expect(connection.getAutoCommit()).andReturn(autoCommit);
+    if (autoCommit) {
+      EasyMock.expect(connection.createStatement()).andReturn(statement);
+    }
+    EasyMock.replay(resultSet, statement, connection);
+    return mockMetadata("PostgreSQL", "13.0.0", connection);
   }
 
-  private static DatabaseMetaData metadata(
+  private static DatabaseMetaData mockMetadata(
       String productName, String productVersion, Connection connection) throws SQLException {
     DatabaseMetaData metadata = EasyMock.createNiceMock(DatabaseMetaData.class);
     EasyMock.expect(metadata.getDatabaseProductName()).andReturn(productName).anyTimes();
@@ -94,12 +111,8 @@ class SQLTemplatesRegistryTest {
     return metadata;
   }
 
-  private static DatabaseMetaData metadata(String productName, String productVersion)
+  private static DatabaseMetaData mockMetadata(String productName, String productVersion)
       throws SQLException {
-    DatabaseMetaData metadata = EasyMock.createNiceMock(DatabaseMetaData.class);
-    EasyMock.expect(metadata.getDatabaseProductName()).andReturn(productName).anyTimes();
-    EasyMock.expect(metadata.getDatabaseProductVersion()).andReturn(productVersion).anyTimes();
-    EasyMock.replay(metadata);
-    return metadata;
+    return mockMetadata(productName, productVersion, null);
   }
 }

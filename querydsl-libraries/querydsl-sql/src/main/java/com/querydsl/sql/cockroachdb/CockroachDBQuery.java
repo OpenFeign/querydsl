@@ -14,10 +14,13 @@
 package com.querydsl.sql.cockroachdb;
 
 import com.querydsl.core.DefaultQueryMetadata;
+import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.ExpressionUtils;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.CockroachDBTemplates;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.SQLTemplates;
@@ -33,7 +36,9 @@ import java.util.function.Supplier;
  */
 public class CockroachDBQuery<T> extends AbstractPostgreSQLQuery<T, CockroachDBQuery<T>> {
 
-  private static final String AS_OF_SYSTEM_TIME = "\nas of system time ";
+  private static final String AS_OF_SYSTEM_TIME_CLAUSE = "\nas of system time {0s}";
+
+  private QueryFlag asOfSystemTimeFlag;
 
   public CockroachDBQuery(Connection conn) {
     this(conn, new Configuration(CockroachDBTemplates.DEFAULT), new DefaultQueryMetadata());
@@ -61,42 +66,56 @@ public class CockroachDBQuery<T> extends AbstractPostgreSQLQuery<T, CockroachDBQ
   }
 
   /**
-   * Reads historical data with {@code AS OF SYSTEM TIME}. CockroachDB only accepts constants here,
-   * so the value is inlined as a string literal.
+   * Reads historical data with {@code AS OF SYSTEM TIME}, replacing any earlier AS OF clause.
    *
-   * @param time a timestamp such as {@code 2026-01-01 10:00:00} or an interval relative to now such
-   *     as {@code -10s}
+   * @param timestampOrInterval a timestamp such as {@code 2026-01-01 10:00:00} or an interval
+   *     relative to now such as {@code -10s}
    * @return the current object
    */
-  public CockroachDBQuery<T> asOfSystemTime(String time) {
-    return addFlag(
-        Position.BEFORE_FILTERS, AS_OF_SYSTEM_TIME + "'" + time.replace("'", "''") + "'");
+  public CockroachDBQuery<T> asOfSystemTime(String timestampOrInterval) {
+    var escaped = getConfiguration().getTemplates().escapeLiteral(timestampOrInterval);
+    return replaceAsOfSystemTime("'" + escaped + "'");
   }
 
   /**
-   * Reads historical data with {@code AS OF SYSTEM TIME} at the given instant.
+   * Reads historical data with {@code AS OF SYSTEM TIME} at the given instant, replacing any
+   * earlier AS OF clause.
    *
-   * @param time point in time to read at
+   * @param readAtInstant point in time to read at
    * @return the current object
    */
-  public CockroachDBQuery<T> asOfSystemTime(Instant time) {
-    return asOfSystemTime(time.toString());
+  public CockroachDBQuery<T> asOfSystemTime(Instant readAtInstant) {
+    return asOfSystemTime(readAtInstant.toString());
   }
 
   /**
-   * Reads at {@code follower_read_timestamp()}, the most recent time a follower replica can serve.
+   * Reads at {@code follower_read_timestamp()}, the most recent time a follower replica can serve,
+   * replacing any earlier AS OF clause.
    *
    * @return the current object
    */
-  public CockroachDBQuery<T> followerRead() {
-    return addFlag(Position.BEFORE_FILTERS, AS_OF_SYSTEM_TIME + "follower_read_timestamp()");
+  public CockroachDBQuery<T> asOfFollowerReadTimestamp() {
+    return replaceAsOfSystemTime("follower_read_timestamp()");
+  }
+
+  private CockroachDBQuery<T> replaceAsOfSystemTime(String sqlText) {
+    if (asOfSystemTimeFlag != null) {
+      queryMixin.removeFlag(asOfSystemTimeFlag);
+    }
+    asOfSystemTimeFlag =
+        new QueryFlag(
+            Position.BEFORE_FILTERS,
+            ExpressionUtils.template(
+                Object.class, AS_OF_SYSTEM_TIME_CLAUSE, Expressions.constant(sqlText)));
+    return addFlag(asOfSystemTimeFlag);
   }
 
   @Override
   public CockroachDBQuery<T> clone(Connection conn) {
-    var q = new CockroachDBQuery<T>(conn, getConfiguration(), getMetadata().clone());
-    q.clone(this);
-    return q;
+    var clonedQuery = new CockroachDBQuery<T>(conn, getConfiguration(), getMetadata().clone());
+    clonedQuery.clone(this);
+    clonedQuery.asOfSystemTimeFlag = asOfSystemTimeFlag;
+    return clonedQuery;
   }
 
   @Override
