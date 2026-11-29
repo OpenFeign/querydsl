@@ -86,10 +86,15 @@ List<Book> books = new TypedQuery<>(searcher, Projections.bean(Book.class, book.
     .fetch();
 ```
 
-Results are ordered by relevance unless `orderBy` or `sort(Sort)` is given. `fetch`,
-`fetchFirst`, `fetchOne`, `fetchCount`, `fetchResults`, `iterate` and `stream` are available,
-as are `limit`, `offset`, parameters, `load(...)` to read only some stored fields and
+Results are ordered by relevance unless `orderBy` or `sort(Sort)` is given;
+`sort(Sort.INDEXORDER)` restores the index order used by the old `querydsl-lucene5` module.
+`fetch`, `fetchFirst`, `fetchOne`, `fetchCount`, `fetchResults`, `iterate` and `stream` are
+available, as are `limit`, `offset`, parameters, `load(...)` to read only some stored fields and
 `filter(Query)` to add non-scoring Lucene clauses.
+
+Lucene collects the top `offset + limit` hits in memory before the first result is returned.
+Without a `limit`, `fetch`, `iterate` and `stream` collect up to one entry per document in the
+index, so set a `limit` on large indexes and page with `offset`.
 
 ### Operators
 
@@ -172,16 +177,24 @@ new LuceneUpdateClause(writer, book.isbn, "978-0-394-58816-2")
 
 Fields that are not set again are gone after the update. The key is written as a `StringField`,
 so it has to be indexed the same way on insert, for example with
-`new DefaultFieldMapper(book.isbn)`. `execute()` returns the number of replaced documents; `0`
-means the key was not found and the document was added.
+`new DefaultFieldMapper(book.isbn)`.
 
 ### Delete
 
 ```java
 long deleted = new LuceneDeleteClause(writer)
     .where(book.year.lt(1950))
+    .countAffected()
     .execute();
 ```
 
-Without `where` every document is deleted. The returned count is taken from a near real-time
-reader just before the delete.
+Without `where` every document is deleted.
+
+### Affected counts
+
+Lucene does not report how many documents a delete or update removed, so `execute()` returns
+`-1` (unknown) by default. Call `countAffected()` to count them on a near real-time reader just
+before the write: for an update, `0` then means the key was not found and the document was added.
+Opening that reader flushes pending changes into a new small segment on every call, and the count
+can be off while other threads write to the index, so leave it off for bulk or concurrent writes.
+The insert clause always returns the number of documents added.

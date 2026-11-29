@@ -48,6 +48,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>Results are ordered by relevance unless {@link #orderBy} or {@link #sort} is given. Joins,
  * grouping, aggregation and subqueries have no Lucene equivalent and are not offered.
  *
+ * <p>The top {@code offset + limit} hits are collected in memory before results are returned;
+ * without a limit that is up to one entry per document in the index.
+ *
  * @param <T> result type
  * @param <Q> concrete subtype
  */

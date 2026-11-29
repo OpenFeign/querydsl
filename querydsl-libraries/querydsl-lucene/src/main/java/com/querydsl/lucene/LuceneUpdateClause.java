@@ -46,6 +46,8 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
 
   private final Term key;
 
+  private boolean countAffected;
+
   public LuceneUpdateClause(IndexWriter writer, Path<String> key, String value) {
     this(writer, LuceneSerializer.DEFAULT, new DefaultFieldMapper(key), key, value);
   }
@@ -79,7 +81,18 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
   }
 
   /**
-   * @return the number of documents replaced, 0 when the key was absent and the document was added
+   * Makes {@link #execute()} count the documents holding the key on a near real-time reader before
+   * replacing them. Opening that reader flushes pending changes into a new segment, and the count
+   * can be off when other threads write concurrently.
+   */
+  public LuceneUpdateClause countAffected() {
+    this.countAffected = true;
+    return this;
+  }
+
+  /**
+   * @return when {@link #countAffected()} was called, the number of documents replaced (0 when the
+   *     key was absent and the document was added), otherwise -1 (unknown)
    */
   @Override
   public long execute() {
@@ -99,7 +112,7 @@ public class LuceneUpdateClause implements DMLClause<LuceneUpdateClause> {
     doc.add(new StringField(key.field(), key.text(), Store.YES));
     doc.add(new SortedDocValuesField(key.field(), new BytesRef(key.text())));
     try {
-      var replaced = LuceneDeleteClause.count(writer, new TermQuery(key));
+      var replaced = countAffected ? LuceneDeleteClause.count(writer, new TermQuery(key)) : -1;
       writer.updateDocument(key, doc);
       return replaced;
     } catch (IOException e) {

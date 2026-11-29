@@ -137,7 +137,7 @@ class LuceneClauseTest {
         new LuceneUpdateClause(writer, serializer, mapper, person.id, "1")
             .set(person.name, "Alice Hargreaves")
             .execute();
-    assertThat(replaced).isEqualTo(1);
+    assertThat(replaced).isEqualTo(-1);
     var searcher = searcher();
     assertThat(query(searcher).fetchCount()).isEqualTo(2);
     var alice = query(searcher).where(person.id.eq("1")).fetchOne();
@@ -149,7 +149,11 @@ class LuceneClauseTest {
   @Test
   void update_from_bean() throws Exception {
     var bob = new Person("2", "Robert Builder", null, 6L, List.of());
-    assertThat(new LuceneUpdateClause(writer, person.id, "2").populate(person, bob).execute())
+    assertThat(
+            new LuceneUpdateClause(writer, person.id, "2")
+                .populate(person, bob)
+                .countAffected()
+                .execute())
         .isEqualTo(1);
     var updated = query(searcher()).where(person.id.eq("2")).fetchOne();
     assertThat(updated.getName()).isEqualTo("Robert Builder");
@@ -159,7 +163,10 @@ class LuceneClauseTest {
   @Test
   void update_missing_key_adds_document() throws Exception {
     var replaced =
-        new LuceneUpdateClause(writer, person.id, "3").set(person.name, "Carol").execute();
+        new LuceneUpdateClause(writer, person.id, "3")
+            .set(person.name, "Carol")
+            .countAffected()
+            .execute();
     assertThat(replaced).isZero();
     assertThat(query(searcher()).where(person.id.eq("3")).fetchCount()).isEqualTo(1);
   }
@@ -176,20 +183,21 @@ class LuceneClauseTest {
   void delete_by_predicate() throws Exception {
     var deleted =
         new LuceneDeleteClause(writer, serializer).where(person.followers.lt(100L)).execute();
-    assertThat(deleted).isEqualTo(1);
+    assertThat(deleted).isEqualTo(-1);
     var searcher = searcher();
     assertThat(query(searcher).fetch()).extracting(Person::getId).containsExactly("1");
   }
 
   @Test
   void delete_without_match() throws Exception {
-    assertThat(new LuceneDeleteClause(writer).where(person.id.eq("9")).execute()).isZero();
+    assertThat(new LuceneDeleteClause(writer).where(person.id.eq("9")).countAffected().execute())
+        .isZero();
     assertThat(query(searcher()).fetchCount()).isEqualTo(2);
   }
 
   @Test
   void delete_all() throws Exception {
-    assertThat(new LuceneDeleteClause(writer).execute()).isEqualTo(2);
+    assertThat(new LuceneDeleteClause(writer).countAffected().execute()).isEqualTo(2);
     assertThat(query(searcher()).fetchCount()).isZero();
   }
 

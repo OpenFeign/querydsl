@@ -38,6 +38,8 @@ public class LuceneDeleteClause implements DeleteClause<LuceneDeleteClause> {
 
   private final DefaultQueryMetadata metadata = new DefaultQueryMetadata();
 
+  private boolean countAffected;
+
   public LuceneDeleteClause(IndexWriter writer) {
     this(writer, LuceneSerializer.DEFAULT);
   }
@@ -66,14 +68,24 @@ public class LuceneDeleteClause implements DeleteClause<LuceneDeleteClause> {
   }
 
   /**
-   * @return the number of matching documents, counted on a near real-time reader just before the
-   *     delete
+   * Makes {@link #execute()} count the matching documents on a near real-time reader before
+   * deleting. Opening that reader flushes pending changes into a new segment, and the count can be
+   * off when other threads write concurrently.
+   */
+  public LuceneDeleteClause countAffected() {
+    this.countAffected = true;
+    return this;
+  }
+
+  /**
+   * @return the number of matching documents when {@link #countAffected()} was called, otherwise -1
+   *     (unknown)
    */
   @Override
   public long execute() {
     var query = asQuery();
     try {
-      var deleted = count(writer, query);
+      var deleted = countAffected ? count(writer, query) : -1;
       writer.deleteDocuments(query);
       return deleted;
     } catch (IOException e) {
@@ -81,7 +93,7 @@ public class LuceneDeleteClause implements DeleteClause<LuceneDeleteClause> {
     }
   }
 
-  static int count(IndexWriter writer, Query query) throws IOException {
+  static long count(IndexWriter writer, Query query) throws IOException {
     try (var reader = DirectoryReader.open(writer)) {
       return new IndexSearcher(reader).count(query);
     }
