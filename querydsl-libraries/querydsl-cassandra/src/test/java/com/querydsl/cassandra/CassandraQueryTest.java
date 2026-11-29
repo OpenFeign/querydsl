@@ -13,6 +13,7 @@ import com.querydsl.cassandra.domain.QAccount;
 import com.querydsl.cassandra.domain.QEvent;
 import com.querydsl.core.NonUniqueResultException;
 import com.querydsl.core.QueryException;
+import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.Expressions;
 import java.net.InetSocketAddress;
@@ -254,6 +255,17 @@ class CassandraQueryTest {
                 .ifExists()
                 .execute())
         .isFalse();
+  }
+
+  @Test
+  void collectionAndNotEqualsConditions() {
+    var tagsEq =
+        Expressions.predicate(Ops.EQ, event.tags, Expressions.constant(List.of("t0", "all")));
+    assertThat(update().set(event.title, "x").onlyIf(tagsEq, event.title.ne("title0")).execute())
+        .isFalse();
+    assertThat(update().set(event.title, "x").onlyIf(tagsEq, event.title.ne("other")).execute())
+        .isTrue();
+    assertThat(titleOf(0)).isEqualTo("x");
   }
 
   @Test

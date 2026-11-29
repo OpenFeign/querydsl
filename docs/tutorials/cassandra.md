@@ -21,8 +21,7 @@ from entities annotated for the DataStax object mapper.
 </dependency>
 ```
 
-Run the annotation processor with `maven-compiler-plugin`. The mapper annotations must be on the
-processor path, so add `java-driver-mapper-runtime` next to the processor:
+Run the annotation processor with `maven-compiler-plugin`. It brings the mapper annotations with it:
 
 ```xml
 <plugin>
@@ -35,18 +34,13 @@ processor path, so add `java-driver-mapper-runtime` next to the processor:
         <artifactId>querydsl-cassandra-codegen</artifactId>
         <version>{{ site.querydsl_version }}</version>
       </path>
-      <path>
-        <groupId>org.apache.cassandra</groupId>
-        <artifactId>java-driver-mapper-runtime</artifactId>
-        <version>4.19.4</version>
-      </path>
     </annotationProcessorPaths>
   </configuration>
 </plugin>
 ```
 
-The mapper runtime is not needed when the application runs; the query types carry everything the
-module needs.
+The entities need `org.apache.cassandra:java-driver-mapper-runtime` on the compile classpath for
+the annotations. The query types do not use it at runtime.
 
 ## Entities
 
@@ -170,6 +164,7 @@ factory.delete(event)
 - `set` on a primary key column of an update fails, and update and delete fail unless every
   partition key column is restricted with `eq` or `in`. Cassandra checks everything else.
 - `delete(...).columns(...)` deletes single columns instead of rows.
+- `onlyIf(...)` also accepts `ne`, which CQL allows in `IF` conditions but not in `WHERE`.
 - `allowFiltering()` does not exist on updates and deletes, because CQL has no such option for
   them.
 
@@ -178,3 +173,16 @@ factory.delete(event)
 `statement(UnaryOperator<SimpleStatement>)` customizes the driver statement before execution, for
 example to set the consistency level or a timeout. `toStatement()` returns the statement without
 running it.
+
+## Limitations
+
+- Statements are unprepared `SimpleStatement`s with positional values, so the driver picks the CQL
+  type from the Java value. A value must match its column type: an `Integer` bound to a `bigint`
+  column fails, and so do enums inside collections. Enums bound directly are sent as their names.
+- Values are read with the driver's default mapping for the column type. The property type must
+  match it, for example `Long` for `bigint` and `Integer` for `int`. Enums are converted from
+  `text`, but not inside collections.
+- `fetchCount()` uses `count(*)`, which can time out on large partitions. With `groupBy` or
+  `perPartitionLimit` it fetches and counts every row on the client.
+- A paging state is only valid for the exact same statement. `limit` applies to the whole result,
+  across pages.

@@ -41,6 +41,7 @@ import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.MirroredTypesException;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.util.ElementFilter;
+import javax.tools.Diagnostic.Kind;
 
 /**
  * Serializes query types that extend {@code CqlEntityPathBase} and register the CQL names and the
@@ -134,20 +135,20 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
         : null;
   }
 
-  private static NamingConvention naming(List<TypeElement> hierarchy) {
+  private NamingConvention naming(List<TypeElement> hierarchy) {
     for (TypeElement type : hierarchy) {
       var strategy = type.getAnnotation(NamingStrategy.class);
       if (strategy == null) {
         continue;
       }
-      try {
-        if (strategy.customConverterClass().length > 0) {
-          throw customConverter(type);
-        }
-      } catch (MirroredTypesException e) {
-        if (!e.getTypeMirrors().isEmpty()) {
-          throw customConverter(type);
-        }
+      if (hasCustomConverter(strategy)) {
+        processingEnvironment
+            .getMessager()
+            .printMessage(
+                Kind.ERROR,
+                "@NamingStrategy(customConverterClass) is applied at runtime and cannot be used to"
+                    + " generate query types; use a built-in convention or @CqlName",
+                type);
       }
       if (strategy.convention().length > 0) {
         return strategy.convention()[0];
@@ -156,11 +157,12 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
     return NamingConvention.SNAKE_CASE_INSENSITIVE;
   }
 
-  private static IllegalStateException customConverter(TypeElement type) {
-    return new IllegalStateException(
-        "@NamingStrategy(customConverterClass) on %s is applied at runtime and cannot be used to"
-                .formatted(type.getQualifiedName())
-            + " generate query types; use a built-in convention or @CqlName");
+  private static boolean hasCustomConverter(NamingStrategy strategy) {
+    try {
+      return strategy.customConverterClass().length > 0;
+    } catch (MirroredTypesException e) {
+      return !e.getTypeMirrors().isEmpty();
+    }
   }
 
   private static List<Element> propertyElements(List<TypeElement> hierarchy, String property) {

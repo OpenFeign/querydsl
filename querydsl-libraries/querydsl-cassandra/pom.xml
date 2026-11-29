@@ -17,7 +17,7 @@
       <dependency>
         <groupId>org.slf4j</groupId>
         <artifactId>slf4j-api</artifactId>
-        <version>1.7.26</version>
+        <version>${slf4j.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -44,12 +44,6 @@
       <groupId>io.github.openfeign.querydsl</groupId>
       <artifactId>querydsl-cassandra-codegen</artifactId>
       <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.cassandra</groupId>
-      <artifactId>java-driver-mapper-runtime</artifactId>
-      <version>${cassandra-driver.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

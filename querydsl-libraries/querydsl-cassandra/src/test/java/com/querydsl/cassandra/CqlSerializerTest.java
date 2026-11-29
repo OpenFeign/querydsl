@@ -8,7 +8,9 @@ import com.querydsl.cassandra.CqlColumnMetadata.Role;
 import com.querydsl.cassandra.domain.Event.Status;
 import com.querydsl.cassandra.domain.QAccount;
 import com.querydsl.cassandra.domain.QEvent;
+import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.dsl.Expressions;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -177,6 +179,32 @@ class CqlSerializerTest {
         .isEqualTo(
             "update events using ttl 5 set title = ?, attributes = ? where tenant = ? and"
                 + " bucket = ? and created_at = ? and seq = ? if score > ?");
+  }
+
+  @Test
+  void collectionConstantsAreSingleValuesOutsideIn() {
+    var statement =
+        new CassandraUpdateClause<>(null, event)
+            .set(event.title, "t")
+            .where(event.tenant.eq("acme"), event.bucket.in(List.of(1, 2)))
+            .where(event.createdAt.eq(NOW), event.seq.eq(1))
+            .onlyIf(
+                Expressions.predicate(Ops.EQ, event.tags, Expressions.constant(List.of("a", "b"))),
+                event.title.ne("old"))
+            .toStatement();
+
+    assertThat(statement.getQuery())
+        .isEqualTo(
+            "update events set title = ? where tenant = ? and bucket in (?, ?) and created_at = ?"
+                + " and seq = ? if tags = ? and title != ?");
+    assertThat(statement.getPositionalValues())
+        .containsExactly("t", "acme", 1, 2, NOW, 1, List.of("a", "b"), "old");
+  }
+
+  @Test
+  void notEqualsOnlyInConditions() {
+    assertThatThrownBy(() -> query().where(event.title.ne("old")).toStatement())
+        .isInstanceOf(UnsupportedOperationException.class);
   }
 
   @Test

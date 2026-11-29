@@ -14,6 +14,7 @@
 package com.querydsl.cassandra;
 
 import com.querydsl.core.support.SerializerBase;
+import com.querydsl.core.types.Constant;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Operator;
 import com.querydsl.core.types.Ops;
@@ -35,6 +36,8 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
   private final CqlTemplates templates;
 
   private final CqlEntityPathBase<?> entity;
+
+  private boolean inCondition;
 
   public CqlSerializer(CqlTemplates templates, CqlEntityPathBase<?> entity) {
     super(templates);
@@ -158,28 +161,14 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
     if (ifExists) {
       append(" if exists");
     } else if (condition != null) {
+      inCondition = true;
       append(" if ").handle(condition);
+      inCondition = false;
     }
   }
 
   private void bind(@Nullable Object value) {
-    super.visitConstant(value);
-  }
-
-  @Override
-  public void visitConstant(Object constant) {
-    if (constant instanceof Collection<?> values) {
-      append("(");
-      var first = true;
-      for (Object value : values) {
-        append(first ? "" : ", ");
-        super.visitConstant(value);
-        first = false;
-      }
-      append(")");
-    } else {
-      super.visitConstant(constant);
-    }
+    visitConstant(value);
   }
 
   @Override
@@ -190,12 +179,23 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
   @Override
   protected void visitOperation(
       Class<?> type, Operator operator, List<? extends Expression<?>> args) {
-    if (!templates.isSupported(operator)) {
+    if (!templates.isSupported(operator) && !(inCondition && operator == Ops.NE)) {
       throw new UnsupportedOperationException(
           "CQL does not support the %s operator".formatted(operator));
     }
     if (operator == Ops.IN && args.get(1) instanceof Path<?>) {
       handle(args.get(1)).append(" contains ").handle(args.get(0));
+    } else if (operator == Ops.IN
+        && args.get(1) instanceof Constant<?> constant
+        && constant.getConstant() instanceof Collection<?> values) {
+      handle(args.get(0)).append(" in (");
+      var first = true;
+      for (Object value : values) {
+        append(first ? "" : ", ");
+        visitConstant(value);
+        first = false;
+      }
+      append(")");
     } else {
       super.visitOperation(type, operator, args);
     }
