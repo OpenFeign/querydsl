@@ -14,12 +14,19 @@
 package com.querydsl.cassandra.codegen;
 
 import com.datastax.oss.driver.api.mapper.annotations.Computed;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.Transient;
+import com.querydsl.apt.APTOptions;
 import com.querydsl.apt.DefaultConfiguration;
+import com.querydsl.codegen.GeneratedAnnotationResolver;
 import com.querydsl.codegen.Serializer;
-import java.lang.annotation.Annotation;
-import java.util.Collection;
+import com.querydsl.core.annotations.QueryEntities;
+import com.querydsl.core.annotations.QuerySupertype;
+import com.querydsl.core.annotations.QueryType;
+import java.util.Collections;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
+import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
 
@@ -27,51 +34,41 @@ class CassandraConfiguration extends DefaultConfiguration {
 
   private final ProcessingEnvironment processingEnvironment;
 
-  CassandraConfiguration(
-      ProcessingEnvironment processingEnvironment,
-      RoundEnvironment roundEnv,
-      Collection<String> keywords,
-      Class<? extends Annotation> entitiesAnn,
-      Class<? extends Annotation> entityAnn,
-      Class<? extends Annotation> superTypeAnn,
-      Class<? extends Annotation> embeddableAnn,
-      Class<? extends Annotation> embeddedAnn,
-      Class<? extends Annotation> skipAnn) {
+  CassandraConfiguration(ProcessingEnvironment processingEnvironment, RoundEnvironment roundEnv) {
     super(
         processingEnvironment,
         roundEnv,
-        keywords,
-        entitiesAnn,
-        entityAnn,
-        superTypeAnn,
-        embeddableAnn,
-        embeddedAnn,
-        skipAnn);
+        Collections.emptySet(),
+        QueryEntities.class,
+        Entity.class,
+        QuerySupertype.class,
+        null,
+        null,
+        Transient.class);
     this.processingEnvironment = processingEnvironment;
   }
 
   @Override
   public Serializer getEntitySerializer() {
-    return new CassandraEntitySerializer(getTypeMappings(), getKeywords(), processingEnvironment);
+    var generatedAnnotationClass =
+        GeneratedAnnotationResolver.resolve(
+            processingEnvironment.getOptions().get(APTOptions.QUERYDSL_GENERATED_ANNOTATION_CLASS));
+    return new CassandraEntitySerializer(
+        getTypeMappings(), getKeywords(), generatedAnnotationClass, processingEnvironment);
   }
 
   @Override
   public boolean isBlockedField(VariableElement field) {
-    return super.isBlockedField(field) || field.getAnnotation(Computed.class) != null;
+    return super.isBlockedField(field) || isComputed(field);
   }
 
   @Override
   public boolean isBlockedGetter(ExecutableElement getter) {
-    return super.isBlockedGetter(getter) || getter.getAnnotation(Computed.class) != null;
+    return super.isBlockedGetter(getter) || isComputed(getter);
   }
 
-  @Override
-  public boolean isValidField(VariableElement field) {
-    return super.isValidField(field) && field.getAnnotation(Computed.class) == null;
-  }
-
-  @Override
-  public boolean isValidGetter(ExecutableElement getter) {
-    return super.isValidGetter(getter) && getter.getAnnotation(Computed.class) == null;
+  private static boolean isComputed(Element element) {
+    return element.getAnnotation(QueryType.class) == null
+        && element.getAnnotation(Computed.class) != null;
   }
 }

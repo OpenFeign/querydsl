@@ -22,38 +22,42 @@ import java.util.Set;
 /**
  * Templates for the operators CQL supports. {@link CqlSerializer} rejects every other operator,
  * such as {@code OR}, {@code NOT}, {@code !=} or {@code LIKE}.
+ *
+ * <p>The allow-list only covers operators. Template expressions such as {@code
+ * Expressions.stringTemplate(...)} are written as given, and a {@code {0s}} argument in a template
+ * is inlined into the CQL text instead of being bound. Never build templates from user input.
  */
 public class CqlTemplates extends Templates {
 
   public static final CqlTemplates DEFAULT = new CqlTemplates();
 
-  private final Set<Operator> supported = new HashSet<>();
+  private final Set<Operator> supportedOperators = new HashSet<>();
 
   protected CqlTemplates() {
-    support(Ops.AND, "{0} and {1}");
-    support(Ops.EQ, "{0} = {1}");
-    support(Ops.IN, "{0} in {1}");
-    support(Ops.LT, "{0} < {1}");
-    support(Ops.LOE, "{0} <= {1}");
-    support(Ops.GT, "{0} > {1}");
-    support(Ops.GOE, "{0} >= {1}");
-    support(Ops.BETWEEN, "{0} >= {1} and {0} <= {2}");
-    support(Ops.CONTAINS_KEY, "{0} contains key {1}");
-    support(Ops.CONTAINS_VALUE, "{0} contains {1}");
-    support(Ops.AggOps.COUNT_ALL_AGG, "count(*)");
-    support(Ops.AggOps.COUNT_AGG, "count({0})");
-    support(Ops.AggOps.MIN_AGG, "min({0})");
-    support(Ops.AggOps.MAX_AGG, "max({0})");
-    support(Ops.AggOps.SUM_AGG, "sum({0})");
-    support(Ops.AggOps.AVG_AGG, "avg({0})");
+    addSupportedOperator(Ops.AND, "{0} and {1}");
+    addSupportedOperator(Ops.EQ, "{0} = {1}");
+    addSupportedOperator(Ops.IN, "{0} in {1}");
+    addSupportedOperator(Ops.LT, "{0} < {1}");
+    addSupportedOperator(Ops.LOE, "{0} <= {1}");
+    addSupportedOperator(Ops.GT, "{0} > {1}");
+    addSupportedOperator(Ops.GOE, "{0} >= {1}");
+    addSupportedOperator(Ops.BETWEEN, "{0} >= {1} and {0} <= {2}");
+    addSupportedOperator(Ops.CONTAINS_KEY, "{0} contains key {1}");
+    addSupportedOperator(Ops.CONTAINS_VALUE, "{0} contains {1}");
+    addSupportedOperator(Ops.AggOps.COUNT_ALL_AGG, "count(*)");
+    addSupportedOperator(Ops.AggOps.COUNT_AGG, "count({0})");
+    addSupportedOperator(Ops.AggOps.MIN_AGG, "min({0})");
+    addSupportedOperator(Ops.AggOps.MAX_AGG, "max({0})");
+    addSupportedOperator(Ops.AggOps.SUM_AGG, "sum({0})");
+    addSupportedOperator(Ops.AggOps.AVG_AGG, "avg({0})");
   }
 
-  protected final void support(Operator operator, String pattern) {
+  protected final void addSupportedOperator(Operator operator, String pattern) {
     add(operator, pattern);
-    supported.add(operator);
+    supportedOperators.add(operator);
   }
 
   public boolean isSupported(Operator operator) {
-    return supported.contains(operator);
+    return supportedOperators.contains(operator);
   }
 }

@@ -13,18 +13,17 @@
  */
 package com.querydsl.cassandra;
 
+import com.datastax.oss.driver.api.core.cql.PagingState;
 import java.nio.ByteBuffer;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One page of results, with the driver paging state needed to fetch the next one.
- *
- * @param results rows of this page
- * @param pagingState state to pass to the next {@code fetchPage} call, or null on the last page
- * @param <T> result type
+ * One page of results. Both paging states are null on the last page; prefer {@code
+ * safePagingState}, which the driver checks against the statement it is used with.
  */
-public record CqlPage<T>(List<T> results, @Nullable ByteBuffer pagingState) {
+public record CqlPage<T>(
+    List<T> results, @Nullable ByteBuffer pagingState, @Nullable PagingState safePagingState) {
 
   public boolean hasNext() {
     return pagingState != null;

@@ -28,26 +28,26 @@ final class CqlNaming {
           quote(Character.toLowerCase(javaName.charAt(0)) + javaName.substring(1));
       case UPPER_CAMEL_CASE ->
           quote(Character.toUpperCase(javaName.charAt(0)) + javaName.substring(1));
-      case SNAKE_CASE_INSENSITIVE -> snakeCase(javaName);
-      case UPPER_SNAKE_CASE -> quote(snakeCase(javaName).toUpperCase());
+      case SNAKE_CASE_INSENSITIVE -> toSnakeCase(javaName);
+      case UPPER_SNAKE_CASE -> quote(toSnakeCase(javaName).toUpperCase());
       case UPPER_CASE -> quote(javaName.toUpperCase());
     };
   }
 
-  private static String snakeCase(String javaName) {
-    var out = new StringBuilder();
+  private static String toSnakeCase(String javaName) {
+    var snakeCased = new StringBuilder();
     for (var i = 0; i < javaName.length(); i++) {
       var c = javaName.charAt(i);
       if (Character.isUpperCase(c)) {
         if (i > 0) {
-          out.append('_');
+          snakeCased.append('_');
         }
-        out.append(Character.toLowerCase(c));
+        snakeCased.append(Character.toLowerCase(c));
       } else {
-        out.append(c);
+        snakeCased.append(c);
       }
     }
-    return out.toString();
+    return snakeCased.toString();
   }
 
   private static String quote(String name) {

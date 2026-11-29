@@ -18,11 +18,8 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * CQL name and primary key role of a property of a {@link CqlEntityPathBase}.
- *
- * @param name CQL column name
- * @param role role of the column in the primary key
- * @param position zero-based position within the partition key or the clustering columns
+ * CQL name and primary key role of a property of a {@link CqlEntityPathBase}. {@code position} is
+ * zero-based within the partition key or the clustering columns.
  */
 public record CqlColumnMetadata(CqlIdentifier name, Role role, int position)
     implements Serializable {

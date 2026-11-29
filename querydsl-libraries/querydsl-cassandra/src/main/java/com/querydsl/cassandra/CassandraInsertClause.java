@@ -17,19 +17,19 @@ import com.datastax.oss.driver.api.core.CqlSession;
 import com.querydsl.core.types.Path;
 import java.lang.reflect.InvocationTargetException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A CQL {@code INSERT}.
+ * A CQL {@code INSERT}. Cassandra inserts are upserts: an existing row with the same primary key is
+ * overwritten column by column.
  *
  * @param <T> entity type
  */
 public class CassandraInsertClause<T> extends AbstractCassandraClause<CassandraInsertClause<T>> {
 
-  private final Map<Path<?>, Object> values = new LinkedHashMap<>();
-
-  private boolean ifNotExists;
+  private final Map<Path<?>, Object> valuesByColumn = new LinkedHashMap<>();
 
   @Nullable private Integer ttl;
 
@@ -43,16 +43,19 @@ public class CassandraInsertClause<T> extends AbstractCassandraClause<CassandraI
   }
 
   public <V> CassandraInsertClause<T> set(Path<V> path, @Nullable V value) {
-    values.put(path, value);
+    valuesByColumn.put(path, value);
     return this;
   }
 
-  /** Sets every column from the non-null properties of the entity. */
+  /**
+   * Sets every column from the non-null properties of the entity. Null properties are left out, so
+   * an existing row keeps its old values for them.
+   */
   public CassandraInsertClause<T> populate(T bean) {
-    for (Path<?> column : entity.getColumns()) {
-      var value = read(bean, column.getMetadata().getName());
-      if (value != null) {
-        values.put(column, value);
+    for (Path<?> column : entity.getColumnPaths()) {
+      var propertyValue = readProperty(bean, column.getMetadata().getName());
+      if (propertyValue != null) {
+        valuesByColumn.put(column, propertyValue);
       }
     }
     return this;
@@ -60,7 +63,7 @@ public class CassandraInsertClause<T> extends AbstractCassandraClause<CassandraI
 
   /** Makes the insert a lightweight transaction that only applies if the row does not exist. */
   public CassandraInsertClause<T> ifNotExists() {
-    this.ifNotExists = true;
+    this.ifClause = CqlIfClause.NOT_EXISTS;
     return this;
   }
 
@@ -72,10 +75,21 @@ public class CassandraInsertClause<T> extends AbstractCassandraClause<CassandraI
 
   @Override
   void serialize(CqlSerializer serializer) {
-    serializer.serializeInsert(values, ifNotExists, ttl, timestamp);
+    serializer.append("insert into ");
+    serializer.appendTableName();
+    serializer.append(" (").handle(", ", List.copyOf(valuesByColumn.keySet())).append(") values (");
+    var first = true;
+    for (Object value : valuesByColumn.values()) {
+      serializer.append(first ? "" : ", ");
+      serializer.visitConstant(value);
+      first = false;
+    }
+    serializer.append(")");
+    serializer.appendIfClause(ifClause);
+    serializer.appendUsingClause(ttl, timestamp);
   }
 
-  private static Object read(Object bean, String property) {
+  private static Object readProperty(Object bean, String property) {
     var type = bean.getClass();
     try {
       if (type.isRecord()) {

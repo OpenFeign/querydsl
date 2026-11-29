@@ -14,11 +14,7 @@
 package com.querydsl.cassandra;
 
 import com.datastax.oss.driver.api.core.CqlSession;
-import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Path;
-import com.querydsl.core.types.Predicate;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,15 +26,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <T> entity type
  */
-public class CassandraUpdateClause<T> extends AbstractCassandraClause<CassandraUpdateClause<T>> {
+public class CassandraUpdateClause<T> extends AbstractConditionalClause<CassandraUpdateClause<T>> {
 
   private final Map<Path<?>, Object> assignments = new LinkedHashMap<>();
-
-  private final List<Predicate> where = new ArrayList<>();
-
-  private final List<Predicate> conditions = new ArrayList<>();
-
-  private boolean ifExists;
 
   @Nullable private Integer ttl;
 
@@ -52,25 +42,8 @@ public class CassandraUpdateClause<T> extends AbstractCassandraClause<CassandraU
   }
 
   public <V> CassandraUpdateClause<T> set(Path<V> path, @Nullable V value) {
-    CqlStatements.rejectPrimaryKeyColumns(entity, List.of(path));
+    entity.requireNonKeyColumns(List.of(path), "set");
     assignments.put(path, value);
-    return this;
-  }
-
-  public CassandraUpdateClause<T> where(Predicate... predicates) {
-    where.addAll(Arrays.asList(predicates));
-    return this;
-  }
-
-  /** Makes the update a lightweight transaction that only applies if the row exists. */
-  public CassandraUpdateClause<T> ifExists() {
-    this.ifExists = true;
-    return this;
-  }
-
-  /** Makes the update a lightweight transaction that only applies if all conditions hold. */
-  public CassandraUpdateClause<T> onlyIf(Predicate... predicates) {
-    conditions.addAll(Arrays.asList(predicates));
     return this;
   }
 
@@ -85,12 +58,17 @@ public class CassandraUpdateClause<T> extends AbstractCassandraClause<CassandraU
     if (assignments.isEmpty()) {
       throw new IllegalStateException("An update needs at least one set()");
     }
-    if (ifExists && !conditions.isEmpty()) {
-      throw new IllegalStateException("IF EXISTS cannot be combined with IF conditions");
+    var wherePredicate = requireWherePredicate("UPDATE");
+    serializer.append("update ");
+    serializer.appendTableName();
+    serializer.appendUsingClause(ttl, timestamp);
+    var first = true;
+    for (Map.Entry<Path<?>, Object> assignment : assignments.entrySet()) {
+      serializer.append(first ? " set " : ", ").handle(assignment.getKey()).append(" = ");
+      serializer.visitConstant(assignment.getValue());
+      first = false;
     }
-    var predicate = ExpressionUtils.allOf(where);
-    CqlStatements.requirePartitionKey(entity, predicate, "UPDATE");
-    serializer.serializeUpdate(
-        assignments, predicate, ifExists, ExpressionUtils.allOf(conditions), ttl, timestamp);
+    serializer.appendWhereClause(wherePredicate);
+    serializer.appendIfClause(ifClause);
   }
 }

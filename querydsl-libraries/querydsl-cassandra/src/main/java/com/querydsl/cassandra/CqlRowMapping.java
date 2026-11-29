@@ -16,39 +16,34 @@ package com.querydsl.cassandra;
 import com.datastax.oss.driver.api.core.cql.Row;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.FactoryExpression;
-import com.querydsl.core.types.FactoryExpressionUtils;
 import java.util.function.Function;
 
-final class CqlRows {
+final class CqlRowMapping {
 
-  private CqlRows() {}
+  private CqlRowMapping() {}
 
+  /** Maps rows to the projection, which must already be wrapped with FactoryExpressionUtils. */
   @SuppressWarnings("unchecked")
-  static <T> Function<Row, T> mapper(Expression<T> projection) {
+  static <T> Function<Row, T> createRowMapper(Expression<T> projection) {
     if (projection instanceof FactoryExpression<T> factory) {
-      var wrapped = FactoryExpressionUtils.wrap(factory);
-      var args = wrapped.getArgs();
+      var args = factory.getArgs();
       return row -> {
         var values = new Object[args.size()];
         for (var i = 0; i < values.length; i++) {
-          values[i] = read(row, i, args.get(i).getType());
+          values[i] = readColumn(row, i, args.get(i).getType());
         }
-        return wrapped.newInstance(values);
+        return factory.newInstance(values);
       };
     }
-    return row -> (T) read(row, 0, projection.getType());
+    return row -> (T) readColumn(row, 0, projection.getType());
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
-  private static Object read(Row row, int index, Class<?> type) {
-    var value = row.getObject(index);
-    if (value instanceof String name && type.isEnum()) {
-      return Enum.valueOf((Class) type, name);
+  private static Object readColumn(Row row, int columnIndex, Class<?> targetType) {
+    var value = row.getObject(columnIndex);
+    if (value instanceof String name && targetType.isEnum()) {
+      return Enum.valueOf((Class) targetType, name);
     }
     return value;
-  }
-
-  static Object bind(Object value) {
-    return value instanceof Enum<?> e ? e.name() : value;
   }
 }

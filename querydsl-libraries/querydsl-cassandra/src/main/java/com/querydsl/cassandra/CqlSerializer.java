@@ -13,18 +13,19 @@
  */
 package com.querydsl.cassandra;
 
+import com.querydsl.cassandra.CqlIfClause.Kind;
 import com.querydsl.core.support.SerializerBase;
 import com.querydsl.core.types.Constant;
 import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Operator;
 import com.querydsl.core.types.Ops;
-import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.ParamExpression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.SubQueryExpression;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,110 +46,18 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
     this.entity = entity;
   }
 
-  void serializeSelect(
-      Expression<?> projection,
-      @Nullable Predicate where,
-      List<Path<?>> groupBy,
-      List<OrderSpecifier<?>> orderBy,
-      @Nullable Long perPartitionLimit,
-      @Nullable Long limit,
-      boolean allowFiltering) {
-    append("select ").handle(projection).append(" from ");
-    table();
-    where(where);
-    if (!groupBy.isEmpty()) {
-      append(" group by ").handle(", ", groupBy);
-    }
-    var first = true;
-    for (OrderSpecifier<?> order : orderBy) {
-      if (order.getNullHandling() != OrderSpecifier.NullHandling.Default) {
-        throw new UnsupportedOperationException("CQL does not support NULLS FIRST/LAST: " + order);
-      }
-      append(first ? " order by " : ", ").handle(order.getTarget());
-      append(order.isAscending() ? " asc" : " desc");
-      first = false;
-    }
-    if (perPartitionLimit != null) {
-      append(" per partition limit ").append(perPartitionLimit.toString());
-    }
-    if (limit != null) {
-      append(" limit ").append(limit.toString());
-    }
-    if (allowFiltering) {
-      append(" allow filtering");
-    }
-  }
-
-  void serializeInsert(
-      Map<Path<?>, Object> values,
-      boolean ifNotExists,
-      @Nullable Integer ttl,
-      @Nullable Long timestamp) {
-    append("insert into ");
-    table();
-    append(" (").handle(", ", List.copyOf(values.keySet())).append(") values (");
-    var first = true;
-    for (Object value : values.values()) {
-      append(first ? "" : ", ");
-      bind(value);
-      first = false;
-    }
-    append(")");
-    if (ifNotExists) {
-      append(" if not exists");
-    }
-    using(ttl, timestamp);
-  }
-
-  void serializeUpdate(
-      Map<Path<?>, Object> assignments,
-      @Nullable Predicate where,
-      boolean ifExists,
-      @Nullable Predicate condition,
-      @Nullable Integer ttl,
-      @Nullable Long timestamp) {
-    append("update ");
-    table();
-    using(ttl, timestamp);
-    var first = true;
-    for (Map.Entry<Path<?>, Object> assignment : assignments.entrySet()) {
-      append(first ? " set " : ", ").handle(assignment.getKey()).append(" = ");
-      bind(assignment.getValue());
-      first = false;
-    }
-    where(where);
-    conditions(ifExists, condition);
-  }
-
-  void serializeDelete(
-      List<Path<?>> columns,
-      @Nullable Predicate where,
-      boolean ifExists,
-      @Nullable Predicate condition,
-      @Nullable Long timestamp) {
-    append("delete");
-    if (!columns.isEmpty()) {
-      append(" ").handle(", ", columns);
-    }
-    append(" from ");
-    table();
-    using(null, timestamp);
-    where(where);
-    conditions(ifExists, condition);
-  }
-
-  private void table() {
+  void appendTableName() {
     entity.getKeyspace().ifPresent(keyspace -> append(keyspace.asCql(true)).append("."));
     append(entity.getTableName().asCql(true));
   }
 
-  private void where(@Nullable Predicate where) {
-    if (where != null) {
-      append(" where ").handle(where);
+  void appendWhereClause(@Nullable Predicate whereCondition) {
+    if (whereCondition != null) {
+      append(" where ").handle(whereCondition);
     }
   }
 
-  private void using(@Nullable Integer ttl, @Nullable Long timestamp) {
+  void appendUsingClause(@Nullable Integer ttl, @Nullable Long timestamp) {
     if (ttl != null) {
       append(" using ttl ").append(ttl.toString());
     }
@@ -157,18 +66,22 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
     }
   }
 
-  private void conditions(boolean ifExists, @Nullable Predicate condition) {
-    if (ifExists) {
-      append(" if exists");
-    } else if (condition != null) {
-      inCondition = true;
-      append(" if ").handle(condition);
-      inCondition = false;
+  void appendIfClause(@Nullable CqlIfClause ifClause) {
+    if (ifClause == null) {
+      return;
     }
-  }
-
-  private void bind(@Nullable Object value) {
-    visitConstant(value);
+    if (ifClause.kind() == Kind.EXISTS) {
+      append(" if exists");
+    } else if (ifClause.kind() == Kind.NOT_EXISTS) {
+      append(" if not exists");
+    } else {
+      inCondition = true;
+      try {
+        append(" if ").handle(ExpressionUtils.allOf(ifClause.conditions()));
+      } finally {
+        inCondition = false;
+      }
+    }
   }
 
   @Override
@@ -202,16 +115,18 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
   }
 
   @Override
+  public Void visit(ParamExpression<?> param, Void context) {
+    throw new UnsupportedOperationException(
+        "Cassandra statements are not prepared, so Param expressions cannot be bound: " + param);
+  }
+
+  @Override
   public Void visit(SubQueryExpression<?> query, Void context) {
     throw new UnsupportedOperationException("CQL does not support subqueries");
   }
 
   @Override
   public Void visit(Path<?> path, Void context) {
-    if (path.equals(entity)) {
-      handle(entity.projection());
-      return null;
-    }
     var column =
         entity
             .getColumnMetadata(path)

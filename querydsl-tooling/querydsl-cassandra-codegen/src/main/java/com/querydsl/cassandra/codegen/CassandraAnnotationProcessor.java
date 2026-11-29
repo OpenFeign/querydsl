@@ -13,13 +13,8 @@
  */
 package com.querydsl.cassandra.codegen;
 
-import com.datastax.oss.driver.api.mapper.annotations.Entity;
-import com.datastax.oss.driver.api.mapper.annotations.Transient;
 import com.querydsl.apt.AbstractQuerydslProcessor;
 import com.querydsl.apt.Configuration;
-import com.querydsl.core.annotations.QueryEntities;
-import com.querydsl.core.annotations.QuerySupertype;
-import java.util.Collections;
 import javax.annotation.processing.RoundEnvironment;
 import javax.annotation.processing.SupportedAnnotationTypes;
 
@@ -36,15 +31,6 @@ public class CassandraAnnotationProcessor extends AbstractQuerydslProcessor {
 
   @Override
   protected Configuration createConfiguration(RoundEnvironment roundEnv) {
-    return new CassandraConfiguration(
-        processingEnv,
-        roundEnv,
-        Collections.emptySet(),
-        QueryEntities.class,
-        Entity.class,
-        QuerySupertype.class,
-        null,
-        null,
-        Transient.class);
+    return new CassandraConfiguration(processingEnv, roundEnv);
   }
 }

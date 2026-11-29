@@ -14,6 +14,7 @@
 package com.querydsl.cassandra;
 
 import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.PagingState;
 import com.datastax.oss.driver.api.core.cql.ResultSet;
 import com.datastax.oss.driver.api.core.cql.SimpleStatement;
 import com.querydsl.cassandra.CqlColumnMetadata.Role;
@@ -21,15 +22,19 @@ import com.querydsl.core.NonUniqueResultException;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
+import com.querydsl.core.types.FactoryExpression;
+import com.querydsl.core.types.FactoryExpressionUtils;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.ProjectionRole;
 import com.querydsl.core.types.Projections;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -60,7 +65,7 @@ public class CassandraQuery<T> {
 
   @Nullable private Expression<T> projection;
 
-  private final List<Predicate> where = new ArrayList<>();
+  private final List<Predicate> whereConditions = new ArrayList<>();
 
   private final List<Path<?>> groupBy = new ArrayList<>();
 
@@ -72,7 +77,7 @@ public class CassandraQuery<T> {
 
   private boolean allowFiltering;
 
-  private UnaryOperator<SimpleStatement> statementCustomizer = UnaryOperator.identity();
+  private Function<SimpleStatement, SimpleStatement> statementCustomizer = Function.identity();
 
   public CassandraQuery(@Nullable CqlSession session) {
     this(session, CqlTemplates.DEFAULT);
@@ -94,7 +99,7 @@ public class CassandraQuery<T> {
   }
 
   public CassandraQuery<T> from(CqlEntityPathBase<?> entity) {
-    if (this.entity != null && !this.entity.equals(entity)) {
+    if (this.entity != null && !this.entity.isSameTable(entity)) {
       throw new IllegalStateException("A CQL query reads from a single table");
     }
     this.entity = entity;
@@ -102,7 +107,7 @@ public class CassandraQuery<T> {
   }
 
   public CassandraQuery<T> where(Predicate... predicates) {
-    where.addAll(Arrays.asList(predicates));
+    whereConditions.addAll(Arrays.asList(predicates));
     return this;
   }
 
@@ -123,44 +128,51 @@ public class CassandraQuery<T> {
     return this;
   }
 
-  public CassandraQuery<T> perPartitionLimit(long limit) {
-    this.perPartitionLimit = limit;
+  public CassandraQuery<T> perPartitionLimit(long rowsPerPartition) {
+    this.perPartitionLimit = rowsPerPartition;
     return this;
   }
 
-  /** Appends {@code ALLOW FILTERING}, so that non-key columns can be restricted. */
+  /**
+   * Appends {@code ALLOW FILTERING}, so that non-key columns can be restricted. Cassandra may then
+   * scan every partition.
+   */
   public CassandraQuery<T> allowFiltering() {
     this.allowFiltering = true;
     return this;
   }
 
-  /** Customizes the statement before execution, for example its consistency level or timeout. */
-  public CassandraQuery<T> statement(UnaryOperator<SimpleStatement> customizer) {
-    this.statementCustomizer = customizer;
+  /**
+   * Changes the statement before the driver runs it, for example its consistency level or timeout.
+   * Customizers added by several calls are applied in order.
+   */
+  public CassandraQuery<T> customizeStatement(UnaryOperator<SimpleStatement> customizer) {
+    this.statementCustomizer = statementCustomizer.andThen(customizer);
     return this;
   }
 
   public SimpleStatement toStatement() {
-    return toStatement(resolvedProjection(), orderBy, limit);
+    return buildSelectStatement(resolveProjection(), orderBy, limit);
   }
 
   public List<T> fetch() {
-    var mapper = CqlRows.mapper(resolvedProjection());
+    var rowMapper = CqlRowMapping.createRowMapper(resolveProjection());
     var results = new ArrayList<T>();
-    execute(toStatement()).forEach(row -> results.add(mapper.apply(row)));
+    customizeAndExecute(toStatement()).forEach(row -> results.add(rowMapper.apply(row)));
     return results;
   }
 
   public Stream<T> stream() {
-    var mapper = CqlRows.mapper(resolvedProjection());
-    return StreamSupport.stream(execute(toStatement()).spliterator(), false).map(mapper);
+    var rowMapper = CqlRowMapping.createRowMapper(resolveProjection());
+    return StreamSupport.stream(customizeAndExecute(toStatement()).spliterator(), false)
+        .map(rowMapper);
   }
 
   @Nullable
   public T fetchFirst() {
-    var projection = resolvedProjection();
-    var row = execute(toStatement(projection, orderBy, 1L)).one();
-    return row != null ? CqlRows.mapper(projection).apply(row) : null;
+    var resolvedProjection = resolveProjection();
+    var row = customizeAndExecute(buildSelectStatement(resolvedProjection, orderBy, 1L)).one();
+    return row != null ? CqlRowMapping.createRowMapper(resolvedProjection).apply(row) : null;
   }
 
   /**
@@ -169,90 +181,119 @@ public class CassandraQuery<T> {
    */
   @Nullable
   public T fetchOne() {
-    var projection = resolvedProjection();
-    var rows = execute(toStatement(projection, orderBy, limit != null ? Math.min(limit, 2L) : 2L));
-    var all = rows.all();
-    if (all.size() > 1) {
+    var resolvedProjection = resolveProjection();
+    var rowLimit = limit != null ? Math.min(limit, 2L) : 2L;
+    var resultSet =
+        customizeAndExecute(buildSelectStatement(resolvedProjection, orderBy, rowLimit));
+    var rows = resultSet.all();
+    if (rows.size() > 1) {
       throw new NonUniqueResultException();
     }
-    return all.isEmpty() ? null : CqlRows.mapper(projection).apply(all.get(0));
+    return rows.isEmpty()
+        ? null
+        : CqlRowMapping.createRowMapper(resolvedProjection).apply(rows.get(0));
   }
 
   /** Counts the matching rows, ignoring {@code limit}. */
   public long fetchCount() {
     if (!groupBy.isEmpty() || perPartitionLimit != null) {
-      var statement = toStatement(resolvedProjection(), List.of(), null);
-      return StreamSupport.stream(execute(statement).spliterator(), false).count();
+      var statement = buildSelectStatement(resolveProjection(), List.of(), null);
+      return StreamSupport.stream(customizeAndExecute(statement).spliterator(), false).count();
     }
-    var count = ExpressionUtils.operation(Long.class, Ops.AggOps.COUNT_ALL_AGG);
-    var row = execute(toStatement(count, List.of(), null)).one();
+    var countAllExpression = ExpressionUtils.operation(Long.class, Ops.AggOps.COUNT_ALL_AGG);
+    var row = customizeAndExecute(buildSelectStatement(countAllExpression, List.of(), null)).one();
     return row != null ? row.getLong(0) : 0L;
   }
 
+  /** Fetches the first page of results. */
+  public CqlPage<T> fetchPage(int pageSize) {
+    return fetchPage(toStatement().setPageSize(pageSize));
+  }
+
   /**
-   * Fetches a single page of results.
-   *
-   * @param pageSize number of rows per page
-   * @param pagingState state returned by the previous page, or null for the first page
+   * Fetches the page that follows a previous one. The driver rejects a paging state that belongs to
+   * a different statement.
    */
-  public CqlPage<T> fetchPage(int pageSize, @Nullable ByteBuffer pagingState) {
-    var mapper = CqlRows.mapper(resolvedProjection());
-    var statement = toStatement().setPageSize(pageSize).setPagingState(pagingState);
-    var resultSet = execute(statement);
-    var available = resultSet.getAvailableWithoutFetching();
-    var results = new ArrayList<T>(available);
+  public CqlPage<T> fetchPage(int pageSize, PagingState pagingState) {
+    return fetchPage(toStatement().setPageSize(pageSize).setPagingState(pagingState));
+  }
+
+  /**
+   * Fetches the page that follows a previous one, from its raw paging state. Prefer {@link
+   * #fetchPage(int, PagingState)}, which checks that the state belongs to this statement.
+   */
+  public CqlPage<T> fetchPage(int pageSize, ByteBuffer pagingState) {
+    return fetchPage(toStatement().setPageSize(pageSize).setPagingState(pagingState));
+  }
+
+  private CqlPage<T> fetchPage(SimpleStatement statement) {
+    var rowMapper = CqlRowMapping.createRowMapper(resolveProjection());
+    var resultSet = customizeAndExecute(statement);
+    var bufferedRowCount = resultSet.getAvailableWithoutFetching();
+    var results = new ArrayList<T>(bufferedRowCount);
     var rows = resultSet.iterator();
-    for (var i = 0; i < available; i++) {
-      results.add(mapper.apply(rows.next()));
+    for (var i = 0; i < bufferedRowCount; i++) {
+      results.add(rowMapper.apply(rows.next()));
     }
-    return new CqlPage<>(results, resultSet.getExecutionInfo().getPagingState());
+    var executionInfo = resultSet.getExecutionInfo();
+    return new CqlPage<>(
+        results, executionInfo.getPagingState(), executionInfo.getSafePagingState());
   }
 
-  private ResultSet execute(SimpleStatement statement) {
-    return CqlStatements.execute(session, statementCustomizer, statement);
+  private ResultSet customizeAndExecute(SimpleStatement statement) {
+    return CqlExecution.executeCustomized(session, statementCustomizer, statement);
   }
 
-  private SimpleStatement toStatement(
-      Expression<?> projection, List<OrderSpecifier<?>> orders, @Nullable Long newLimit) {
+  private SimpleStatement buildSelectStatement(
+      Expression<?> selectedExpression,
+      List<OrderSpecifier<?>> orderSpecifiers,
+      @Nullable Long rowLimit) {
     var table = requireEntity();
-    for (OrderSpecifier<?> order : orders) {
-      requireRole(table, order.getTarget(), "ORDER BY", Role.CLUSTERING);
+    for (OrderSpecifier<?> order : orderSpecifiers) {
+      table.requireColumnRole(order.getTarget(), "ORDER BY", Role.CLUSTERING);
     }
     for (Path<?> key : groupBy) {
-      requireRole(table, key, "GROUP BY", Role.PARTITION_KEY, Role.CLUSTERING);
+      table.requireColumnRole(key, "GROUP BY", Role.PARTITION_KEY, Role.CLUSTERING);
     }
     var serializer = new CqlSerializer(templates, table);
-    serializer.serializeSelect(
-        projection,
-        ExpressionUtils.allOf(where),
-        groupBy,
-        orders,
-        perPartitionLimit,
-        newLimit,
-        allowFiltering);
-    return CqlStatements.toStatement(serializer);
-  }
-
-  private static void requireRole(
-      CqlEntityPathBase<?> table, Expression<?> expression, String clause, Role... roles) {
-    var role =
-        expression instanceof Path<?> path
-            ? table.getColumnMetadata(path).map(CqlColumnMetadata::role).orElse(null)
-            : null;
-    if (role == null || !Arrays.asList(roles).contains(role)) {
-      throw new IllegalArgumentException(
-          "%s only accepts %s columns of %s: %s"
-              .formatted(clause, Arrays.toString(roles), table.getTableName(), expression));
+    serializer.append("select ").handle(selectedExpression).append(" from ");
+    serializer.appendTableName();
+    serializer.appendWhereClause(ExpressionUtils.allOf(whereConditions));
+    if (!groupBy.isEmpty()) {
+      serializer.append(" group by ").handle(", ", groupBy);
     }
+    var first = true;
+    for (OrderSpecifier<?> order : orderSpecifiers) {
+      if (order.getNullHandling() != OrderSpecifier.NullHandling.Default) {
+        throw new UnsupportedOperationException("CQL does not support NULLS FIRST/LAST: " + order);
+      }
+      serializer.append(first ? " order by " : ", ").handle(order.getTarget());
+      serializer.append(order.isAscending() ? " asc" : " desc");
+      first = false;
+    }
+    if (perPartitionLimit != null) {
+      serializer.append(" per partition limit ").append(perPartitionLimit.toString());
+    }
+    if (rowLimit != null) {
+      serializer.append(" limit ").append(rowLimit.toString());
+    }
+    if (allowFiltering) {
+      serializer.append(" allow filtering");
+    }
+    return CqlExecution.toStatement(serializer);
   }
 
   @SuppressWarnings("unchecked")
-  private Expression<T> resolvedProjection() {
+  private Expression<T> resolveProjection() {
     var table = requireEntity();
-    if (projection == null || projection.equals(table)) {
-      return (Expression<T>) table.projection();
+    Expression<?> selected = projection != null ? projection : table;
+    if (selected instanceof ProjectionRole<?> role) {
+      selected = role.getProjection();
     }
-    return projection;
+    if (selected instanceof FactoryExpression<?> factory) {
+      selected = FactoryExpressionUtils.wrap(factory);
+    }
+    return (Expression<T>) selected;
   }
 
   private CqlEntityPathBase<?> requireEntity() {

@@ -129,11 +129,16 @@ SAI index can be queried without it.
 ```java
 CassandraQuery<Event> query = factory.selectFrom(event)
     .where(event.tenant.eq("acme"), event.bucket.eq(1));
-CqlPage<Event> page = query.fetchPage(100, null);
+CqlPage<Event> page = query.fetchPage(100);
 while (page.hasNext()) {
-  page = query.fetchPage(100, page.pagingState());
+  page = query.fetchPage(100, page.safePagingState());
 }
 ```
+
+`safePagingState()` is a driver `PagingState`, and the driver refuses one that belongs to a
+different statement. `pagingState()` is the raw state, which is not checked. A paging state sent
+to clients and back can be read and changed by them, so sign it in the application (an HMAC, for
+example) and verify it before using it again.
 
 ### Errors
 
@@ -163,16 +168,19 @@ factory.delete(event)
 - `usingTtl(seconds)` (insert and update) and `usingTimestamp(micros)` set the write options.
 - `set` on a primary key column of an update fails, and update and delete fail unless every
   partition key column is restricted with `eq` or `in`. Cassandra checks everything else.
-- `delete(...).columns(...)` deletes single columns instead of rows.
+- `delete(...).deleteColumns(...)` deletes single columns instead of rows.
+- `populate(bean)` skips null properties. Inserts in Cassandra are upserts, so an existing
+  row keeps its old values for those columns. Use `set(path, null)` to clear a column.
 - `onlyIf(...)` also accepts `ne`, which CQL allows in `IF` conditions but not in `WHERE`.
 - `allowFiltering()` does not exist on updates and deletes, because CQL has no such option for
   them.
 
 ## Statement options
 
-`statement(UnaryOperator<SimpleStatement>)` customizes the driver statement before execution, for
-example to set the consistency level or a timeout. `toStatement()` returns the statement without
-running it.
+`customizeStatement(UnaryOperator<SimpleStatement>)` lets you change the statement before the
+driver runs it. You can use this to set things like the consistency level or a timeout. If you
+call it more than once, the changes are applied in order. `toStatement()` gives you the statement
+without running it.
 
 ## Limitations
 
@@ -182,7 +190,10 @@ running it.
 - Values are read with the driver's default mapping for the column type. The property type must
   match it, for example `Long` for `bigint` and `Integer` for `int`. Enums are converted from
   `text`, but not inside collections.
-- `fetchCount()` uses `count(*)`, which can time out on large partitions. With `groupBy` or
-  `perPartitionLimit` it fetches and counts every row on the client.
+- `fetchCount()` uses `count(*)`. This can time out if a partition is too large. If you use
+  `groupBy` or `perPartitionLimit`, the client fetches and counts every row itself.
 - A paging state is only valid for the exact same statement. `limit` applies to the whole result,
   across pages.
+- `Param` expressions are rejected, because statements are not prepared.
+- Template expressions are written into the CQL as given and are not checked against the list of
+  supported operators. Never build them from user input.

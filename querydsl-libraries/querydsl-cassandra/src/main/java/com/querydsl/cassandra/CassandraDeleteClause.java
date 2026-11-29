@@ -14,29 +14,21 @@
 package com.querydsl.cassandra;
 
 import com.datastax.oss.driver.api.core.CqlSession;
-import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Path;
-import com.querydsl.core.types.Predicate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A CQL {@code DELETE} of rows, or of some non-key columns when {@link #columns} is given. Every
- * partition key column must be restricted.
+ * A CQL {@code DELETE} of rows, or of some non-key columns when {@link #deleteColumns} is given.
+ * Every partition key column must be restricted.
  *
  * @param <T> entity type
  */
-public class CassandraDeleteClause<T> extends AbstractCassandraClause<CassandraDeleteClause<T>> {
+public class CassandraDeleteClause<T> extends AbstractConditionalClause<CassandraDeleteClause<T>> {
 
-  private final List<Path<?>> columns = new ArrayList<>();
-
-  private final List<Predicate> where = new ArrayList<>();
-
-  private final List<Predicate> conditions = new ArrayList<>();
-
-  private boolean ifExists;
+  private final List<Path<?>> columnsToDelete = new ArrayList<>();
 
   public CassandraDeleteClause(@Nullable CqlSession session, CqlEntityPathBase<T> entity) {
     this(session, CqlTemplates.DEFAULT, entity);
@@ -48,38 +40,24 @@ public class CassandraDeleteClause<T> extends AbstractCassandraClause<CassandraD
   }
 
   /** Deletes only these columns instead of the whole row. */
-  public CassandraDeleteClause<T> columns(Path<?>... paths) {
-    var list = Arrays.asList(paths);
-    CqlStatements.rejectPrimaryKeyColumns(entity, list);
-    columns.addAll(list);
-    return this;
-  }
-
-  public CassandraDeleteClause<T> where(Predicate... predicates) {
-    where.addAll(Arrays.asList(predicates));
-    return this;
-  }
-
-  /** Makes the delete a lightweight transaction that only applies if the row exists. */
-  public CassandraDeleteClause<T> ifExists() {
-    this.ifExists = true;
-    return this;
-  }
-
-  /** Makes the delete a lightweight transaction that only applies if all conditions hold. */
-  public CassandraDeleteClause<T> onlyIf(Predicate... predicates) {
-    conditions.addAll(Arrays.asList(predicates));
+  public CassandraDeleteClause<T> deleteColumns(Path<?>... paths) {
+    var columns = Arrays.asList(paths);
+    entity.requireNonKeyColumns(columns, "deleted");
+    columnsToDelete.addAll(columns);
     return this;
   }
 
   @Override
   void serialize(CqlSerializer serializer) {
-    if (ifExists && !conditions.isEmpty()) {
-      throw new IllegalStateException("IF EXISTS cannot be combined with IF conditions");
+    var wherePredicate = requireWherePredicate("DELETE");
+    serializer.append("delete");
+    if (!columnsToDelete.isEmpty()) {
+      serializer.append(" ").handle(", ", columnsToDelete);
     }
-    var predicate = ExpressionUtils.allOf(where);
-    CqlStatements.requirePartitionKey(entity, predicate, "DELETE");
-    serializer.serializeDelete(
-        columns, predicate, ifExists, ExpressionUtils.allOf(conditions), timestamp);
+    serializer.append(" from ");
+    serializer.appendTableName();
+    serializer.appendUsingClause(null, timestamp);
+    serializer.appendWhereClause(wherePredicate);
+    serializer.appendIfClause(ifClause);
   }
 }

@@ -15,6 +15,7 @@ package com.querydsl.cassandra;
 
 import com.datastax.oss.driver.api.core.CqlSession;
 import com.datastax.oss.driver.api.core.cql.SimpleStatement;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +34,9 @@ public abstract class AbstractCassandraClause<C extends AbstractCassandraClause<
 
   @Nullable Long timestamp;
 
-  private UnaryOperator<SimpleStatement> statementCustomizer = UnaryOperator.identity();
+  @Nullable CqlIfClause ifClause;
+
+  private Function<SimpleStatement, SimpleStatement> statementCustomizer = Function.identity();
 
   AbstractCassandraClause(
       @Nullable CqlSession session, CqlTemplates templates, CqlEntityPathBase<?> entity) {
@@ -55,16 +58,19 @@ public abstract class AbstractCassandraClause<C extends AbstractCassandraClause<
     return self();
   }
 
-  /** Customizes the statement before execution, for example its consistency level or timeout. */
-  public C statement(UnaryOperator<SimpleStatement> customizer) {
-    this.statementCustomizer = customizer;
+  /**
+   * Changes the statement before the driver runs it, for example its consistency level or timeout.
+   * Customizers added by several calls are applied in order.
+   */
+  public C customizeStatement(UnaryOperator<SimpleStatement> customizer) {
+    this.statementCustomizer = statementCustomizer.andThen(customizer);
     return self();
   }
 
   public SimpleStatement toStatement() {
     var serializer = new CqlSerializer(templates, entity);
     serialize(serializer);
-    return CqlStatements.toStatement(serializer);
+    return CqlExecution.toStatement(serializer);
   }
 
   /**
@@ -73,7 +79,7 @@ public abstract class AbstractCassandraClause<C extends AbstractCassandraClause<
    * @return whether it was applied; always true unless the statement has an {@code IF} clause
    */
   public boolean execute() {
-    return CqlStatements.execute(session, statementCustomizer, toStatement()).wasApplied();
+    return CqlExecution.executeCustomized(session, statementCustomizer, toStatement()).wasApplied();
   }
 
   @Override

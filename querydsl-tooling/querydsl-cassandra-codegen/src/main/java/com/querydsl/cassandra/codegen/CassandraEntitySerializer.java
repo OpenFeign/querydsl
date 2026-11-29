@@ -25,6 +25,7 @@ import com.querydsl.codegen.Property;
 import com.querydsl.codegen.SerializerConfig;
 import com.querydsl.codegen.TypeMappings;
 import com.querydsl.codegen.utils.CodeWriter;
+import com.querydsl.codegen.utils.StringUtils;
 import com.querydsl.codegen.utils.model.SimpleType;
 import com.querydsl.codegen.utils.model.Types;
 import java.io.IOException;
@@ -36,16 +37,16 @@ import java.util.Optional;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.MirroredTypesException;
 import javax.lang.model.type.TypeKind;
-import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic.Kind;
 
 /**
  * Serializes query types that extend {@code CqlEntityPathBase} and register the CQL names and the
- * primary key roles in their constructors.
+ * primary key roles in a generated {@code addMetadata()} method.
  */
 class CassandraEntitySerializer extends DefaultEntitySerializer {
 
@@ -56,8 +57,9 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
   CassandraEntitySerializer(
       TypeMappings mappings,
       Collection<String> keywords,
+      Class<? extends Annotation> generatedAnnotationClass,
       ProcessingEnvironment processingEnvironment) {
-    super(mappings, keywords);
+    super(mappings, keywords, generatedAnnotationClass);
     this.processingEnvironment = processingEnvironment;
   }
 
@@ -71,8 +73,11 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
   @Override
   protected void introClassHeader(CodeWriter writer, EntityType model) throws IOException {
     var queryType = typeMappings.getPathType(model, model, true);
+    for (Annotation annotation : model.getAnnotations()) {
+      writer.annotation(annotation);
+    }
     writer.suppressWarnings("this-escape");
-    writer.line("@Generated(\"", getClass().getName(), "\")");
+    writer.line("@", generatedAnnotationClass.getSimpleName(), "(\"", getClass().getName(), "\")");
     writer.beginClass(
         queryType,
         new SimpleType(BASE_CLASS, "com.querydsl.cassandra", "CqlEntityPathBase", model));
@@ -82,66 +87,83 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
 
   @Override
   protected void constructorContent(CodeWriter writer, EntityType model) throws IOException {
-    var type = processingEnvironment.getElementUtils().getTypeElement(model.getFullName());
-    var hierarchy = hierarchy(type);
-    var naming = naming(hierarchy);
-    var tableName =
-        Optional.ofNullable(type.getAnnotation(CqlName.class))
-            .map(CqlName::value)
-            .orElseGet(
-                () -> CqlNaming.toCqlName(decapitalize(type.getSimpleName().toString()), naming));
-    var keyspace = type.getAnnotation(Entity.class).defaultKeyspace();
-    writer.line(
-        "setTable(",
-        keyspace.isEmpty() ? "null" : literal(keyspace),
-        ", ",
-        literal(tableName),
-        ");");
-    for (Property property : model.getProperties()) {
-      var elements = propertyElements(hierarchy, property.getName());
-      var cqlName =
-          annotation(elements, CqlName.class)
-              .map(CqlName::value)
-              .orElseGet(() -> CqlNaming.toCqlName(property.getName(), naming));
-      var names = property.getEscapedName() + ", " + literal(cqlName);
-      var partitionKey = annotation(elements, PartitionKey.class);
-      var clustering = annotation(elements, ClusteringColumn.class);
-      if (partitionKey.isPresent()) {
-        writer.line(
-            "addPartitionKey(", names, ", ", String.valueOf(partitionKey.get().value()), ");");
-      } else if (clustering.isPresent()) {
-        writer.line(
-            "addClusteringColumn(", names, ", ", String.valueOf(clustering.get().value()), ");");
-      } else {
-        writer.line("addColumn(", names, ");");
-      }
-    }
+    writer.line("addMetadata();");
   }
 
-  private static List<TypeElement> hierarchy(TypeElement type) {
+  @Override
+  protected void outro(EntityType model, CodeWriter writer) throws IOException {
+    var entityElement = processingEnvironment.getElementUtils().getTypeElement(model.getFullName());
+    var hierarchy = collectClassHierarchy(entityElement);
+    reportCustomConverters(hierarchy);
+    var namingConvention = resolveNamingConvention(hierarchy);
+    var tableName =
+        Optional.ofNullable(entityElement.getAnnotation(CqlName.class))
+            .map(CqlName::value)
+            .orElseGet(
+                () ->
+                    CqlNaming.toCqlName(
+                        decapitalize(entityElement.getSimpleName().toString()), namingConvention));
+    var keyspace = entityElement.getAnnotation(Entity.class).defaultKeyspace();
+
+    writer.beginPublicMethod(Types.VOID, "addMetadata");
+    writer.line(
+        "setTable(",
+        keyspace.isEmpty() ? "null" : toJavaStringLiteral(keyspace),
+        ", ",
+        toJavaStringLiteral(tableName),
+        ");");
+    for (Property property : model.getProperties()) {
+      var propertyElements = findPropertyElements(hierarchy, property.getName());
+      var cqlName =
+          findAnnotation(propertyElements, CqlName.class)
+              .map(CqlName::value)
+              .orElseGet(() -> CqlNaming.toCqlName(property.getName(), namingConvention));
+      var columnNameArguments = property.getEscapedName() + ", " + toJavaStringLiteral(cqlName);
+      var partitionKey = findAnnotation(propertyElements, PartitionKey.class);
+      var clusteringColumn = findAnnotation(propertyElements, ClusteringColumn.class);
+      if (partitionKey.isPresent()) {
+        writer.line(
+            "addPartitionKey(",
+            columnNameArguments,
+            ", ",
+            String.valueOf(partitionKey.get().value()),
+            ");");
+      } else if (clusteringColumn.isPresent()) {
+        writer.line(
+            "addClusteringColumn(",
+            columnNameArguments,
+            ", ",
+            String.valueOf(clusteringColumn.get().value()),
+            ");");
+      } else {
+        writer.line("addColumn(", columnNameArguments, ");");
+      }
+    }
+    writer.end();
+    super.outro(model, writer);
+  }
+
+  private static List<TypeElement> collectClassHierarchy(TypeElement type) {
     var hierarchy = new ArrayList<TypeElement>();
     for (var current = type;
         current != null && !current.getQualifiedName().toString().startsWith("java.");
-        current = superclass(current)) {
+        current = findSuperclassElement(current)) {
       hierarchy.add(current);
     }
     return hierarchy;
   }
 
-  private static TypeElement superclass(TypeElement type) {
-    var superclass = type.getSuperclass();
-    return superclass.getKind() == TypeKind.DECLARED
-        ? (TypeElement) ((DeclaredType) superclass).asElement()
+  private static TypeElement findSuperclassElement(TypeElement type) {
+    var superclassMirror = type.getSuperclass();
+    return superclassMirror.getKind() == TypeKind.DECLARED
+        ? (TypeElement) ((DeclaredType) superclassMirror).asElement()
         : null;
   }
 
-  private NamingConvention naming(List<TypeElement> hierarchy) {
+  private void reportCustomConverters(List<TypeElement> hierarchy) {
     for (TypeElement type : hierarchy) {
       var strategy = type.getAnnotation(NamingStrategy.class);
-      if (strategy == null) {
-        continue;
-      }
-      if (hasCustomConverter(strategy)) {
+      if (strategy != null && hasCustomConverter(strategy)) {
         processingEnvironment
             .getMessager()
             .printMessage(
@@ -150,11 +172,7 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
                     + " generate query types; use a built-in convention or @CqlName",
                 type);
       }
-      if (strategy.convention().length > 0) {
-        return strategy.convention()[0];
-      }
     }
-    return NamingConvention.SNAKE_CASE_INSENSITIVE;
   }
 
   private static boolean hasCustomConverter(NamingStrategy strategy) {
@@ -165,31 +183,43 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
     }
   }
 
-  private static List<Element> propertyElements(List<TypeElement> hierarchy, String property) {
-    var capitalized = Character.toUpperCase(property.charAt(0)) + property.substring(1);
-    var accessors = List.of(property, "get" + capitalized, "is" + capitalized);
-    var elements = new ArrayList<Element>();
+  private static NamingConvention resolveNamingConvention(List<TypeElement> hierarchy) {
+    for (TypeElement type : hierarchy) {
+      var strategy = type.getAnnotation(NamingStrategy.class);
+      if (strategy != null && strategy.convention().length > 0) {
+        return strategy.convention()[0];
+      }
+    }
+    return NamingConvention.SNAKE_CASE_INSENSITIVE;
+  }
+
+  private static List<Element> findPropertyElements(
+      List<TypeElement> hierarchy, String propertyName) {
+    var capitalized = StringUtils.capitalize(propertyName);
+    var accessorNames = List.of(propertyName, "get" + capitalized, "is" + capitalized);
+    var propertyElements = new ArrayList<Element>();
     for (TypeElement type : hierarchy) {
       for (Element member : type.getEnclosedElements()) {
-        var name = member.getSimpleName().toString();
-        var isField = member.getKind() == ElementKind.FIELD && name.equals(property);
+        var memberName = member.getSimpleName().toString();
+        var isField = member.getKind() == ElementKind.FIELD && memberName.equals(propertyName);
         var isAccessor =
-            member.getKind() == ElementKind.METHOD
-                && ElementFilter.methodsIn(List.of(member)).get(0).getParameters().isEmpty()
-                && accessors.contains(name);
+            member instanceof ExecutableElement method
+                && member.getKind() == ElementKind.METHOD
+                && method.getParameters().isEmpty()
+                && accessorNames.contains(memberName);
         if (isField || isAccessor) {
-          elements.add(member);
+          propertyElements.add(member);
         }
       }
     }
-    return elements;
+    return propertyElements;
   }
 
-  private static <A extends Annotation> Optional<A> annotation(
+  private static <A extends Annotation> Optional<A> findAnnotation(
       List<Element> elements, Class<A> annotationType) {
     return elements.stream()
         .map(element -> element.getAnnotation(annotationType))
-        .filter(a -> a != null)
+        .filter(annotation -> annotation != null)
         .findFirst();
   }
 
@@ -200,7 +230,25 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
     return Character.toLowerCase(name.charAt(0)) + name.substring(1);
   }
 
-  private static String literal(String value) {
-    return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
+  static String toJavaStringLiteral(String text) {
+    var literal = new StringBuilder("\"");
+    for (var i = 0; i < text.length(); i++) {
+      var c = text.charAt(i);
+      switch (c) {
+        case '\\' -> literal.append("\\\\");
+        case '"' -> literal.append("\\\"");
+        case '\n' -> literal.append("\\n");
+        case '\r' -> literal.append("\\r");
+        case '\t' -> literal.append("\\t");
+        default -> {
+          if (c < 0x20 || c == 0x7f) {
+            literal.append("\\u%04x".formatted((int) c));
+          } else {
+            literal.append(c);
+          }
+        }
+      }
+    }
+    return literal.append('"').toString();
   }
 }

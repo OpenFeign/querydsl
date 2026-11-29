@@ -15,6 +15,7 @@ import com.querydsl.core.NonUniqueResultException;
 import com.querydsl.core.QueryException;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.Expressions;
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -38,7 +39,7 @@ class CassandraQueryTest {
 
   private static final QAccount account = QAccount.account;
 
-  private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+  private static final Instant FIRST_EVENT_CREATED_AT = Instant.parse("2026-01-01T00:00:00Z");
 
   private static CqlSession session;
 
@@ -89,16 +90,20 @@ class CassandraQueryTest {
     session.execute("truncate events");
     session.execute("truncate \"account\"");
     for (var i = 0; i < 5; i++) {
-      var e = new Event("acme", 1, T0.plus(i, ChronoUnit.MINUTES), i, "title" + i);
-      e.setScore(i * 10);
-      e.setStatus(i % 2 == 0 ? Status.OPEN : Status.CLOSED);
-      e.setTags(List.of("t" + i, "all"));
-      e.setCodes(Set.of(i));
-      e.setAttributes(Map.of("k" + i, i));
-      e.setOwner("owner" + i);
-      factory.insert(event).populate(e).execute();
+      var seededEvent =
+          new Event("acme", 1, FIRST_EVENT_CREATED_AT.plus(i, ChronoUnit.MINUTES), i, "title" + i);
+      seededEvent.setScore(i * 10);
+      seededEvent.setStatus(i % 2 == 0 ? Status.OPEN : Status.CLOSED);
+      seededEvent.setTags(List.of("t" + i, "all"));
+      seededEvent.setCodes(Set.of(i));
+      seededEvent.setAttributes(Map.of("k" + i, i));
+      seededEvent.setOwner("owner" + i);
+      factory.insert(event).populate(seededEvent).execute();
     }
-    factory.insert(event).populate(new Event("acme", 2, T0, 0, "other")).execute();
+    factory
+        .insert(event)
+        .populate(new Event("acme", 2, FIRST_EVENT_CREATED_AT, 0, "other"))
+        .execute();
   }
 
   @Test
@@ -118,7 +123,7 @@ class CassandraQueryTest {
     assertThat(first.getCodes()).containsExactly(4);
     assertThat(first.getAttributes()).containsExactly(Map.entry("k4", 4));
     assertThat(first.getOwner()).isEqualTo("owner4");
-    assertThat(first.getCreatedAt()).isEqualTo(T0.plus(4, ChronoUnit.MINUTES));
+    assertThat(first.getCreatedAt()).isEqualTo(FIRST_EVENT_CREATED_AT.plus(4, ChronoUnit.MINUTES));
   }
 
   @Test
@@ -131,7 +136,8 @@ class CassandraQueryTest {
                 event.tenant.eq("acme"),
                 event.bucket.in(1, 2),
                 event.createdAt.between(
-                    T0.plus(1, ChronoUnit.MINUTES), T0.plus(3, ChronoUnit.MINUTES)))
+                    FIRST_EVENT_CREATED_AT.plus(1, ChronoUnit.MINUTES),
+                    FIRST_EVENT_CREATED_AT.plus(3, ChronoUnit.MINUTES)))
             .fetch();
 
     assertThat(titles).containsExactlyInAnyOrder("title1", "title2", "title3");
@@ -153,6 +159,53 @@ class CassandraQueryTest {
                 Arrays.asList(
                     row.get(0, Integer.class), row.get(1, Integer.class), row.get(2, Long.class)))
         .containsExactlyInAnyOrder(Arrays.asList(1, 40, 5L), Arrays.asList(2, null, 1L));
+  }
+
+  @Test
+  void entityNextToOtherExpressions() {
+    var rows =
+        factory
+            .select(event, event.title)
+            .from(event)
+            .where(event.tenant.eq("acme"), event.bucket.eq(2))
+            .fetch();
+
+    assertThat(rows).hasSize(1);
+    assertThat(rows.get(0).get(event).getTitle()).isEqualTo("other");
+    assertThat(rows.get(0).get(event.title)).isEqualTo("other");
+  }
+
+  @Test
+  void constructorProjectionNestingTheEntity() {
+    var rows =
+        factory
+            .select(Projections.constructor(Labeled.class, event.title, event))
+            .from(event)
+            .where(event.tenant.eq("acme"), event.bucket.eq(2))
+            .fetch();
+
+    assertThat(rows)
+        .singleElement()
+        .satisfies(
+            row -> {
+              assertThat(row.label()).isEqualTo("other");
+              assertThat(row.event().getSeq()).isEqualTo(0);
+            });
+  }
+
+  @Test
+  void pagingStateFromAnotherStatementIsRejected() {
+    var page =
+        factory
+            .select(event.seq)
+            .from(event)
+            .where(event.tenant.eq("acme"), event.bucket.eq(1))
+            .fetchPage(2);
+    var other =
+        factory.select(event.title).from(event).where(event.tenant.eq("acme"), event.bucket.eq(1));
+
+    assertThatThrownBy(() -> other.fetchPage(2, page.safePagingState()))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
@@ -183,10 +236,10 @@ class CassandraQueryTest {
     var query =
         factory.select(event.seq).from(event).where(event.tenant.eq("acme"), event.bucket.eq(1));
     var seen = new ArrayList<Integer>();
-    var page = query.fetchPage(2, null);
+    var page = query.fetchPage(2);
     seen.addAll(page.results());
     while (page.hasNext()) {
-      page = query.fetchPage(2, page.pagingState());
+      page = query.fetchPage(2, page.safePagingState());
       assertThat(page.results().size()).isLessThanOrEqualTo(2);
       seen.addAll(page.results());
     }
@@ -235,13 +288,14 @@ class CassandraQueryTest {
 
   @Test
   void lightweightTransactions() {
-    var duplicate = new Event("acme", 1, T0, 0, "duplicate");
+    var duplicate = new Event("acme", 1, FIRST_EVENT_CREATED_AT, 0, "duplicate");
     assertThat(factory.insert(event).populate(duplicate).ifNotExists().execute()).isFalse();
 
-    assertThat(update().set(event.title, "changed").onlyIf(event.score.gt(100)).execute())
+    assertThat(updateRow0().set(event.title, "changed").onlyIf(event.score.gt(100)).execute())
         .isFalse();
-    assertThat(update().set(event.title, "changed").onlyIf(event.score.eq(0)).execute()).isTrue();
-    assertThat(titleOf(0)).isEqualTo("changed");
+    assertThat(updateRow0().set(event.title, "changed").onlyIf(event.score.eq(0)).execute())
+        .isTrue();
+    assertThat(fetchTitleAtSeq(0)).isEqualTo("changed");
 
     assertThat(
             factory
@@ -250,7 +304,7 @@ class CassandraQueryTest {
                 .where(
                     event.tenant.eq("acme"),
                     event.bucket.eq(9),
-                    event.createdAt.eq(T0),
+                    event.createdAt.eq(FIRST_EVENT_CREATED_AT),
                     event.seq.eq(0))
                 .ifExists()
                 .execute())
@@ -261,17 +315,18 @@ class CassandraQueryTest {
   void collectionAndNotEqualsConditions() {
     var tagsEq =
         Expressions.predicate(Ops.EQ, event.tags, Expressions.constant(List.of("t0", "all")));
-    assertThat(update().set(event.title, "x").onlyIf(tagsEq, event.title.ne("title0")).execute())
+    assertThat(
+            updateRow0().set(event.title, "x").onlyIf(tagsEq, event.title.ne("title0")).execute())
         .isFalse();
-    assertThat(update().set(event.title, "x").onlyIf(tagsEq, event.title.ne("other")).execute())
+    assertThat(updateRow0().set(event.title, "x").onlyIf(tagsEq, event.title.ne("other")).execute())
         .isTrue();
-    assertThat(titleOf(0)).isEqualTo("x");
+    assertThat(fetchTitleAtSeq(0)).isEqualTo("x");
   }
 
   @Test
   void ttlAndTimestamp() {
     var timestamp = (System.currentTimeMillis() + 60_000) * 1_000;
-    update().set(event.title, "expiring").usingTtl(3600).usingTimestamp(timestamp).execute();
+    updateRow0().set(event.title, "expiring").usingTtl(3600).usingTimestamp(timestamp).execute();
 
     var row =
         factory
@@ -279,7 +334,7 @@ class CassandraQueryTest {
                 Expressions.numberTemplate(Integer.class, "ttl({0})", event.title),
                 Expressions.numberTemplate(Long.class, "writetime({0})", event.title))
             .from(event)
-            .where(row0())
+            .where(isFirstSeededEvent())
             .fetchOne();
     assertThat(row.get(0, Integer.class)).isBetween(3500, 3600);
     assertThat(row.get(1, Long.class)).isEqualTo(timestamp);
@@ -287,24 +342,24 @@ class CassandraQueryTest {
 
   @Test
   void updateCollections() {
-    update().set(event.tags, List.of("x")).set(event.attributes, Map.of("y", 1)).execute();
+    updateRow0().set(event.tags, List.of("x")).set(event.attributes, Map.of("y", 1)).execute();
 
-    var updated = factory.selectFrom(event).where(row0()).fetchOne();
+    var updated = factory.selectFrom(event).where(isFirstSeededEvent()).fetchOne();
     assertThat(updated.getTags()).containsExactly("x");
     assertThat(updated.getAttributes()).containsExactly(Map.entry("y", 1));
   }
 
   @Test
   void deleteColumnsRowsAndRanges() {
-    factory.delete(event).columns(event.title).where(row0()).execute();
-    assertThat(titleOf(0)).isNull();
+    factory.delete(event).deleteColumns(event.title).where(isFirstSeededEvent()).execute();
+    assertThat(fetchTitleAtSeq(0)).isNull();
 
     factory
         .delete(event)
         .where(
             event.tenant.eq("acme"),
             event.bucket.eq(1),
-            event.createdAt.goe(T0.plus(3, ChronoUnit.MINUTES)))
+            event.createdAt.goe(FIRST_EVENT_CREATED_AT.plus(3, ChronoUnit.MINUTES)))
         .execute();
     assertThat(
             factory
@@ -314,7 +369,7 @@ class CassandraQueryTest {
                 .fetch())
         .containsExactly(0, 1, 2);
 
-    assertThat(factory.delete(event).where(row0()).ifExists().execute()).isTrue();
+    assertThat(factory.delete(event).where(isFirstSeededEvent()).ifExists().execute()).isTrue();
     factory.delete(event).where(event.tenant.eq("acme"), event.bucket.eq(2)).execute();
     assertThat(
             factory
@@ -338,28 +393,30 @@ class CassandraQueryTest {
             "Cassandra rejected [update events set title = ? where tenant = ? and bucket = ?]");
   }
 
-  private CassandraUpdateClause<Event> update() {
-    return factory.update(event).where(row0());
+  private CassandraUpdateClause<Event> updateRow0() {
+    return factory.update(event).where(isFirstSeededEvent());
   }
 
-  private static Predicate row0() {
+  private static Predicate isFirstSeededEvent() {
     return event
         .tenant
         .eq("acme")
         .and(event.bucket.eq(1))
-        .and(event.createdAt.eq(T0))
+        .and(event.createdAt.eq(FIRST_EVENT_CREATED_AT))
         .and(event.seq.eq(0));
   }
 
-  private String titleOf(int seq) {
+  private String fetchTitleAtSeq(int seq) {
     return factory
         .select(event.title)
         .from(event)
         .where(
             event.tenant.eq("acme"),
             event.bucket.eq(1),
-            event.createdAt.eq(T0.plus(seq, ChronoUnit.MINUTES)),
+            event.createdAt.eq(FIRST_EVENT_CREATED_AT.plus(seq, ChronoUnit.MINUTES)),
             event.seq.eq(seq))
         .fetchOne();
   }
+
+  public record Labeled(String label, Event event) {}
 }

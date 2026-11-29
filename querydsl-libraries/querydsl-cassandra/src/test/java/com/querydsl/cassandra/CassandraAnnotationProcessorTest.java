@@ -1,9 +1,10 @@
-package com.querydsl.cassandra.codegen;
+package com.querydsl.cassandra;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
 
 import com.google.testing.compile.JavaFileObjects;
+import com.querydsl.cassandra.codegen.CassandraAnnotationProcessor;
 import org.junit.jupiter.api.Test;
 
 class CassandraAnnotationProcessorTest {
@@ -31,7 +32,7 @@ class CassandraAnnotationProcessorTest {
 
     var compilation = javac().withProcessors(new CassandraAnnotationProcessor()).compile(entity);
 
-    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorCount(1);
     assertThat(compilation)
         .hadErrorContaining("@NamingStrategy(customConverterClass) is applied at runtime");
   }
