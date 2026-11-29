@@ -118,6 +118,7 @@
     <teradata.version>13.10.00.35</teradata.version>
     <firebird.version>6.0.7</firebird.version>
     <mongodb.version>5.15.0</mongodb.version>
+    <cassandra-driver.version>4.19.4</cassandra-driver.version>
 
     <r2dbc.version>1.0.0.RELEASE</r2dbc.version>
     <r2dbc-mssql.version>1.0.7.RELEASE</r2dbc-mssql.version>
@@ -978,6 +979,10 @@
                   <title>Mongodb</title>
                   <packages>com.querydsl.mongodb*</packages>
                 </group>
+                <group>
+                  <title>Cassandra</title>
+                  <packages>com.querydsl.cassandra*</packages>
+                </group>
               </groups>
               <failOnError>false</failOnError>
             </configuration>
@@ -1067,6 +1072,7 @@
       <properties>
         <excludedGroups>com.querydsl.core.testutil.Database,
                         com.querydsl.core.testutil.MongoDB,
+                        com.querydsl.core.testutil.Cassandra,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
                         com.querydsl.core.testutil.Derby,
@@ -1100,6 +1106,7 @@
         <!-- default groups to exclude from surefire plugin -->
         <excludedGroups>com.querydsl.core.testutil.ExternalDatabase,
                         com.querydsl.core.testutil.MongoDB,
+                        com.querydsl.core.testutil.Cassandra,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
                         com.querydsl.core.testutil.Firebird,
