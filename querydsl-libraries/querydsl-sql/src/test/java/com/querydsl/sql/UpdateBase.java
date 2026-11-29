@@ -20,6 +20,7 @@ import static com.querydsl.core.Target.H2;
 import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
 import static com.querydsl.core.Target.ORACLE;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TERADATA;
 import static com.querydsl.core.Target.TURSO;
@@ -229,7 +230,7 @@ public abstract class UpdateBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn(TERADATA)
+  @ExcludeIn({TERADATA, SINGLESTORE})
   public void update_with_templateExpression_in_batch() {
     assertThat(
             update(survey)

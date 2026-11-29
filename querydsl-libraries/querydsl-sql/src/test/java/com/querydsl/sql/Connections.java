@@ -72,6 +72,7 @@ public final class Connections {
       hsqlInited,
       mysqlInited,
       mariadbInited,
+      singleStoreInited,
       cubridInited,
       oracleInited,
       postgresqlInited,
@@ -144,6 +145,16 @@ public final class Connections {
   private static Connection getMariaDB() throws SQLException {
     return DriverManager.getConnection(
         "jdbc:mariadb://localhost:3307/querydsl", "querydsl", "querydsl");
+  }
+
+  private static Connection getSingleStore() throws SQLException {
+    try (var c =
+            DriverManager.getConnection("jdbc:singlestore://localhost:3308/", "root", "querydsl");
+        var stmt = c.createStatement()) {
+      stmt.execute("create database if not exists querydsl");
+    }
+    return DriverManager.getConnection(
+        "jdbc:singlestore://localhost:3308/querydsl", "root", "querydsl");
   }
 
   private static Connection getOracle() throws SQLException, ClassNotFoundException {
@@ -780,6 +791,76 @@ public final class Connections {
 
     createMySQLCompatibleTables(c, stmt);
     mariadbInited = true;
+  }
+
+  public static void initSingleStore() throws SQLException {
+    targetHolder.set(Target.SINGLESTORE);
+    var c = getSingleStore();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+
+    if (singleStoreInited) {
+      syncAutoIncrement(stmt);
+      return;
+    }
+
+    var leftovers = new ArrayList<String>();
+    try (var rs =
+        stmt.executeQuery(
+            "select table_name from information_schema.tables"
+                + " where table_schema = database() and table_type = 'BASE TABLE'")) {
+      while (rs.next()) {
+        leftovers.add(rs.getString(1));
+      }
+    }
+    for (String table : leftovers) {
+      stmt.execute("drop table if exists `" + table + "`");
+    }
+
+    stmt.execute(
+        """
+        create table SURVEY(ID int primary key auto_increment, \
+        NAME varchar(30),\
+        NAME2 varchar(30))\
+        """);
+    stmt.execute("insert into SURVEY values (1,'Hello World','Hello');");
+
+    stmt.execute(CREATE_TABLE_TEST);
+    try (var pstmt = c.prepareStatement(INSERT_INTO_TEST_VALUES)) {
+      for (var i = 0; i < TEST_ROW_COUNT; i++) {
+        pstmt.setString(1, "name" + i);
+        pstmt.addBatch();
+      }
+      pstmt.executeBatch();
+    }
+
+    stmt.execute(
+        """
+        create table EMPLOYEE ( \
+        ID INT PRIMARY KEY AUTO_INCREMENT, \
+        FIRSTNAME VARCHAR(50), \
+        LASTNAME VARCHAR(50), \
+        SALARY DECIMAL, \
+        DATEFIELD DATE, \
+        TIMEFIELD TIME, \
+        SUPERIOR_ID INT \
+        )\
+        """);
+    addEmployees(INSERT_INTO_EMPLOYEE);
+
+    stmt.execute(CREATE_TABLE_TIMETEST);
+    stmt.execute(CREATE_TABLE_DATETEST);
+    stmt.execute("create table NUMBER_TEST(col1 tinyint(1))");
+    stmt.execute("create table XML_TEST(COL varchar(128))");
+    syncAutoIncrement(stmt);
+    singleStoreInited = true;
+  }
+
+  // SingleStore does not move the auto_increment counter past explicitly inserted ids
+  private static void syncAutoIncrement(Statement stmt) throws SQLException {
+    stmt.execute("aggregator sync auto_increment on querydsl.SURVEY all");
+    stmt.execute("aggregator sync auto_increment on querydsl.EMPLOYEE all");
   }
 
   private static void createMySQLCompatibleTables(Connection c, Statement stmt)
