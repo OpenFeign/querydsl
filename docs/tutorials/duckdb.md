@@ -155,8 +155,7 @@ queryFactory
 ## Limitations
 
 - DuckDB has no row locks, so `FOR UPDATE` and `FOR SHARE` are not supported.
-- DuckDB allows one writing process per database file. Within a process, share one
-  database instance and open further connections from it rather than opening the file twice.
+- Only one process can write to a DuckDB file at a time. Inside one process, share a single database instance and open extra connections from it instead of opening the file twice.
 - An explicit `NULL` written to a column does not fall back to its sequence default.
 - `MathExpressions.random(seed)` is not supported; DuckDB seeds through `setseed()`.
 - Correlated `IN` subqueries over several columns, such as `(a, b) in (select ...)`, are not
