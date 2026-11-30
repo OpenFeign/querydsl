@@ -1081,7 +1081,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         && !useLiterals
         && args.get(0) instanceof Path<?>
         && args.get(1) instanceof Constant<?>
-        && operator != Ops.NUMCAST) {
+        && operator != Ops.NUMCAST
+        && templates.getTemplate(operator) != null) {
       Object constant = ((Constant<?>) args.get(1)).getConstant();
       if (!(constant instanceof Collection) || !((Collection) constant).isEmpty()) {
         for (Element element : templates.getTemplate(operator).getElements()) {
@@ -1198,6 +1199,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         withAliases.add((Path<?>) ((Operation<?>) args.get(0)).getArg(0));
       }
     }
+  }
+
+  public boolean isUseLiterals() {
+    return useLiterals;
   }
 
   public void setUseLiterals(boolean useLiterals) {

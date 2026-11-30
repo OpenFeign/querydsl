@@ -24,6 +24,7 @@
     <module>querydsl-sql</module>
     <module>querydsl-sql-spatial</module>
     <module>querydsl-sql-vector</module>
+    <module>querydsl-sql-fulltext</module>
     <module>querydsl-sql-spring</module>
     <module>querydsl-sql-json</module>
     <!-- Reactive SQL -->
