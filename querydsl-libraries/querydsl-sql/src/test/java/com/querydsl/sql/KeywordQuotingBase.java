@@ -15,6 +15,7 @@
  */
 package com.querydsl.sql;
 
+import static com.querydsl.core.Target.COCKROACHDB;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.MARIADB;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -92,7 +93,7 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
   // The bundled CUBRID 9.3.9 JDBC driver reports a malformed keyword list (e.g. "TATISTICS",
   // "DATA_TYPE___") and MariaDB Connector/J 3.5 drops commas ("OFFSETON"), so completeness against
   // the curated keyword file cannot be asserted.
-  @ExcludeIn({CUBRID, MARIADB})
+  @ExcludeIn({COCKROACHDB, CUBRID, MARIADB})
   public void validateKeywordsCompleteness() throws SQLException {
     var keywords =
         switch (target) {
@@ -109,6 +110,7 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
           case MYSQL -> Keywords.MYSQL;
           case ORACLE -> Keywords.ORACLE;
           case POSTGRESQL -> Keywords.POSTGRESQL;
+          case COCKROACHDB -> Keywords.COCKROACHDB;
           case SINGLESTORE -> Keywords.SINGLESTORE;
           case SQLITE -> Keywords.SQLITE;
           case TURSO -> Keywords.TURSO;

@@ -13,6 +13,7 @@
  */
 package com.querydsl.sql;
 
+import static com.querydsl.core.Target.COCKROACHDB;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.DERBY;
@@ -509,7 +510,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({H2, POSTGRESQL, DUCKDB})
+  @IncludeIn({H2, POSTGRESQL, COCKROACHDB, DUCKDB})
   @SkipForQuoted
   public void uuids() {
     delete(QUuids.uuids).execute();
@@ -520,7 +521,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({ORACLE})
+  @ExcludeIn({COCKROACHDB, ORACLE})
   public void xml() {
     delete(QXmlTest.xmlTest).execute();
     var xmlTest = QXmlTest.xmlTest;
