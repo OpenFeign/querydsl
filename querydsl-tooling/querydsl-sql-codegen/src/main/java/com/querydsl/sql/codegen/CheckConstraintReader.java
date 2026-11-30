@@ -52,6 +52,11 @@ public class CheckConstraintReader implements TableMetadataReader {
               + " where constraint_type = 'C' and table_name = ?"
               + (owner != null ? " and owner = ?" : "")
               + " order by constraint_name";
+    } else if (product.startsWith("db2")) {
+      sql =
+          "select constname, text from syscat.checks where type = 'C' and tabname = ?"
+              + (owner != null ? " and tabschema = ?" : "")
+              + " order by constname";
     } else if (PRODUCTS.stream().anyMatch(product::contains)) {
       sql =
           "select cc.constraint_name, cc.check_clause"

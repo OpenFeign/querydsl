@@ -46,6 +46,20 @@ final class DdlRenderer {
       statements.add(createTable(table));
     }
     for (TableModel table : tables) {
+      for (ColumnDefinition column : table.getColumns()) {
+        if (indexedUnique(column)) {
+          statements.add(
+              "create unique index "
+                  + templates.quoteIdentifier(
+                      table.getSchemaAndTable().getTable() + "_" + column.getName() + "_key")
+                  + " on "
+                  + table(table.getSchemaAndTable())
+                  + " ("
+                  + column(table.getSchemaAndTable(), column.getName())
+                  + ") "
+                  + dialect.nullableUniqueIndexOptions());
+        }
+      }
       for (IndexDefinition index : table.getIndexes()) {
         statements.add(createIndex(table, index));
       }
@@ -162,10 +176,14 @@ final class DdlRenderer {
     if (column.isNotNull() || inPrimaryKey) {
       line.append(" not null");
     }
-    if (column.isUnique()) {
+    if (column.isUnique() && !indexedUnique(column)) {
       line.append(" unique");
     }
     return line.toString();
+  }
+
+  private boolean indexedUnique(ColumnDefinition column) {
+    return column.isUnique() && !column.isNotNull() && dialect.nullableUniqueIndexOptions() != null;
   }
 
   private String defaultValue(DefaultValue defaultValue) {

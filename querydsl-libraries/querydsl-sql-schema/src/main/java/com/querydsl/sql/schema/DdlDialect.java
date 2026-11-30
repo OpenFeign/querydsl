@@ -15,6 +15,7 @@ package com.querydsl.sql.schema;
 
 import com.querydsl.sql.SQLTemplates;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /** The database a schema is rendered for. */
 public interface DdlDialect {
@@ -41,9 +42,22 @@ public interface DdlDialect {
 
   DdlDialect ORACLE = new OracleDdlDialect();
 
+  DdlDialect DB2 = new DB2DdlDialect();
+
   static List<DdlDialect> values() {
     return List.of(
-        POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB, DERBY, SQLITE, TURSO, DUCKDB, SQLSERVER, ORACLE);
+        POSTGRESQL,
+        MYSQL,
+        MARIADB,
+        H2,
+        HSQLDB,
+        DERBY,
+        SQLITE,
+        TURSO,
+        DUCKDB,
+        SQLSERVER,
+        ORACLE,
+        DB2);
   }
 
   static DdlDialect named(String name) {
@@ -88,6 +102,15 @@ public interface DdlDialect {
   /** The identity column definition already declares the primary key. */
   default boolean identityIsPrimaryKey() {
     return false;
+  }
+
+  /**
+   * Options of the unique index that replaces an inline {@code unique} on a nullable column, or
+   * {@code null} when the database accepts the inline constraint.
+   */
+  @Nullable
+  default String nullableUniqueIndexOptions() {
+    return null;
   }
 
   /** Identity columns default to {@code nextval} of a sequence created with the table. */
