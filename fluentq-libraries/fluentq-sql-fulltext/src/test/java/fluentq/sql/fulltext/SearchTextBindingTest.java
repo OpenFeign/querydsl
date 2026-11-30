@@ -32,19 +32,15 @@ class SearchTextBindingTest {
   private static final List<Map.Entry<SQLTemplates, Predicate>> SEARCHES =
       List.of(
           Map.entry(
-              PostgreSQLFullTextTemplates.DEFAULT,
-              article.bodyVector.websearch("english", HOSTILE_TEXT)),
-          Map.entry(PostgreSQLFullTextTemplates.DEFAULT, article.searchVector.query(HOSTILE_TEXT)),
-          Map.entry(
-              MySQLFullTextTemplates.DEFAULT, article.ftTitleBody.inBooleanMode(HOSTILE_TEXT)),
-          Map.entry(
-              MariaDBFullTextTemplates.DEFAULT, article.ftBody.inNaturalLanguageMode(HOSTILE_TEXT)),
-          Map.entry(
-              SQLServerFullTextTemplates.DEFAULT, article.fullTextIndex.contains(HOSTILE_TEXT)),
-          Map.entry(SQLServerFullTextTemplates.DEFAULT, article.body.contains(HOSTILE_TEXT)),
-          Map.entry(SQLServerFullTextTemplates.DEFAULT, article.body.freetext(HOSTILE_TEXT)),
-          Map.entry(SQLiteFullTextTemplates.DEFAULT, article.fts5.match(HOSTILE_TEXT)),
-          Map.entry(SQLiteFullTextTemplates.DEFAULT, article.title.contains(HOSTILE_TEXT)));
+              FullTextDialects.postgreSQL(), article.bodyVector.websearch("english", HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.postgreSQL(), article.searchVector.query(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.mySQL(), article.ftTitleBody.inBooleanMode(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.mariaDB(), article.ftBody.inNaturalLanguageMode(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.sqlServer(), article.fullTextIndex.contains(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.sqlServer(), article.body.contains(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.sqlServer(), article.body.freetext(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.sqlite(), article.fts5.match(HOSTILE_TEXT)),
+          Map.entry(FullTextDialects.sqlite(), article.title.contains(HOSTILE_TEXT)));
 
   @Test
   void bindsSearchTextAsParameter() {

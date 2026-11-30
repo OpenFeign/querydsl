@@ -1,12 +1,12 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.sql.QSupplier.supplier;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.Supplier;
-import com.querydsl.sql.SQLQueryFactory;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.sql.SQLQueryFactory;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +37,7 @@ public class SupplierDaoImpl implements SupplierDao {
               .insert(supplier)
               .set(supplier.code, s.getCode())
               .set(supplier.name, s.getName())
+              .set(supplier.location, s.getLocation())
               .executeWithKey(supplier.id);
       s.setId(id);
     } else {
@@ -44,6 +45,7 @@ public class SupplierDaoImpl implements SupplierDao {
           .update(supplier)
           .set(supplier.code, s.getCode())
           .set(supplier.name, s.getName())
+          .set(supplier.location, s.getLocation())
           .where(supplier.id.eq(s.getId()))
           .execute();
     }

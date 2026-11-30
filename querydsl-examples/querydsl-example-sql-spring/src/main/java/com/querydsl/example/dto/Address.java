@@ -1,6 +1,6 @@
 package com.querydsl.example.dto;
 
-import io.github.openfeign.querydsl.sql.json.*;
+import fluentq.sql.json.JsonEntity;
 import lombok.Data;
 
 @Data

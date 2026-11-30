@@ -25,6 +25,22 @@ This helper script will:
 4. Apply the translated diff to your current working tree.
 5. Automatically run the wrapper generator script `scripts/generate-compat-wrappers.py` to regenerate the backwards-compatibility layer.
 
+### SQL templates removed on 8.x
+
+On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered in `META-INF/services`), so their dialect-specific templates no longer exist. A master change to one of them goes into the matching `registry.dialect(...)` entry of the module's extension:
+
+| master class | 8.x target |
+|:-------------|:-----------|
+| `*JsonTemplates` (PostgreSQL, MySQL, MariaDB, Oracle, SQLServer, H2, SQLite) | `fluentq.sql.json.JsonTemplatesExtension` |
+| `PostGISTemplates`, `H2GISTemplates`, `*SpatialTemplates` (MySQL, MariaDB, Oracle, SQLServer2008, Teradata) | `fluentq.sql.spatial.SpatialTemplatesExtension` |
+| `PGvectorTemplates`, `*VectorTemplates` (CockroachDB, MySQL, MariaDB, SingleStore, Oracle, SQLServer, DB2, DuckDB) | `fluentq.sql.vector.VectorTemplatesExtension` |
+| `*FullTextTemplates` (PostgreSQL, MySQL, MariaDB, SQLServer, SQLite) | `fluentq.sql.fulltext.FullTextTemplatesExtension` |
+| `GeoDBTemplates`, `GeoDBWkbType` | nothing: GeoDB support was dropped on 8.x |
+
+Changes to the shared helpers (`JsonOperatorSqlPatterns`, `SpatialTemplatesSupport`, `VectorOperatorSqlPatterns`, `FullTextSqlPatterns`) and to the types still apply directly.
+
+`apply-upstream-patch.py` cannot rewrite a constructor hunk into a registry entry, so it leaves those files out of the patch: it applies the rest, writes each excluded file diff next to where the class would live as `<Class>.java.rej`, prints `port manually: <path>.rej -> <extension class>` and exits with status 2. Port each `.rej` into the extension by hand, then delete it.
+
 ## Build and Verification Commands
 
 ### Essential Build Commands

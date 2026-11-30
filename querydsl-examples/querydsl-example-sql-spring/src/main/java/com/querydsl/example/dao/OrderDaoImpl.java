@@ -1,18 +1,18 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.sql.QCustomerOrder.customerOrder;
 import static com.querydsl.example.sql.QCustomerOrderProduct.customerOrderProduct;
 import static com.querydsl.example.sql.QCustomerPaymentMethod.customerPaymentMethod;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.dml.StoreClause;
-import com.querydsl.core.group.GroupBy;
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.CustomerPaymentMethod;
 import com.querydsl.example.dto.Order;
 import com.querydsl.example.dto.OrderProduct;
-import com.querydsl.sql.SQLQueryFactory;
+import fluentq.core.dml.StoreClause;
+import fluentq.core.group.GroupBy;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.sql.SQLQueryFactory;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;

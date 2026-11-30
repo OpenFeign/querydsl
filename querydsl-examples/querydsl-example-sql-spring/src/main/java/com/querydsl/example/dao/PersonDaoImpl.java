@@ -1,12 +1,12 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.sql.QPerson.person;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.Person;
-import com.querydsl.sql.SQLQueryFactory;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.sql.SQLQueryFactory;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;

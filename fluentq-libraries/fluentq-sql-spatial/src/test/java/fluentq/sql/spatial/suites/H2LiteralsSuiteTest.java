@@ -1,7 +1,9 @@
 package fluentq.sql.spatial.suites;
 
+import static fluentq.sql.spatial.SpatialDialects.spatial;
+
 import fluentq.sql.Connections;
-import fluentq.sql.spatial.H2GISTemplates;
+import fluentq.sql.H2Templates;
 import fluentq.sql.spatial.SpatialBase;
 import fluentq.sql.suites.AbstractSuite;
 import org.junit.jupiter.api.BeforeAll;
@@ -17,7 +19,7 @@ public class H2LiteralsSuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initH2();
-    Connections.initConfiguration(H2GISTemplates.builder().newLineToSingleSpace().build());
+    Connections.initConfiguration(spatial(H2Templates.builder().newLineToSingleSpace()));
     Connections.getConfiguration().setUseLiterals(true);
   }
 }

@@ -13,6 +13,10 @@
  */
 package fluentq.sql.json;
 
+import static fluentq.sql.json.JsonDialects.json;
+
+import fluentq.sql.MariaDBTemplates;
+import fluentq.sql.SQLTemplates;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -28,8 +32,8 @@ class MariaDBJsonQueryTest extends AbstractJsonQueryTest {
   }
 
   @Override
-  protected MariaDBJsonTemplates createTemplates() {
-    return new MariaDBJsonTemplates();
+  protected SQLTemplates createTemplates() {
+    return json(MariaDBTemplates.builder());
   }
 
   @Override

@@ -80,6 +80,7 @@ public class Configuration {
   @SuppressWarnings("unchecked")
   public Configuration(SQLTemplates templates, StatementOptions statementOptions) {
     this.templates = templates;
+    templates.applyExtensions();
     for (Map.Entry<SchemaAndTable, SchemaAndTable> entry :
         templates.getTableOverrides().entrySet()) {
       registerTableOverride(entry.getKey(), entry.getValue());
@@ -147,12 +148,16 @@ public class Configuration {
    * @param o object
    * @return literal representation
    */
-  @SuppressWarnings("unchecked")
   public String asLiteral(Object o) {
+    return asLiteral(null, o);
+  }
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  public String asLiteral(@Nullable Path<?> path, Object o) {
     if (o == null || o instanceof Null) {
       return "null";
     } else {
-      Type type = javaTypeMapping.getType(o.getClass());
+      Type type = getType(path, (Class) o.getClass());
       if (type != null) {
         return templates.serialize(type.getLiteral(o), type.getSQLTypes()[0]);
       } else {
@@ -162,9 +167,14 @@ public class Configuration {
   }
 
   @Nullable
-  @SuppressWarnings("unchecked")
   public String getParameterTemplate(Object value) {
-    Type type = javaTypeMapping.getType(value.getClass());
+    return getParameterTemplate(null, value);
+  }
+
+  @Nullable
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  public String getParameterTemplate(@Nullable Path<?> path, Object value) {
+    Type type = getType(path, (Class) value.getClass());
     return type.getParameterTemplate(value);
   }
 
@@ -321,6 +331,13 @@ public class Configuration {
       Type<T> type = (Type) javaTypeMapping.getType(table, column);
       if (type != null) {
         return type;
+      }
+    }
+    if (path != null) {
+      for (ColumnType columnType : templates.getColumnTypes()) {
+        if (columnType.appliesTo(path, clazz)) {
+          return (Type) columnType.type();
+        }
       }
     }
     return javaTypeMapping.getType(clazz);
@@ -603,6 +620,7 @@ public class Configuration {
    * @param templates templates
    */
   public void setTemplates(SQLTemplates templates) {
+    templates.applyExtensions();
     this.templates = templates;
   }
 

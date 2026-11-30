@@ -1,0 +1,100 @@
+/*
+ * Copyright 2015, The FluentQ Team (http://www.fluentq.com/team)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package fluentq.sql.vector;
+
+import static fluentq.sql.vector.QMixedDocument.mixedDocument;
+import static fluentq.sql.vector.VectorDialects.configuration;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fluentq.sql.PostgreSQLTemplates;
+import fluentq.sql.SQLQuery;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.postgresql.util.PGobject;
+
+class VectorColumnsTest {
+
+  private static final float[] VECTOR = {1, 0, 0.5f};
+
+  @Test
+  void bindsTheVectorTypeForVectorColumnsOnly() throws SQLException {
+    var configuration = configuration(PostgreSQLTemplates.builder());
+    List<String> calls = new ArrayList<>();
+    var statement = recordingStatement(calls);
+
+    configuration.set(statement, mixedDocument.embedding, 1, VECTOR);
+    configuration.set(statement, mixedDocument.scores, 2, VECTOR);
+    configuration.set(statement, mixedDocument.weights, 3, VECTOR);
+    configuration.set(statement, null, 4, VECTOR);
+
+    assertThat(calls)
+        .containsExactly(
+            "setObject(1, vector)",
+            "createArrayOf(float4)",
+            "setArray(2)",
+            "createArrayOf(float4)",
+            "setArray(3)",
+            "createArrayOf(float4)",
+            "setArray(4)");
+  }
+
+  @Test
+  void rendersVectorLiteralsForVectorColumnsOnly() {
+    var configuration = configuration(PostgreSQLTemplates.builder());
+    configuration.setUseLiterals(true);
+
+    var sql =
+        new SQLQuery<Void>(configuration)
+            .select(mixedDocument.id)
+            .from(mixedDocument)
+            .orderBy(mixedDocument.embedding.cosineDistance(VECTOR).asc())
+            .getSQL()
+            .getSQL();
+
+    assertThat(sql).endsWith("order by (mixed_document.embedding <=> '[1.0,0.0,0.5]'::vector) asc");
+  }
+
+  private static PreparedStatement recordingStatement(List<String> calls) {
+    var connection =
+        (Connection)
+            Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[] {Connection.class},
+                (proxy, method, args) -> {
+                  calls.add("%s(%s)".formatted(method.getName(), args[0]));
+                  return null;
+                });
+    return (PreparedStatement)
+        Proxy.newProxyInstance(
+            PreparedStatement.class.getClassLoader(),
+            new Class<?>[] {PreparedStatement.class},
+            (proxy, method, args) -> {
+              switch (method.getName()) {
+                case "getConnection" -> {
+                  return connection;
+                }
+                case "setObject" ->
+                    calls.add(
+                        "setObject(%s, %s)".formatted(args[0], ((PGobject) args[1]).getType()));
+                default -> calls.add("%s(%s)".formatted(method.getName(), args[0]));
+              }
+              return null;
+            });
+  }
+}

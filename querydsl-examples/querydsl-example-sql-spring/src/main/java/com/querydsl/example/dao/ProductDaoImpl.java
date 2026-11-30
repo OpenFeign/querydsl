@@ -1,19 +1,20 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.sql.QProduct.product;
 import static com.querydsl.example.sql.QProductL10n.productL10n;
 import static com.querydsl.example.sql.QSupplier.supplier;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.dml.StoreClause;
-import com.querydsl.core.group.GroupBy;
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.Product;
 import com.querydsl.example.dto.ProductL10n;
 import com.querydsl.example.dto.Supplier;
-import com.querydsl.sql.SQLQueryFactory;
+import fluentq.core.dml.StoreClause;
+import fluentq.core.group.GroupBy;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.sql.SQLQueryFactory;
 import java.util.List;
+import org.geolatte.geom.Geometry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +33,8 @@ public class ProductDaoImpl implements ProductDao {
           product.name,
           product.otherProductDetails,
           product.price,
+          product.attributes,
+          product.embedding,
           bean(Supplier.class, supplier.all()).as("supplier"),
           GroupBy.set(productL10nBean).as("localizations"));
 
@@ -51,10 +54,26 @@ public class ProductDaoImpl implements ProductDao {
         .transform(GroupBy.groupBy(product.id).list(productBean));
   }
 
+  @Override
+  public List<String> findSimilarNames(
+      float[] embedding, String category, Geometry<?> near, double maxDistance) {
+    return queryFactory
+        .select(product.name)
+        .from(product)
+        .innerJoin(product.supplierFk, supplier)
+        .where(
+            product.attributes.getText("category").eq(category),
+            supplier.location.distance(near).loe(maxDistance))
+        .orderBy(product.embedding.cosineDistance(embedding).asc())
+        .fetch();
+  }
+
   private <T extends StoreClause<T>> T populate(T dml, Product p) {
     return dml.set(product.name, p.getName())
         .set(product.otherProductDetails, p.getOtherProductDetails())
         .set(product.price, p.getPrice())
+        .set(product.attributes, p.getAttributes())
+        .set(product.embedding, p.getEmbedding())
         .set(product.supplierId, p.getSupplier().getId());
   }
 

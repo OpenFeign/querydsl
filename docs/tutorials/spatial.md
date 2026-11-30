@@ -67,15 +67,20 @@ database schemas and use geolatte types via the `spatial` property:
 
 ## Runtime Configuration
 
-Instead of the normal `SQLTemplates` instances, use spatial-enabled instances:
+With `fluentq-sql-spatial` on the classpath, the plain dialect templates render
+the spatial operators and register the geometry types (see
+[SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)):
 
-- `GeoDBTemplates` (for H2)
-- `MariaDBSpatialTemplates`
-- `MySQLSpatialTemplates`
-- `OracleSpatialTemplates` (alpha stage)
-- `PostGISTemplates`
-- `SQLServer2008SpatialTemplates`
-- `TeradataSpatialTemplates`
+- `H2Templates` (H2GIS)
+- `MariaDBTemplates`
+- `MySQLTemplates`
+- `OracleTemplates` (geometry type only)
+- `PostgreSQLTemplates` (PostGIS)
+- `SQLServerTemplates`, `SQLServer2008Templates` and `SQLServer2012Templates`
+- `TeradataTemplates`
+
+CockroachDB, SingleStore and SQL Server 2005 templates do not get spatial
+support. GeoDB is no longer supported; use H2GIS with `H2Templates`.
 
 ## Querying
 

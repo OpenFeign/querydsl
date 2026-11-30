@@ -1,7 +1,9 @@
 package fluentq.sql.spatial.suites;
 
+import static fluentq.sql.spatial.SpatialDialects.spatial;
+
 import fluentq.sql.Connections;
-import fluentq.sql.spatial.SQLServer2008SpatialTemplates;
+import fluentq.sql.SQLServer2008Templates;
 import fluentq.sql.spatial.SpatialBase;
 import fluentq.sql.suites.AbstractSuite;
 import org.junit.jupiter.api.BeforeAll;
@@ -17,8 +19,7 @@ public class MSSQLLiteralsSuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initSQLServer();
-    Connections.initConfiguration(
-        SQLServer2008SpatialTemplates.builder().newLineToSingleSpace().build());
+    Connections.initConfiguration(spatial(SQLServer2008Templates.builder().newLineToSingleSpace()));
     Connections.getConfiguration().setUseLiterals(true);
   }
 }

@@ -1,7 +1,9 @@
 package fluentq.sql.spatial.suites;
 
+import static fluentq.sql.spatial.SpatialDialects.spatial;
+
 import fluentq.sql.Connections;
-import fluentq.sql.spatial.MySQLSpatialTemplates;
+import fluentq.sql.MySQLTemplates;
 import fluentq.sql.spatial.SpatialBase;
 import fluentq.sql.suites.AbstractSuite;
 import org.junit.jupiter.api.BeforeAll;
@@ -17,6 +19,6 @@ public class MySQLSuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initMySQL();
-    Connections.initConfiguration(MySQLSpatialTemplates.builder().newLineToSingleSpace().build());
+    Connections.initConfiguration(spatial(MySQLTemplates.builder().newLineToSingleSpace()));
   }
 }

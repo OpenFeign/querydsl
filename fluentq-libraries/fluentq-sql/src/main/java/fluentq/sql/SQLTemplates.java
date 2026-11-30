@@ -93,6 +93,22 @@ public class SQLTemplates extends Templates {
 
     protected char escape = '\\';
 
+    private final List<SQLTemplatesExtension> extensions = new ArrayList<>();
+
+    private boolean discoveredExtensions = true;
+
+    /** Adds extensions that win over the ones discovered on the classpath. */
+    public Builder with(SQLTemplatesExtension... extensions) {
+      this.extensions.addAll(Arrays.asList(extensions));
+      return this;
+    }
+
+    /** Ignores the extensions discovered on the classpath. */
+    public Builder withoutExtensions() {
+      discoveredExtensions = false;
+      return this;
+    }
+
     public Builder printSchema() {
       printSchema = true;
       return this;
@@ -121,9 +137,17 @@ public class SQLTemplates extends Templates {
         templates.newLineToSingleSpace();
       }
       templates.setPrintSchema(printSchema);
+      templates.discoveredExtensions = discoveredExtensions;
+      templates.extensions = List.copyOf(extensions);
       return templates;
     }
   }
+
+  private boolean discoveredExtensions = true;
+
+  private List<SQLTemplatesExtension> extensions = List.of();
+
+  private boolean extensionsApplied;
 
   private final Map<String, Integer> typeNameToCode = new HashMap<>();
 
@@ -132,6 +156,8 @@ public class SQLTemplates extends Templates {
   private final Map<SchemaAndTable, SchemaAndTable> tableOverrides = new HashMap<>();
 
   private final List<Type<?>> customTypes = new ArrayList<>();
+
+  private final List<ColumnType> columnTypes = new ArrayList<>();
 
   private final String quoteStr;
 
@@ -1129,6 +1155,36 @@ public class SQLTemplates extends Templates {
 
   protected void addCustomType(Type<?> type) {
     customTypes.add(type);
+  }
+
+  final synchronized void applyExtensions() {
+    if (extensionsApplied) {
+      return;
+    }
+    extensionsApplied = true;
+    var contributions =
+        SQLTemplatesExtensions.resolve(
+            getClass(),
+            discoveredExtensions ? SQLTemplatesExtensions.discovered() : List.of(),
+            extensions);
+    contributions.patterns.forEach(
+        (operator, pattern) -> {
+          if (getTemplate(operator) == null) {
+            add(operator, pattern);
+          }
+        });
+    contributions.customTypes.forEach(
+        (javaClass, type) -> {
+          if (customTypes.stream().noneMatch(t -> t.getReturnedClass().equals(javaClass))) {
+            customTypes.add(type);
+          }
+        });
+    columnTypes.addAll(contributions.columnTypes.values());
+    contributions.tableOverrides.forEach(tableOverrides::putIfAbsent);
+  }
+
+  public final List<ColumnType> getColumnTypes() {
+    return columnTypes;
   }
 
   protected void setAsc(String asc) {

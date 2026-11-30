@@ -82,6 +82,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
 
   protected final LinkedList<Path<?>> constantPaths = new LinkedList<>();
 
+  @Nullable private Path<?> literalPath;
+
+  @Nullable private Path<?> operatorConstantPath;
+
   protected final Set<Path<?>> withAliases = new HashSet<>();
 
   protected final boolean dml;
@@ -590,7 +594,9 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
 
       // values
       append(templates.getValues());
-      append("(").handle(COMMA, values).append(") ");
+      append("(");
+      handleValues(columns, values);
+      append(") ");
     }
   }
 
@@ -674,7 +680,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         // values
         append(templates.getValues());
         append("(");
-        handle(COMMA, values);
+        handleValues(columns, values);
         append(")");
       } else if (when.getMergeOperation() == SQLMergeUsingCase.MergeOperation.UPDATE) {
         append(templates.getUpdate());
@@ -689,10 +695,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
           handle(update.getKey());
           skipParent = false;
           append(" = ");
-          if (!useLiterals && update.getValue() instanceof Constant<?>) {
-            constantPaths.add(update.getKey());
-          }
-          handle(update.getValue());
+          handleValue(update.getKey(), update.getValue());
           first = false;
         }
       } else if (when.getMergeOperation() == SQLMergeUsingCase.MergeOperation.DELETE) {
@@ -802,10 +805,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       handle(update.getKey());
       skipParent = false;
       append(" = ");
-      if (!useLiterals && update.getValue() instanceof Constant<?>) {
-        constantPaths.add(update.getKey());
-      }
-      handle(update.getValue());
+      handleValue(update.getKey(), update.getValue());
       first = false;
     }
     if (onConflict.getUpdateWhere() != null) {
@@ -858,7 +858,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         // values
         append(templates.getValues());
         append("(");
-        handle(COMMA, values);
+        handleValues(columns, values);
         append(")");
       } else {
         append(templates.getDefaultValues());
@@ -899,10 +899,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       }
       handle(update.getKey());
       append(" = ");
-      if (!useLiterals && update.getValue() instanceof Constant<?>) {
-        constantPaths.add(update.getKey());
-      }
-      handle(update.getValue());
+      handleValue(update.getKey(), update.getValue());
       first = false;
     }
     skipParent = false;
@@ -1092,12 +1089,14 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
           if (!first) {
             append(COMMA);
           }
-          append(configuration.asLiteral(o));
+          append(configuration.asLiteral(literalPath, o));
           first = false;
         }
         append(")");
       } else {
-        append(configuration.asLiteral(constant));
+        append(
+            configuration.asLiteral(
+                literalPath != null ? literalPath : operatorConstantPath, constant));
       }
     } else if (constant instanceof Collection<?> collection) {
       append("(");
@@ -1121,8 +1120,12 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         constantPaths.add(lastPath);
       }
     } else {
+      var path =
+          constants.size() < constantPaths.size()
+              ? constantPaths.get(constants.size())
+              : operatorConstantPath;
       var parameterTemplate =
-          constant instanceof Null ? null : configuration.getParameterTemplate(constant);
+          constant instanceof Null ? null : configuration.getParameterTemplate(path, constant);
       if (parameterTemplate != null) {
         handle(Expressions.template(constant.getClass(), parameterTemplate, Q));
       } else if (stage == Stage.SELECT
@@ -1137,9 +1140,31 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       }
       constants.add(constant);
       if (constantPaths.size() < constants.size()) {
-        constantPaths.add(null);
+        constantPaths.add(path);
       }
     }
+  }
+
+  private void handleValue(Path<?> column, Expression<?> value) {
+    if (!useLiterals && value instanceof Constant<?>) {
+      constantPaths.add(column);
+    }
+    var outerLiteralPath = literalPath;
+    literalPath = column;
+    handle(value);
+    literalPath = outerLiteralPath;
+  }
+
+  private void handleValues(List<Path<?>> columns, List<Expression<?>> values) {
+    var outerLiteralPath = literalPath;
+    for (var i = 0; i < values.size(); i++) {
+      if (i > 0) {
+        append(COMMA);
+      }
+      literalPath = i < columns.size() ? columns.get(i) : null;
+      handle(values.get(i));
+    }
+    literalPath = outerLiteralPath;
   }
 
   @Override
@@ -1230,6 +1255,20 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
   @Override
   protected void visitOperation(
       Class<?> type, Operator operator, List<? extends Expression<?>> args) {
+    var outerLiteralPath = literalPath;
+    var outerOperatorConstantPath = operatorConstantPath;
+    for (ColumnType columnType : templates.getColumnTypes()) {
+      var constantPath = columnType.operatorConstantsOf(operator);
+      if (constantPath != null) {
+        operatorConstantPath = constantPath;
+      }
+    }
+    if (useLiterals
+        && args.size() == 2
+        && args.get(0) instanceof Path<?> column
+        && args.get(1) instanceof Constant<?>) {
+      literalPath = column;
+    }
     var pathAdded = false;
     var template = templates.getTemplate(operator);
     if (args.size() == 2
@@ -1355,6 +1394,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         withAliases.add((Path<?>) ((Operation<?>) args.get(0)).getArg(0));
       }
     }
+    literalPath = outerLiteralPath;
+    operatorConstantPath = outerOperatorConstantPath;
   }
 
   public boolean isUseLiterals() {

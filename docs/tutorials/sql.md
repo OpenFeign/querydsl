@@ -263,6 +263,41 @@ The methods of the `Configuration` class can be used to enable direct
 serialization of literals via `setUseLiterals(true)`, override schema and
 tables, and register custom types. See the Javadocs for full details.
 
+### SQL templates extensions
+
+The optional modules `fluentq-sql-json`, `fluentq-sql-spatial`,
+`fluentq-sql-vector` and `fluentq-sql-fulltext` extend the plain dialect
+templates. Each one registers a `fluentq.sql.SQLTemplatesExtension` through
+`java.util.ServiceLoader`, so adding the jar is enough: the extensions on the
+classpath combine on the same templates, for example JSON, PostGIS and pgvector
+on one `PostgreSQLTemplates`:
+
+```java
+SQLQueryFactory queryFactory =
+    new SQLQueryFactory(new Configuration(new PostgreSQLTemplates()), dataSource);
+```
+
+An extension applies to the dialect it was written for and to its subclasses,
+unless it excludes one: CockroachDB and SingleStore do not inherit the
+PostgreSQL and MySQL JSON, spatial and full-text support, and `TursoTemplates`
+does not inherit the SQLite support. Extensions are applied when the templates
+are passed to a `Configuration`, so `templates.getTemplate(operator)` on
+templates that never reached a `Configuration` does not see them.
+
+The builder controls the list explicitly:
+
+```java
+PostgreSQLTemplates.builder()
+    .withoutExtensions()                  // ignore the extensions on the classpath
+    .with(new JsonTemplatesExtension())   // apply this one
+    .build();
+```
+
+Extensions passed to `with` win over the discovered ones, and patterns that a
+`SQLTemplates` subclass adds itself win over both. Two discovered extensions
+that contribute the same operator or type fail when the `Configuration` is
+created.
+
 ## Querying
 
 For the following examples we use the `SQLQueryFactory` class for query

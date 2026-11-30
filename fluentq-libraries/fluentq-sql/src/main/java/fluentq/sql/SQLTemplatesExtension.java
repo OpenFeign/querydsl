@@ -1,0 +1,51 @@
+/*
+ * Copyright 2015, The FluentQ Team (http://www.fluentq.com/team)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package fluentq.sql;
+
+import fluentq.core.types.Operator;
+import fluentq.core.types.Path;
+import fluentq.sql.types.Type;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+/**
+ * Contributes operator patterns, types and table overrides to the dialects it registers and their
+ * subclasses. Applied when the templates reach a {@link Configuration}, not before.
+ */
+public interface SQLTemplatesExtension {
+
+  void register(Registry registry);
+
+  interface Registry {
+
+    Registry dialect(Class<? extends SQLTemplates> dialect, Consumer<Contribution> contribution);
+
+    Registry unsupported(Class<? extends SQLTemplates> dialect);
+  }
+
+  interface Contribution {
+
+    Contribution add(Operator operator, String pattern);
+
+    Contribution add(Map<Operator, String> patterns);
+
+    Contribution addCustomType(Type<?> type);
+
+    /** Binds {@code type} for the matching columns and for constants of {@code operators}. */
+    Contribution addColumnType(Type<?> type, Predicate<Path<?>> columns, Operator... operators);
+
+    Contribution addTableOverride(SchemaAndTable from, SchemaAndTable to);
+  }
+}

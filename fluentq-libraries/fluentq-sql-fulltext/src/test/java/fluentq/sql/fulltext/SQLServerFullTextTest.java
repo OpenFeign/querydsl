@@ -75,7 +75,7 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return new SQLServerFullTextTemplates();
+    return FullTextDialects.sqlServer();
   }
 
   @Override

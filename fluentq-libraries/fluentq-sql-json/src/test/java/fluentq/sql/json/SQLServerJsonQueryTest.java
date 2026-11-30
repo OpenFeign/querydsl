@@ -13,6 +13,10 @@
  */
 package fluentq.sql.json;
 
+import static fluentq.sql.json.JsonDialects.json;
+
+import fluentq.sql.SQLServer2012Templates;
+import fluentq.sql.SQLTemplates;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -34,8 +38,8 @@ class SQLServerJsonQueryTest extends AbstractJsonQueryTest {
   }
 
   @Override
-  protected SQLServerJsonTemplates createTemplates() {
-    return new SQLServerJsonTemplates();
+  protected SQLTemplates createTemplates() {
+    return json(SQLServer2012Templates.builder());
   }
 
   @Override

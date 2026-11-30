@@ -43,7 +43,7 @@ class FullTextCodegenTest {
         exportArticle(
             "postgresql",
             PostgreSQLFullTextTest.openConnection(),
-            new PostgreSQLFullTextTemplates(),
+            FullTextDialects.postgreSQL(),
             PostgreSQLFullTextTest::recreateArticleTableWithSearchVector);
 
     assertThat(source)
@@ -61,7 +61,7 @@ class FullTextCodegenTest {
         exportArticle(
             "mysql",
             new MySQLFullTextTest().connect(),
-            new MySQLFullTextTemplates(),
+            FullTextDialects.mySQL(),
             AbstractMatchAgainstTest::recreateArticleTableWithFullTextIndexes));
   }
 
@@ -72,7 +72,7 @@ class FullTextCodegenTest {
         exportArticle(
             "mariadb",
             new MariaDBFullTextTest().connect(),
-            new MariaDBFullTextTemplates(),
+            FullTextDialects.mariaDB(),
             AbstractMatchAgainstTest::recreateArticleTableWithFullTextIndexes));
   }
 
@@ -83,7 +83,7 @@ class FullTextCodegenTest {
         exportArticle(
             "sqlserver",
             SQLServerFullTextTest.openConnection(),
-            new SQLServerFullTextTemplates(),
+            FullTextDialects.sqlServer(),
             SQLServerFullTextTest::recreateArticleTableWithFullTextIndex);
 
     assertThat(source)
@@ -104,7 +104,7 @@ class FullTextCodegenTest {
         exportArticle(
             "sqlite",
             new SQLiteFullTextTest().connect(),
-            new SQLiteFullTextTemplates(),
+            FullTextDialects.sqlite(),
             SQLiteFullTextTest::recreateFts5ArticleTable);
 
     assertThat(source)

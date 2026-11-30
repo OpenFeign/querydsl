@@ -13,13 +13,25 @@
  */
 package fluentq.sql.vector;
 
+import static fluentq.sql.SQLDialects.dialectsWith;
+import static fluentq.sql.vector.VectorDialects.configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import fluentq.core.types.dsl.NumberExpression;
+import fluentq.spatial.SpatialOps;
+import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.Configuration;
+import fluentq.sql.DB2Templates;
+import fluentq.sql.DuckDBTemplates;
+import fluentq.sql.MariaDBTemplates;
+import fluentq.sql.MySQLTemplates;
+import fluentq.sql.OracleTemplates;
+import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLQuery;
-import fluentq.sql.SQLTemplates;
+import fluentq.sql.SQLServer2012Templates;
+import fluentq.sql.SingleStoreTemplates;
+import fluentq.vector.VectorOps;
 import org.junit.jupiter.api.Test;
 
 class VectorTemplatesTest {
@@ -29,28 +41,54 @@ class VectorTemplatesTest {
   private static final QDocument document = new QDocument("d");
 
   @Test
+  void registersForTheSupportedDialectsOnly() {
+    assertThat(
+            dialectsWith(
+                new VectorTemplatesExtension(),
+                templates -> templates.getTemplate(VectorOps.DIMENSION_COUNT) != null))
+        .containsExactlyInAnyOrder(
+            CockroachDBTemplates.class,
+            DB2Templates.class,
+            DuckDBTemplates.class,
+            MariaDBTemplates.class,
+            MySQLTemplates.class,
+            OracleTemplates.class,
+            PostgreSQLTemplates.class,
+            SQLServer2012Templates.class,
+            SingleStoreTemplates.class);
+  }
+
+  @Test
+  void plainTemplatesCombineTheDiscoveredExtensions() {
+    var templates = new Configuration(new PostgreSQLTemplates()).getTemplates();
+
+    assertThat(String.valueOf(templates.getTemplate(VectorOps.L2_DISTANCE)))
+        .isEqualTo("({0} <-> {1})");
+    assertThat(String.valueOf(templates.getTemplate(SpatialOps.AREA))).isEqualTo("ST_Area({0})");
+    assertThat(templates.getCustomTypes())
+        .noneMatch(type -> type.getReturnedClass().equals(float[].class));
+  }
+
+  @Test
   void rendersPgvectorOperatorsAndFunctionsAsSql() {
-    SQLTemplates pgvectorTemplates = new PGvectorTemplates();
+    var postgreSQL = configuration(PostgreSQLTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(renderSelectClauseSql(pgvectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("(d.embedding <-> ?)");
-    assertThat(
-            renderSelectClauseSql(pgvectorTemplates, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
         .isEqualTo("((d.embedding <-> ?) ^ 2)");
-    assertThat(renderSelectClauseSql(pgvectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.cosineDistance(QUERY_EMBEDDING)))
         .isEqualTo("(d.embedding <=> ?)");
-    assertThat(renderSelectClauseSql(pgvectorTemplates, embedding.innerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.innerProduct(QUERY_EMBEDDING)))
         .isEqualTo("((d.embedding <#> ?) * -1)");
-    assertThat(
-            renderSelectClauseSql(
-                pgvectorTemplates, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
         .isEqualTo("(d.embedding <#> ?)");
-    assertThat(renderSelectClauseSql(pgvectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.l1Distance(QUERY_EMBEDDING)))
         .isEqualTo("(d.embedding <+> ?)");
-    assertThat(renderSelectClauseSql(pgvectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.dimensionCount()))
         .isEqualTo("vector_dims(d.embedding)");
-    assertThat(renderSelectClauseSql(pgvectorTemplates, embedding.l2Norm()))
+    assertThat(renderSelectClauseSql(postgreSQL, embedding.l2Norm()))
         .isEqualTo("vector_norm(d.embedding)");
     assertThat(PGvectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("'[1.0,0.0,0.5]'::vector");
@@ -58,51 +96,39 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsCockroachDBSql() {
-    SQLTemplates cockroachDBVectorTemplates = new CockroachDBVectorTemplates();
+    var cockroachDB = configuration(CockroachDBTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(
-            renderSelectClauseSql(
-                cockroachDBVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(cockroachDB, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("(d.embedding <-> ?)");
-    assertThat(
-            renderSelectClauseSql(
-                cockroachDBVectorTemplates, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(cockroachDB, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
         .isEqualTo("(d.embedding <#> ?)");
-    assertThat(
-            renderSelectClauseSql(
-                cockroachDBVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(cockroachDB, embedding.l1Distance(QUERY_EMBEDDING)))
         .isEqualTo("l1_distance(d.embedding, ?)");
-    assertThat(renderSelectClauseSql(cockroachDBVectorTemplates, embedding.l2Norm()))
+    assertThat(renderSelectClauseSql(cockroachDB, embedding.l2Norm()))
         .isEqualTo("vector_norm(d.embedding)");
   }
 
   @Test
   void rendersVectorExpressionsAsOracleSql() {
-    SQLTemplates oracleVectorTemplates = new OracleVectorTemplates();
+    var oracle = configuration(OracleTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(renderSelectClauseSql(oracleVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(oracle, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance(d.embedding, ?, EUCLIDEAN)");
-    assertThat(
-            renderSelectClauseSql(
-                oracleVectorTemplates, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(oracle, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance(d.embedding, ?, EUCLIDEAN_SQUARED)");
-    assertThat(
-            renderSelectClauseSql(oracleVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(oracle, embedding.cosineDistance(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance(d.embedding, ?, COSINE)");
-    assertThat(
-            renderSelectClauseSql(oracleVectorTemplates, embedding.innerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(oracle, embedding.innerProduct(QUERY_EMBEDDING)))
         .isEqualTo("(vector_distance(d.embedding, ?, DOT) * -1)");
-    assertThat(
-            renderSelectClauseSql(
-                oracleVectorTemplates, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(oracle, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance(d.embedding, ?, DOT)");
-    assertThat(renderSelectClauseSql(oracleVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(oracle, embedding.l1Distance(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance(d.embedding, ?, MANHATTAN)");
-    assertThat(renderSelectClauseSql(oracleVectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(oracle, embedding.dimensionCount()))
         .isEqualTo("vector_dimension_count(d.embedding)");
-    assertThat(renderSelectClauseSql(oracleVectorTemplates, embedding.l2Norm()))
+    assertThat(renderSelectClauseSql(oracle, embedding.l2Norm()))
         .isEqualTo("vector_norm(d.embedding)");
     assertThat(OracleVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("TO_VECTOR('[1.0,0.0,0.5]')");
@@ -110,14 +136,14 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsDB2SqlWithConvertedParameters() {
-    SQLTemplates db2VectorTemplates = new DB2VectorTemplates();
+    var db2 = configuration(DB2Templates.builder());
     var embedding = document.embedding;
 
-    assertThat(renderSelectClauseSql(db2VectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(db2, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance(d.embedding, vector(?, 3, float32), EUCLIDEAN)");
-    assertThat(renderSelectClauseSql(db2VectorTemplates, embedding.l1Distance(embedding)))
+    assertThat(renderSelectClauseSql(db2, embedding.l1Distance(embedding)))
         .isEqualTo("vector_distance(d.embedding, d.embedding, MANHATTAN)");
-    assertThat(renderSelectClauseSql(db2VectorTemplates, embedding.l2Norm()))
+    assertThat(renderSelectClauseSql(db2, embedding.l2Norm()))
         .isEqualTo("vector_norm(d.embedding, EUCLIDEAN)");
     assertThat(DB2VectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("vector('[1.0,0.0,0.5]', 3, float32)");
@@ -125,21 +151,16 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsSQLServerSql() {
-    SQLTemplates sqlServerVectorTemplates = new SQLServerVectorTemplates();
+    var sqlServer = configuration(SQLServer2012Templates.builder());
     var embedding = document.embedding;
 
-    assertThat(
-            renderSelectClauseSql(sqlServerVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(sqlServer, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("vector_distance('euclidean', d.embedding, ?)");
-    assertThat(
-            renderSelectClauseSql(
-                sqlServerVectorTemplates, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(sqlServer, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
         .isEqualTo("square(vector_distance('euclidean', d.embedding, ?))");
-    assertThat(
-            renderSelectClauseSql(
-                sqlServerVectorTemplates, embedding.innerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(sqlServer, embedding.innerProduct(QUERY_EMBEDDING)))
         .isEqualTo("(vector_distance('dot', d.embedding, ?) * -1)");
-    assertThat(renderSelectClauseSql(sqlServerVectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(sqlServer, embedding.dimensionCount()))
         .isEqualTo("vectorproperty(d.embedding, 'Dimensions')");
     assertThat(SQLServerVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("cast('[1.0,0.0,0.5]' as vector(3))");
@@ -147,18 +168,14 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsMariaDBSql() {
-    SQLTemplates mariaDBVectorTemplates = new MariaDBVectorTemplates();
+    var mariaDB = configuration(MariaDBTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(
-            renderSelectClauseSql(
-                mariaDBVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(mariaDB, embedding.cosineDistance(QUERY_EMBEDDING)))
         .isEqualTo("vec_distance_cosine(d.embedding, ?)");
-    assertThat(
-            renderSelectClauseSql(
-                mariaDBVectorTemplates, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(mariaDB, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
         .isEqualTo("power(vec_distance_euclidean(d.embedding, ?), 2)");
-    assertThat(renderSelectClauseSql(mariaDBVectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(mariaDB, embedding.dimensionCount()))
         .isEqualTo("(length(d.embedding) div 4)");
     assertThat(MariaDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("vec_fromtext('[1.0,0.0,0.5]')");
@@ -166,93 +183,70 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsDuckDBSqlWithCastParameters() {
-    SQLTemplates duckDBVectorTemplates = new DuckDBVectorTemplates();
+    var duckDB = configuration(DuckDBTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(duckDB, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("array_distance(d.embedding, cast(cast(? as float[]) as float[3]))");
-    assertThat(
-            renderSelectClauseSql(
-                duckDBVectorTemplates, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(duckDB, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
         .isEqualTo("power(array_distance(d.embedding, cast(cast(? as float[]) as float[3])), 2)");
-    assertThat(
-            renderSelectClauseSql(duckDBVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(duckDB, embedding.cosineDistance(QUERY_EMBEDDING)))
         .isEqualTo("array_cosine_distance(d.embedding, cast(cast(? as float[]) as float[3]))");
-    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.innerProduct(embedding)))
+    assertThat(renderSelectClauseSql(duckDB, embedding.innerProduct(embedding)))
         .isEqualTo("array_inner_product(d.embedding, d.embedding)");
-    assertThat(
-            renderSelectClauseSql(duckDBVectorTemplates, embedding.negativeInnerProduct(embedding)))
+    assertThat(renderSelectClauseSql(duckDB, embedding.negativeInnerProduct(embedding)))
         .isEqualTo("array_negative_inner_product(d.embedding, d.embedding)");
-    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(duckDB, embedding.dimensionCount()))
         .isEqualTo("array_length(d.embedding)");
-    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.l2Norm()))
+    assertThat(renderSelectClauseSql(duckDB, embedding.l2Norm()))
         .isEqualTo("sqrt(array_inner_product(d.embedding, d.embedding))");
     assertThat(DuckDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("cast([1.0,0.0,0.5] as float[3])");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                renderSelectClauseSql(duckDBVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+        .isThrownBy(() -> renderSelectClauseSql(duckDB, embedding.l1Distance(QUERY_EMBEDDING)))
         .withMessageStartingWith("No pattern found for L1_DISTANCE");
   }
 
   @Test
   void rendersVectorExpressionsAsMySQLSqlAndRejectsDistances() {
-    SQLTemplates mySQLVectorTemplates = new MySQLVectorTemplates();
+    var mySQL = configuration(MySQLTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(renderSelectClauseSql(mySQLVectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(mySQL, embedding.dimensionCount()))
         .isEqualTo("vector_dim(d.embedding)");
     assertThat(MySQLVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("string_to_vector('[1.0,0.0,0.5]')");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () -> renderSelectClauseSql(mySQLVectorTemplates, embedding.l2Distance(embedding)))
+        .isThrownBy(() -> renderSelectClauseSql(mySQL, embedding.l2Distance(embedding)))
         .withMessageStartingWith("No pattern found for L2_DISTANCE");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                renderSelectClauseSql(
-                    mySQLVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+        .isThrownBy(() -> renderSelectClauseSql(mySQL, embedding.cosineDistance(QUERY_EMBEDDING)))
         .withMessageStartingWith("No pattern found for COSINE_DISTANCE");
   }
 
   @Test
   void rendersVectorExpressionsAsSingleStoreSql() {
-    SQLTemplates singleStoreVectorTemplates = new SingleStoreVectorTemplates();
+    var singleStore = configuration(SingleStoreTemplates.builder());
     var embedding = document.embedding;
 
-    assertThat(
-            renderSelectClauseSql(
-                singleStoreVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(singleStore, embedding.l2Distance(QUERY_EMBEDDING)))
         .isEqualTo("euclidean_distance(d.embedding, (? :> vector(3)))");
-    assertThat(
-            renderSelectClauseSql(
-                singleStoreVectorTemplates, embedding.l2SquaredDistance(embedding)))
+    assertThat(renderSelectClauseSql(singleStore, embedding.l2SquaredDistance(embedding)))
         .isEqualTo("power(euclidean_distance(d.embedding, d.embedding), 2)");
-    assertThat(
-            renderSelectClauseSql(
-                singleStoreVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(singleStore, embedding.cosineDistance(QUERY_EMBEDDING)))
         .isEqualTo(
             "(1 - dot_product(d.embedding, (? :> vector(3))) / sqrt(dot_product(d.embedding,"
                 + " d.embedding) * dot_product((? :> vector(3)), (? :> vector(3)))))");
-    assertThat(
-            renderSelectClauseSql(
-                singleStoreVectorTemplates, embedding.innerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(singleStore, embedding.innerProduct(QUERY_EMBEDDING)))
         .isEqualTo("dot_product(d.embedding, (? :> vector(3)))");
-    assertThat(
-            renderSelectClauseSql(
-                singleStoreVectorTemplates, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
+    assertThat(renderSelectClauseSql(singleStore, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
         .isEqualTo("(dot_product(d.embedding, (? :> vector(3))) * -1)");
-    assertThat(renderSelectClauseSql(singleStoreVectorTemplates, embedding.dimensionCount()))
+    assertThat(renderSelectClauseSql(singleStore, embedding.dimensionCount()))
         .isEqualTo("vector_num_elements(d.embedding)");
-    assertThat(renderSelectClauseSql(singleStoreVectorTemplates, embedding.l2Norm()))
+    assertThat(renderSelectClauseSql(singleStore, embedding.l2Norm()))
         .isEqualTo("sqrt(dot_product(d.embedding, d.embedding))");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                renderSelectClauseSql(
-                    singleStoreVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+        .isThrownBy(() -> renderSelectClauseSql(singleStore, embedding.l1Distance(QUERY_EMBEDDING)))
         .withMessageStartingWith("No pattern found for L1_DISTANCE");
     assertThat(SingleStoreVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("('[1.0,0.0,0.5]' :> vector(3))");
@@ -265,13 +259,8 @@ class VectorTemplatesTest {
   }
 
   private static String renderSelectClauseSql(
-      SQLTemplates templates, NumberExpression<?> expression) {
-    var sql =
-        new SQLQuery<Void>(new Configuration(templates))
-            .select(expression)
-            .from(document)
-            .getSQL()
-            .getSQL();
+      Configuration configuration, NumberExpression<?> expression) {
+    var sql = new SQLQuery<Void>(configuration).select(expression).from(document).getSQL().getSQL();
     return sql.substring("select ".length(), sql.indexOf("\nfrom"));
   }
 }

@@ -240,6 +240,33 @@ def generate_java_wrapper(module_name, rel_path, file_content, fluentq_filepath)
         
     return compat_content, None
 
+def to_legacy_names(text):
+    text = text.replace("fluentq.jpa.spring", "io.github.openfeign.querydsl.jpa.spring")
+    text = text.replace("fluentq.sql.json", "io.github.openfeign.querydsl.sql.json")
+    return text.replace("fluentq.", "com.querydsl.")
+
+def copy_service_files(fluentq_module, legacy_module):
+    services = "src/main/resources/META-INF/services"
+    legacy_dir = os.path.join(legacy_module, services)
+    src_dir = os.path.join(fluentq_module, services)
+    sources = os.listdir(src_dir) if os.path.isdir(src_dir) else []
+    expected = {to_legacy_names(filename): filename for filename in sources}
+    if os.path.isdir(legacy_dir):
+        for filename in os.listdir(legacy_dir):
+            if filename not in expected:
+                os.remove(os.path.join(legacy_dir, filename))
+    for legacy_name, filename in expected.items():
+        with open(os.path.join(src_dir, filename), "r", encoding="utf-8") as f:
+            content = to_legacy_names(f.read().rstrip("\n") + "\n")
+        legacy_file = os.path.join(legacy_dir, legacy_name)
+        if os.path.isfile(legacy_file):
+            with open(legacy_file, "r", encoding="utf-8") as f:
+                if f.read().rstrip("\n") == content.rstrip("\n"):
+                    continue
+        os.makedirs(legacy_dir, exist_ok=True)
+        with open(legacy_file, "w", encoding="utf-8") as f:
+            f.write(content)
+
 def process_all_files():
     fluentq_libs = "fluentq-libraries"
     fluentq_tool = "fluentq-tooling"
@@ -273,7 +300,9 @@ def process_all_files():
                         shutil.rmtree(target_dir)
                     else:
                         os.remove(target_dir)
-            
+
+            copy_service_files(subpath, legacy_subpath)
+
             # Source directory in fluentq
             for sub_root in sub_roots:
                 src_dir = os.path.join(subpath, sub_root)

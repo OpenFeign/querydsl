@@ -111,6 +111,34 @@ EclipseLink 6. Stay on 7.x for Jakarta Persistence 3.2 and Hibernate ORM 7. See
 * The protected `lockModes` map on `AbstractHibernateQuery` is replaced by a single `lockMode`
   field.
 
+### JSON, spatial, vector and full-text templates (SQL)
+
+The dialect-specific templates of the optional SQL modules are removed. With the module on the
+classpath, the plain dialect templates get its operators and types, and several modules combine
+on one configuration (see
+[SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)):
+
+| Removed | Use |
+|:--------|:----|
+| `PostgreSQLJsonTemplates`, `PostGISTemplates`, `PGvectorTemplates`, `PostgreSQLFullTextTemplates` | `PostgreSQLTemplates` |
+| `MySQLJsonTemplates`, `MySQLSpatialTemplates`, `MySQLVectorTemplates`, `MySQLFullTextTemplates` | `MySQLTemplates` |
+| `MariaDBJsonTemplates`, `MariaDBSpatialTemplates`, `MariaDBVectorTemplates`, `MariaDBFullTextTemplates` | `MariaDBTemplates` |
+| `OracleJsonTemplates`, `OracleSpatialTemplates`, `OracleVectorTemplates` | `OracleTemplates` |
+| `SQLServerJsonTemplates`, `SQLServerVectorTemplates`, `SQLServerFullTextTemplates` | `SQLServer2012Templates` |
+| `SQLServer2008SpatialTemplates` | `SQLServer2008Templates` or `SQLServer2012Templates` |
+| `H2JsonTemplates`, `H2GISTemplates` | `H2Templates` |
+| `SQLiteJsonTemplates`, `SQLiteFullTextTemplates` | `SQLiteTemplates` |
+| `TeradataSpatialTemplates` | `TeradataTemplates` |
+| `CockroachDBVectorTemplates` | `CockroachDBTemplates` |
+| `SingleStoreVectorTemplates` | `SingleStoreTemplates` |
+| `DB2VectorTemplates` | `DB2Templates` |
+| `DuckDBVectorTemplates` | `DuckDBTemplates` |
+| `GeoDBTemplates` | GeoDB is no longer supported; use H2GIS with `H2Templates` |
+
+The vector types (`PGvectorType` and the others) bind only vector columns, so other `float[]`
+columns stay arrays; regenerate the query types so `float[]` columns carry their type name.
+Teradata's `StringAsObjectType` binds only geometry columns.
+
 ---
 
 ## Automated Migration with OpenRewrite

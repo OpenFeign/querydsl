@@ -16,6 +16,7 @@ package fluentq.sql.vector;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.Configuration;
+import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.codegen.MetaDataExporter;
 import fluentq.sql.codegen.MetadataExporterConfigImpl;
 import java.io.File;
@@ -37,7 +38,8 @@ class VectorCodegenTest {
       config.setTargetFolder(new File("target/vectorExport"));
       config.setTableNamePattern("vector_document");
       var exporter = new MetaDataExporter(config);
-      exporter.setConfiguration(new Configuration(new PGvectorTemplates()));
+      exporter.setConfiguration(
+          new Configuration(VectorDialects.vector(PostgreSQLTemplates.builder())));
 
       exporter.export(connection.getMetaData());
     }
@@ -46,6 +48,7 @@ class VectorCodegenTest {
         Files.readString(Path.of("target/vectorExport/test/QVectorDocument.java"));
     assertThat(generatedQVectorDocumentSource)
         .contains("extends RelationalPathSpatial<")
+        .contains(".withTypeName(\"vector\")")
         .contains(
             "public final VectorPath embedding = new VectorPath(forProperty(\"embedding\"));");
 
