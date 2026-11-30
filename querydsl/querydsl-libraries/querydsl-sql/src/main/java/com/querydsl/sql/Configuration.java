@@ -158,7 +158,7 @@ public class Configuration {
     if (o == null || o instanceof Null) {
       return "null";
     } else {
-      Type type = getType(path, (Class) o.getClass());
+      Type type = getColumnType(path, (Class) o.getClass());
       if (type != null) {
         return templates.serialize(type.getLiteral(o), type.getSQLTypes()[0]);
       } else {
@@ -175,7 +175,7 @@ public class Configuration {
   @Nullable
   @SuppressWarnings({"unchecked", "rawtypes"})
   public String getParameterTemplate(@Nullable Path<?> path, Object value) {
-    Type type = getType(path, (Class) value.getClass());
+    Type type = getColumnType(path, (Class) value.getClass());
     return type.getParameterTemplate(value);
   }
 
@@ -334,6 +334,11 @@ public class Configuration {
         return type;
       }
     }
+    return getColumnType(path, clazz);
+  }
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private <T> Type<T> getColumnType(@Nullable Path<?> path, Class<T> clazz) {
     if (path != null) {
       for (ColumnType columnType : templates.getColumnTypes()) {
         if (columnType.appliesTo(path, clazz)) {

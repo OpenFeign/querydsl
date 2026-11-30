@@ -28,6 +28,7 @@ import fluentq.sql.types.InputStreamType;
 import fluentq.sql.types.Null;
 import fluentq.sql.types.StringType;
 import fluentq.sql.types.UtilDateType;
+import fluentq.sql.types.XMLAsStringType;
 import java.io.InputStream;
 import java.math.BigInteger;
 import java.sql.PreparedStatement;
@@ -175,5 +176,13 @@ public class ConfigurationTest {
         .isEqualTo(configuration.getJavaType(Types.NUMERIC, "", 18, 0, "", ""));
     assertThat(BigInteger.class)
         .isEqualTo(configuration.getJavaType(Types.NUMERIC, "", 19, 0, "", ""));
+  }
+
+  @Test
+  public void literalsOfTableColumnTypesAreClassBased() {
+    var configuration = new Configuration(new H2Templates());
+    configuration.register("SURVEY", "NAME", new XMLAsStringType());
+
+    assertThat(configuration.asLiteral(QSurvey.survey.name, "<a/>")).isEqualTo("'<a/>'");
   }
 }

@@ -584,10 +584,11 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       append("\n");
       serialize(subQuery.getMetadata(), false);
     } else {
+      var valueColumns = valueColumns(entity, columns, values);
       if (!useLiterals) {
-        for (var i = 0; i < columns.size(); i++) {
+        for (var i = 0; i < valueColumns.size(); i++) {
           if (values.get(i) instanceof Constant<?>) {
-            constantPaths.add(columns.get(i));
+            constantPaths.add(valueColumns.get(i));
           }
         }
       }
@@ -595,7 +596,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       // values
       append(templates.getValues());
       append("(");
-      handleValues(columns, values);
+      handleValues(valueColumns, values);
       append(") ");
     }
   }
@@ -846,10 +847,11 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       serialize(subQuery.getMetadata(), false);
 
     } else {
+      var valueColumns = valueColumns(entity, columns, values);
       if (!useLiterals) {
-        for (var i = 0; i < columns.size(); i++) {
+        for (var i = 0; i < valueColumns.size(); i++) {
           if (values.get(i) instanceof Constant<?>) {
-            constantPaths.add(columns.get(i));
+            constantPaths.add(valueColumns.get(i));
           }
         }
       }
@@ -858,7 +860,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         // values
         append(templates.getValues());
         append("(");
-        handleValues(columns, values);
+        handleValues(valueColumns, values);
         append(")");
       } else {
         append(templates.getDefaultValues());
@@ -1153,6 +1155,14 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     literalPath = column;
     handle(value);
     literalPath = outerLiteralPath;
+  }
+
+  private static List<Path<?>> valueColumns(
+      RelationalPath<?> entity, List<Path<?>> columns, List<Expression<?>> values) {
+    if (columns.isEmpty() && entity.getColumns().size() == values.size()) {
+      return entity.getColumns();
+    }
+    return columns;
   }
 
   private void handleValues(List<Path<?>> columns, List<Expression<?>> values) {

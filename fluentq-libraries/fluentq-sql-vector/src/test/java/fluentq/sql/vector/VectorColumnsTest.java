@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLQuery;
+import fluentq.sql.dml.SQLInsertClause;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -68,6 +69,21 @@ class VectorColumnsTest {
             .getSQL();
 
     assertThat(sql).endsWith("order by (mixed_document.embedding <=> '[1.0,0.0,0.5]'::vector) asc");
+  }
+
+  @Test
+  void bindsTheVectorTypeForValuesInsertedWithoutColumns() {
+    var configuration = configuration(PostgreSQLTemplates.builder());
+    configuration.setUseLiterals(true);
+
+    var sql =
+        new SQLInsertClause((Connection) null, configuration, QDocument.document)
+            .values(1L, "title", VECTOR)
+            .getSQL()
+            .get(0)
+            .getSQL();
+
+    assertThat(sql).endsWith("values (1, 'title', '[1.0,0.0,0.5]'::vector)");
   }
 
   private static PreparedStatement recordingStatement(List<String> calls) {
