@@ -1077,15 +1077,16 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
   protected void visitOperation(
       Class<?> type, Operator operator, List<? extends Expression<?>> args) {
     var pathAdded = false;
+    var template = templates.getTemplate(operator);
     if (args.size() == 2
         && !useLiterals
+        && template != null
         && args.get(0) instanceof Path<?>
         && args.get(1) instanceof Constant<?>
-        && operator != Ops.NUMCAST
-        && templates.getTemplate(operator) != null) {
+        && operator != Ops.NUMCAST) {
       Object constant = ((Constant<?>) args.get(1)).getConstant();
       if (!(constant instanceof Collection) || !((Collection) constant).isEmpty()) {
-        for (Element element : templates.getTemplate(operator).getElements()) {
+        for (Element element : template.getElements()) {
           if (element instanceof Template.ByIndex && ((Template.ByIndex) element).getIndex() == 1) {
             constantPaths.add((Path<?>) args.get(0));
             pathAdded = true;
