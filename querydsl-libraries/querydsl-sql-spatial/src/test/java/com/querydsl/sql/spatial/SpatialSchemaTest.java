@@ -55,6 +55,22 @@ class SpatialSchemaTest {
   }
 
   @Test
+  void h2() {
+    assertThat(SchemaDdl.of(DdlDialect.H2).create(place))
+        .containsExactly(
+            """
+            create table ddl_place (
+              id bigint not null,
+              location geometry(point, 4326) not null,
+              area geometry(polygon, 4326),
+              route geometry(linestring),
+              shape geometry,
+              constraint pk_ddl_place primary key (id)
+            )""",
+            "create spatial index ix_ddl_place_location on ddl_place (location)");
+  }
+
+  @Test
   void mariadb() {
     assertThat(SchemaDdl.of(DdlDialect.MARIADB).create(place))
         .first()

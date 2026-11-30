@@ -31,6 +31,10 @@ abstract class AbstractJsonSchemaDatabaseTest {
 
   protected abstract String reportedJsonbType();
 
+  protected String identifier(String name) {
+    return name;
+  }
+
   @Test
   void createsJsonColumnsThatAcceptDocuments() throws SQLException {
     var ddl = SchemaDdl.of(dialect());
@@ -46,7 +50,11 @@ abstract class AbstractJsonSchemaDatabaseTest {
         try (var columns =
             connection
                 .getMetaData()
-                .getColumns(connection.getCatalog(), null, "ddl_json_record", "data")) {
+                .getColumns(
+                    connection.getCatalog(),
+                    null,
+                    identifier("ddl_json_record"),
+                    identifier("data"))) {
           assertThat(columns.next()).isTrue();
           assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
               .isEqualTo(reportedJsonbType());

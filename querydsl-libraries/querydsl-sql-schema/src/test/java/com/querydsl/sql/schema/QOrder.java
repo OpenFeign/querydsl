@@ -51,12 +51,23 @@ public class QOrder extends Table<QOrder.OrderRow> {
 
   public final PrimaryKey<OrderRow> pk = primaryKey("pk_ddl_orders", id);
 
-  public final ForeignKey<CustomerRow> customerFk =
-      foreignKey(
-          "fk_ddl_orders_customer", customerId, QCustomer.class, "id", fk -> fk.onDelete(CASCADE));
+  public final ForeignKey<CustomerRow> customerFk;
 
   public QOrder(String variable) {
+    this(variable, true);
+  }
+
+  public QOrder(String variable, boolean cascade) {
     super(OrderRow.class, variable, "public", "ddl_orders");
+    customerFk =
+        cascade
+            ? foreignKey(
+                "fk_ddl_orders_customer",
+                customerId,
+                QCustomer.class,
+                "id",
+                fk -> fk.onDelete(CASCADE))
+            : foreignKey("fk_ddl_orders_customer", customerId, QCustomer.class, "id");
     index("ix_ddl_orders_customer", customerId, createdAt);
     check("ck_ddl_orders_total", total.goe(BigDecimal.ZERO));
   }

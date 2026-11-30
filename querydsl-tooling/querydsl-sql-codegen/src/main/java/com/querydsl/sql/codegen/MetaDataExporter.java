@@ -219,6 +219,7 @@ public class MetaDataExporter {
     if (config.isSchemaDsl()) {
       tableMetadataReaders = new ArrayList<>(tableMetadataReaders);
       tableMetadataReaders.add(new IndexMetadataReader());
+      tableMetadataReaders.add(new CheckConstraintReader());
     }
 
     var templates = sqlTemplatesRegistry.getTemplates(md);

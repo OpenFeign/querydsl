@@ -25,7 +25,7 @@ public enum SpatialIndexMethod implements IndexMethod {
   public String kind(DdlDialect dialect) {
     return switch (dialect.name()) {
       case "POSTGRESQL" -> "";
-      case "MYSQL", "MARIADB" -> "spatial";
+      case "MYSQL", "MARIADB", "H2" -> "spatial";
       default -> throw new UnsupportedDdlException(dialect, "spatial indexes");
     };
   }

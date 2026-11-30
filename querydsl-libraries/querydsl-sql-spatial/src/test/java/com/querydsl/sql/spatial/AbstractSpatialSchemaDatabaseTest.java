@@ -33,6 +33,14 @@ abstract class AbstractSpatialSchemaDatabaseTest {
 
   protected abstract String reportedPointType();
 
+  protected String identifier(String name) {
+    return name;
+  }
+
+  protected String point() {
+    return "ST_GeomFromText('POINT(1 2)', 4326)";
+  }
+
   protected static String url(String database, String defaultUrl) {
     return System.getProperty("querydsl.spatial." + database + ".url", defaultUrl);
   }
@@ -51,21 +59,22 @@ abstract class AbstractSpatialSchemaDatabaseTest {
       try {
         var metaData = connection.getMetaData();
         try (var columns =
-            metaData.getColumns(connection.getCatalog(), null, "ddl_place", "location")) {
+            metaData.getColumns(
+                connection.getCatalog(), null, identifier("ddl_place"), identifier("location"))) {
           assertThat(columns.next()).isTrue();
           assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
               .isEqualTo(reportedPointType());
         }
         List<String> indexes = new ArrayList<>();
         try (var rs =
-            metaData.getIndexInfo(connection.getCatalog(), null, "ddl_place", false, false)) {
+            metaData.getIndexInfo(
+                connection.getCatalog(), null, identifier("ddl_place"), false, false)) {
           while (rs.next()) {
             indexes.add(String.valueOf(rs.getString("INDEX_NAME")).toLowerCase(Locale.ROOT));
           }
         }
         assertThat(indexes).contains("ix_ddl_place_location");
-        statement.execute(
-            "insert into ddl_place (id, location) values (1, ST_GeomFromText('POINT(1 2)', 4326))");
+        statement.execute("insert into ddl_place (id, location) values (1, " + point() + ")");
         try (var rows = statement.executeQuery("select count(*) from ddl_place")) {
           assertThat(rows.next()).isTrue();
           assertThat(rows.getInt(1)).isOne();

@@ -109,7 +109,6 @@ class SchemaDslExportTest {
               constraint PK_DSL_BOOK primary key (ID)
             )""",
             "create unique index UX_DSL_BOOK_TITLE on DSL_BOOK (TITLE)",
-            "create index FK_DSL_BOOK_AUTHOR_INDEX_4 on DSL_BOOK (AUTHOR_ID)",
             "create index IX_DSL_BOOK_AUTHOR_PRICE on DSL_BOOK (AUTHOR_ID, PRICE)",
             "alter table DSL_BOOK add constraint FK_DSL_BOOK_AUTHOR foreign key (AUTHOR_ID)"
                 + " references DSL_AUTHOR (ID) on delete cascade");

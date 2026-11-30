@@ -21,9 +21,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** Reads the indexes of a table into {@code IndexData} for {@link SchemaTableSerializer}. */
 public class IndexMetadataReader implements TableMetadataReader {
+
+  private static final Pattern DERBY_SYSTEM_NAME = Pattern.compile("SQL\\d+-[0-9a-f-]+");
 
   @Override
   public void read(
@@ -37,7 +40,10 @@ public class IndexMetadataReader implements TableMetadataReader {
         var nonUnique = indexes.getBoolean("NON_UNIQUE");
         var type = indexes.getShort("TYPE");
         var column = indexes.getString("COLUMN_NAME");
-        if (name == null || column == null || type == DatabaseMetaData.tableIndexStatistic) {
+        if (name == null
+            || column == null
+            || type == DatabaseMetaData.tableIndexStatistic
+            || DERBY_SYSTEM_NAME.matcher(name).matches()) {
           continue;
         }
         columns.computeIfAbsent(name, key -> new ArrayList<>()).add(column);
@@ -46,7 +52,11 @@ public class IndexMetadataReader implements TableMetadataReader {
     }
     List<IndexData> data = new ArrayList<>(columns.size());
     for (var entry : columns.entrySet()) {
-      var index = new IndexData(entry.getKey(), entry.getValue().toArray(new String[0]));
+      var name = entry.getKey();
+      if (name.startsWith("sqlite_autoindex_")) {
+        name = table + "_" + String.join("_", entry.getValue()) + "_key";
+      }
+      var index = new IndexData(name, entry.getValue().toArray(new String[0]));
       index.setUnique(unique.get(entry.getKey()));
       data.add(index);
     }

@@ -51,5 +51,6 @@ public class QRoundTripOrder extends Table<Tuple> {
   public QRoundTripOrder(String variable) {
     super(Tuple.class, variable, null, "rt_order");
     index("ix_rt_order_customer", customerId, createdAt);
+    check("ck_rt_order_priority", priority.goe(0));
   }
 }

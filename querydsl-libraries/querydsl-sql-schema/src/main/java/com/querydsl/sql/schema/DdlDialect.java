@@ -25,8 +25,20 @@ public interface DdlDialect {
 
   DdlDialect MARIADB = new MariaDBDdlDialect();
 
+  DdlDialect H2 = new H2DdlDialect();
+
+  DdlDialect HSQLDB = new HSQLDBDdlDialect();
+
+  DdlDialect DERBY = new DerbyDdlDialect();
+
+  DdlDialect SQLITE = new SQLiteDdlDialect();
+
+  DdlDialect TURSO = new TursoDdlDialect();
+
+  DdlDialect DUCKDB = new DuckDBDdlDialect();
+
   static List<DdlDialect> values() {
-    return List.of(POSTGRESQL, MYSQL, MARIADB);
+    return List.of(POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB, DERBY, SQLITE, TURSO, DUCKDB);
   }
 
   static DdlDialect named(String name) {
@@ -56,6 +68,25 @@ public interface DdlDialect {
 
   default String foreignKeyAction(ForeignKeyAction action) {
     return action.sql();
+  }
+
+  default String onUpdateAction(ForeignKeyAction action) {
+    return foreignKeyAction(action);
+  }
+
+  /** Foreign keys go inside {@code create table}, with tables created in dependency order. */
+  default boolean inlineForeignKeys() {
+    return false;
+  }
+
+  /** The identity column definition already declares the primary key. */
+  default boolean identityIsPrimaryKey() {
+    return false;
+  }
+
+  /** Identity columns default to {@code nextval} of a sequence created with the table. */
+  default boolean identityBySequence() {
+    return false;
   }
 
   default boolean supportsPartialIndexes() {

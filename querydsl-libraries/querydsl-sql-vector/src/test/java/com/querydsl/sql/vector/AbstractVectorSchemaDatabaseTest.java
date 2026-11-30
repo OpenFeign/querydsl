@@ -37,6 +37,10 @@ abstract class AbstractVectorSchemaDatabaseTest {
 
   protected void prepare(Connection connection) throws SQLException {}
 
+  protected String reportedType() {
+    return "vector";
+  }
+
   @Test
   void createsVectorColumnAndIndex() throws SQLException {
     var ddl = SchemaDdl.of(dialect());
@@ -54,7 +58,8 @@ abstract class AbstractVectorSchemaDatabaseTest {
         try (var columns =
             metaData.getColumns(connection.getCatalog(), null, "ddl_embedding", "vector")) {
           assertThat(columns.next()).isTrue();
-          assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT)).startsWith("vector");
+          assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
+              .startsWith(reportedType());
         }
         List<String> indexes = new ArrayList<>();
         try (var rs =

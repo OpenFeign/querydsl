@@ -22,6 +22,7 @@ import java.io.File;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,30 +43,44 @@ abstract class AbstractSchemaDslRoundTripTest {
   @Nullable
   protected abstract String schemaPattern();
 
+  protected String tablePattern() {
+    return "rt_%";
+  }
+
+  protected void verify(Map<String, String> pulled) {
+    assertThat(pulled.get("QRtCustomer.java"))
+        .contains("public final NumberPath<Long> id = bigint(\"id\", c -> c.identity());")
+        .contains("public final StringPath name = varchar(\"name\", 100, c -> c.notNull());");
+    assertThat(pulled.get("QRtOrder.java"))
+        .contains(
+            "public final NumberPath<Long> customerId = bigint(\"customer_id\", c ->"
+                + " c.notNull().property(\"customerId\"));")
+        .contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)")
+        .contains("index(\"ix_rt_order_customer\", customerId, createdAt);")
+        .contains("checkSql(\"ck_rt_order_priority\", ");
+  }
+
   @Test
   void pulledDeclarationsRecreateTheSameSchema() throws Exception {
     var ddl = SchemaDdl.of(dialect());
     try (var connection = connect()) {
-      execute(connection, ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0])));
+      for (String sql : ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0]))) {
+        try (var statement = connection.createStatement()) {
+          statement.execute(sql);
+        } catch (SQLException e) {
+          assertThat(sql).startsWith("drop table");
+        }
+      }
       execute(connection, ddl.create(FIXTURE));
       try {
-        var pulled = SchemaDslExport.export(connection, first, schemaPattern(), "rt_%");
+        var pulled = SchemaDslExport.export(connection, first, schemaPattern(), tablePattern());
         var tables = SchemaDslExport.compileAndLoad(first);
-
-        assertThat(pulled.get("QRtCustomer.java"))
-            .contains("public final NumberPath<Long> id = bigint(\"id\", c -> c.identity());")
-            .contains("public final StringPath name = varchar(\"name\", 100, c -> c.notNull());");
-        assertThat(pulled.get("QRtOrder.java"))
-            .contains(
-                "public final NumberPath<Long> customerId = bigint(\"customer_id\", c ->"
-                    + " c.notNull().property(\"customerId\"));")
-            .contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)")
-            .contains("index(\"ix_rt_order_customer\", customerId, createdAt);");
+        verify(pulled);
 
         execute(connection, ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0])));
         execute(connection, ddl.create(tables));
 
-        assertThat(SchemaDslExport.export(connection, second, schemaPattern(), "rt_%"))
+        assertThat(SchemaDslExport.export(connection, second, schemaPattern(), tablePattern()))
             .isEqualTo(pulled);
       } finally {
         execute(connection, ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0])));

@@ -38,39 +38,91 @@ final class DdlRenderer {
 
   List<String> create(SchemaModel schema) {
     List<String> statements = new ArrayList<>();
-    for (TableModel table : schema.getTables()) {
+    var tables = ordered(schema);
+    for (TableModel table : tables) {
+      for (String sequence : sequences(table)) {
+        statements.add("create sequence " + sequence);
+      }
       statements.add(createTable(table));
     }
-    for (TableModel table : schema.getTables()) {
+    for (TableModel table : tables) {
       for (IndexDefinition index : table.getIndexes()) {
         statements.add(createIndex(table, index));
       }
     }
-    for (TableModel table : schema.getTables()) {
-      for (ForeignKeyModel foreignKey : table.getForeignKeys()) {
-        statements.add(addForeignKey(table, foreignKey));
+    if (!dialect.inlineForeignKeys()) {
+      for (TableModel table : tables) {
+        for (ForeignKeyModel foreignKey : table.getForeignKeys()) {
+          statements.add(addForeignKey(table, foreignKey));
+        }
       }
     }
     return statements;
   }
 
   List<String> drop(SchemaModel schema) {
-    var tables = schema.getTables();
+    var tables = ordered(schema);
     List<String> statements = new ArrayList<>(tables.size());
     for (var i = tables.size() - 1; i >= 0; i--) {
       statements.add(dialect.dropTable(table(tables.get(i).getSchemaAndTable())));
+      for (String sequence : sequences(tables.get(i))) {
+        statements.add("drop sequence if exists " + sequence);
+      }
     }
     return statements;
+  }
+
+  private List<TableModel> ordered(SchemaModel schema) {
+    var tables = schema.getTables();
+    if (!dialect.inlineForeignKeys()) {
+      return tables;
+    }
+    List<TableModel> ordered = new ArrayList<>(tables.size());
+    List<TableModel> pending = new ArrayList<>(tables);
+    while (!pending.isEmpty()) {
+      var ready =
+          pending.stream()
+              .filter(
+                  table ->
+                      table.getForeignKeys().stream()
+                          .map(ForeignKeyModel::getTarget)
+                          .filter(target -> !target.equals(table.getSchemaAndTable()))
+                          .allMatch(
+                              target ->
+                                  schema.getTable(target) == null
+                                      || ordered.contains(schema.getTable(target))))
+              .findFirst()
+              .orElse(pending.get(0));
+      ordered.add(ready);
+      pending.remove(ready);
+    }
+    return ordered;
+  }
+
+  private List<String> sequences(TableModel table) {
+    if (!dialect.identityBySequence()) {
+      return List.of();
+    }
+    return table.getColumns().stream()
+        .filter(ColumnDefinition::isIdentity)
+        .map(column -> sequence(table, column))
+        .toList();
+  }
+
+  private static String sequence(TableModel table, ColumnDefinition column) {
+    return table.getSchemaAndTable().getTable() + "_" + column.getName() + "_seq";
   }
 
   private String createTable(TableModel table) {
     List<String> lines = new ArrayList<>();
     var primaryKey = table.getPrimaryKey();
+    var identityKey = false;
     for (ColumnDefinition column : table.getColumns()) {
       var inPrimaryKey = primaryKey != null && primaryKey.getColumns().contains(column.getName());
+      identityKey |= inPrimaryKey && column.isIdentity() && primaryKey.getColumns().size() == 1;
       lines.add(column(table, column, inPrimaryKey));
     }
-    if (primaryKey != null) {
+    if (primaryKey != null && !(identityKey && dialect.identityIsPrimaryKey())) {
       lines.add(
           constraint(primaryKey.getName())
               + "primary key ("
@@ -80,6 +132,11 @@ final class DdlRenderer {
     for (CheckDefinition check : table.getChecks()) {
       var condition = check.getSql() != null ? check.getSql() : expression(check.getCondition());
       lines.add(constraint(check.getName()) + "check (" + condition + ")");
+    }
+    if (dialect.inlineForeignKeys()) {
+      for (ForeignKeyModel foreignKey : table.getForeignKeys()) {
+        lines.add(foreignKey(table, foreignKey));
+      }
     }
     return "create table "
         + table(table.getSchemaAndTable())
@@ -91,7 +148,13 @@ final class DdlRenderer {
   private String column(TableModel table, ColumnDefinition column, boolean inPrimaryKey) {
     var type = column.ddlType(dialect);
     var line = new StringBuilder(column(table.getSchemaAndTable(), column.getName())).append(' ');
-    line.append(column.isIdentity() ? dialect.identityColumn(type) : type);
+    if (!column.isIdentity()) {
+      line.append(type);
+    } else if (dialect.identityBySequence()) {
+      line.append(type).append(" default nextval('").append(sequence(table, column)).append("')");
+    } else {
+      line.append(dialect.identityColumn(type));
+    }
     var defaultValue = column.getDefaultValue();
     if (defaultValue != null) {
       line.append(" default ").append(defaultValue(defaultValue));
@@ -152,7 +215,13 @@ final class DdlRenderer {
         new StringBuilder("alter table ")
             .append(table(table.getSchemaAndTable()))
             .append(" add ")
-            .append(constraint(foreignKey.getName()))
+            .append(foreignKey(table, foreignKey));
+    return sql.toString();
+  }
+
+  private String foreignKey(TableModel table, ForeignKeyModel foreignKey) {
+    var sql =
+        new StringBuilder(constraint(foreignKey.getName()))
             .append("foreign key (")
             .append(columns(table.getSchemaAndTable(), foreignKey.getColumns()))
             .append(") references ")
@@ -164,7 +233,7 @@ final class DdlRenderer {
       sql.append(" on delete ").append(dialect.foreignKeyAction(foreignKey.getOnDelete()));
     }
     if (foreignKey.getOnUpdate() != null) {
-      sql.append(" on update ").append(dialect.foreignKeyAction(foreignKey.getOnUpdate()));
+      sql.append(" on update ").append(dialect.onUpdateAction(foreignKey.getOnUpdate()));
     }
     return sql.toString();
   }

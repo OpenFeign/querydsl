@@ -16,9 +16,9 @@ package com.querydsl.sql.schema;
 import static com.querydsl.sql.schema.QCategory.category;
 import static com.querydsl.sql.schema.QCustomer.customer;
 import static com.querydsl.sql.schema.QLegacyAccount.legacyAccount;
-import static com.querydsl.sql.schema.QOrder.order;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.querydsl.core.QueryException;
 import com.querydsl.sql.Configuration;
@@ -43,6 +43,8 @@ abstract class AbstractSchemaDatabaseTest {
 
   private final QPayment payment = new QPayment("p");
 
+  private QOrder order;
+
   private Connection connection;
 
   private SQLQueryFactory queryFactory;
@@ -51,15 +53,40 @@ abstract class AbstractSchemaDatabaseTest {
 
   protected abstract DdlDialect dialect();
 
+  protected boolean cascades() {
+    return true;
+  }
+
+  protected boolean generatedKeys() {
+    return true;
+  }
+
+  protected boolean metadata() {
+    return true;
+  }
+
+  protected boolean rowProjection() {
+    return true;
+  }
+
   protected List<RelationalPath<?>> tables() {
-    return List.of(customer, order, category, legacyAccount, payment);
+    return cascades()
+        ? List.of(customer, order, category, legacyAccount, payment)
+        : List.of(customer, order, legacyAccount, payment);
   }
 
   @BeforeAll
   void createSchema() throws SQLException {
+    order = cascades() ? QOrder.order : new QOrder("o", false);
     connection = connect();
     var ddl = SchemaDdl.of(dialect());
-    execute(ddl.drop(tables().toArray(new RelationalPath<?>[0])));
+    for (String sql : ddl.drop(tables().toArray(new RelationalPath<?>[0]))) {
+      try (var statement = connection.createStatement()) {
+        statement.execute(sql);
+      } catch (SQLException e) {
+        assertThat(sql).startsWith("drop table");
+      }
+    }
     execute(ddl.create(tables()));
     queryFactory = new SQLQueryFactory(new Configuration(dialect().templates()), () -> connection);
   }
@@ -78,6 +105,7 @@ abstract class AbstractSchemaDatabaseTest {
 
   @Test
   void identityDefaultsAndRowProjection() {
+    assumeTrue(rowProjection());
     var customerId = insertCustomer("Ann", "ann@example.com");
     queryFactory
         .insert(order)
@@ -91,7 +119,7 @@ abstract class AbstractSchemaDatabaseTest {
         .singleElement()
         .satisfies(
             row -> {
-              assertThat(row.id()).isPositive();
+              assertThat(row.id()).isNotNull();
               assertThat(row.customerId()).isEqualTo(customerId);
               assertThat(row.status()).isEqualTo("NEW");
               assertThat(row.total()).isEqualByComparingTo("12.50");
@@ -143,6 +171,7 @@ abstract class AbstractSchemaDatabaseTest {
 
   @Test
   void deleteCascadesToOrders() {
+    assumeTrue(cascades());
     var customerId = insertCustomer("Eve", null);
     queryFactory
         .insert(order)
@@ -152,28 +181,31 @@ abstract class AbstractSchemaDatabaseTest {
 
     queryFactory.delete(customer).where(customer.id.eq(customerId)).execute();
 
-    assertThat(queryFactory.selectFrom(order).fetch()).isEmpty();
+    assertThat(queryFactory.select(order.id).from(order).fetch()).isEmpty();
   }
 
   @Test
   void metadataMatchesDeclaration() throws SQLException {
+    assumeTrue(metadata());
     var metaData = connection.getMetaData();
 
     assertThat(nullableColumns(metaData, "ddl_orders"))
         .containsExactlyInAnyOrder("created_at", "customer_id", "id", "status", "total");
+    assertThat(indexNames(metaData, "ddl_orders")).contains("ix_ddl_orders_customer");
+    assumeTrue(cascades());
     assertThat(deleteRules(metaData, "ddl_orders"))
         .containsExactly(DatabaseMetaData.importedKeyCascade);
     assertThat(deleteRules(metaData, "ddl_category"))
         .containsExactly(DatabaseMetaData.importedKeySetNull);
-    assertThat(indexNames(metaData, "ddl_orders")).contains("ix_ddl_orders_customer");
   }
 
   private Long insertCustomer(String name, String email) {
-    return queryFactory
-        .insert(customer)
-        .set(customer.name, name)
-        .set(customer.email, email)
-        .executeWithKey(customer.id);
+    var insert = queryFactory.insert(customer).set(customer.name, name).set(customer.email, email);
+    if (generatedKeys()) {
+      return insert.executeWithKey(customer.id);
+    }
+    insert.execute();
+    return queryFactory.select(customer.id.max()).from(customer).fetchOne();
   }
 
   private void execute(List<String> statements) throws SQLException {

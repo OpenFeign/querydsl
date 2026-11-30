@@ -68,6 +68,11 @@ class VectorSchemaTest {
   }
 
   @Test
+  void duckdbUsesFixedSizeArrays() {
+    assertThat(VectorColumnTypes.vector(3).ddlType(DdlDialect.DUCKDB)).isEqualTo("float[3]");
+  }
+
+  @Test
   void innerProductIndexIsPostgreSQLOnly() {
     var table =
         new Table<Tuple>(Tuple.class, "t", null, "t") {

@@ -163,7 +163,14 @@ public class SchemaTableSerializer implements Serializer {
     for (ForeignKeyData foreignKey : foreignKeys(model)) {
       declarations.add(foreignKey(model, foreignKey, beans, packageName, fieldsByColumn, imports));
     }
-    var indexes = indexes(model, primaryKey, fieldsByColumn);
+    var indexes = new ArrayList<>(indexes(model, primaryKey, fieldsByColumn));
+    @SuppressWarnings("unchecked")
+    var checks = (Map<String, String>) model.getData().get(CheckConstraintReader.CHECKS);
+    if (checks != null) {
+      checks.forEach(
+          (name, clause) ->
+              indexes.add("checkSql(" + literal(name) + ", " + literal(clause) + ");"));
+    }
 
     writer.packageDecl(packageName);
     writer.importClasses(imports.toArray(new String[0]));
@@ -465,6 +472,17 @@ public class SchemaTableSerializer implements Serializer {
           && (index.getName().equalsIgnoreCase(primaryKey.getName())
               || index.getName().equals("PRIMARY")
               || (index.isUnique() && columns.equals(primaryKey.getColumns())))) {
+        continue;
+      }
+      if (!index.isUnique()
+          && foreignKeys(model).stream()
+              .anyMatch(
+                  foreignKey ->
+                      index
+                              .getName()
+                              .toLowerCase(Locale.ROOT)
+                              .startsWith(foreignKey.getName().toLowerCase(Locale.ROOT))
+                          && columns.equals(foreignKey.getForeignColumns()))) {
         continue;
       }
       if (!fieldsByColumn.keySet().containsAll(columns)) {

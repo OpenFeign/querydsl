@@ -54,6 +54,13 @@ class JsonSchemaTest {
   }
 
   @Test
+  void embeddedDialects() {
+    assertThat(JsonColumnTypes.jsonb().ddlType(DdlDialect.H2)).isEqualTo("json");
+    assertThat(JsonColumnTypes.jsonb().ddlType(DdlDialect.DUCKDB)).isEqualTo("json");
+    assertThat(JsonColumnTypes.json().ddlType(DdlDialect.SQLITE)).isEqualTo("text");
+  }
+
+  @Test
   void declaredJsonColumnIsQueryable() {
     var query =
         new SQLQuery<Void>(new Configuration(PostgreSQLTemplates.DEFAULT))
