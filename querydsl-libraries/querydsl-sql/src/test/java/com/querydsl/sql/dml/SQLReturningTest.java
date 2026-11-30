@@ -146,20 +146,20 @@ class SQLReturningTest {
         .isEqualTo(
             """
             insert into SURVEY (ID, NAME)
-            values (cast(? as integer), cast(? as varchar(256)))
+            values (?, ?)
             returning ID""");
     assertThat(update(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             update SURVEY
-            set NAME = cast(? as varchar(256))
-            where SURVEY.ID = cast(? as integer)
+            set NAME = ?
+            where SURVEY.ID = ?
             returning ID""");
     assertThat(delete(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             delete from SURVEY
-            where SURVEY.ID = cast(? as integer)
+            where SURVEY.ID = ?
             returning ID""");
   }
 

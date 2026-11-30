@@ -19,6 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.sql.dml.SQLDeleteClause;
+import com.querydsl.sql.dml.SQLInsertClause;
+import com.querydsl.sql.dml.SQLUpdateClause;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 
 public class FirebirdTemplatesTest extends AbstractSQLTemplatesTest {
@@ -53,6 +57,36 @@ public class FirebirdTemplatesTest extends AbstractSQLTemplatesTest {
             union
             select 3 from RDB$DATABASE\
             """);
+  }
+
+  @Test
+  public void dmlParametersAreNotCast() {
+    var templates = new FirebirdTemplates();
+    var total = Expressions.numberPath(BigDecimal.class, survey1, "TOTAL");
+    var amount = new BigDecimal("12.50");
+
+    assertThat(
+            new SQLInsertClause(null, templates, survey1).set(survey1.name, "a").set(total, amount))
+        .hasToString("insert into SURVEY (NAME, TOTAL)\nvalues (?, ?)");
+    assertThat(
+            new SQLUpdateClause(null, templates, survey1)
+                .set(total, amount)
+                .where(total.eq(amount)))
+        .hasToString("update SURVEY\nset TOTAL = ?\nwhere SURVEY.TOTAL = ?");
+    assertThat(new SQLDeleteClause(null, templates, survey1).where(total.eq(amount)))
+        .hasToString("delete from SURVEY\nwhere SURVEY.TOTAL = ?");
+  }
+
+  @Test
+  public void selectParametersAreCast() {
+    assertThat(query.select(Expressions.constant(new BigDecimal("12.50"))).from(survey1))
+        .hasToString("select cast(? as numeric) from SURVEY survey1");
+    assertThat(
+            new SQLInsertClause(null, new FirebirdTemplates(), survey1)
+                .columns(survey1.name)
+                .select(select(Expressions.constant("a")).from(survey2)))
+        .hasToString(
+            "insert into SURVEY (NAME)\nselect cast(? as varchar(256))\nfrom SURVEY survey2");
   }
 
   @Test
