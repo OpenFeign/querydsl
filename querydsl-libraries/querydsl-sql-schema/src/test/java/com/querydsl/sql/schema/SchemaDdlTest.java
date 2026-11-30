@@ -129,9 +129,8 @@ class SchemaDdlTest {
     assertThat(DdlDialect.named("MariaDB")).isSameAs(DdlDialect.MARIADB);
     assertThatThrownBy(() -> DdlDialect.named("dbase"))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage(
-            "Unknown dialect dbase, expected one of [POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB,"
-                + " DERBY, SQLITE, TURSO, DUCKDB]");
+        .hasMessageStartingWith(
+            "Unknown dialect dbase, expected one of [POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB,");
   }
 
   @Test

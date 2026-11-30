@@ -37,8 +37,10 @@ public interface DdlDialect {
 
   DdlDialect DUCKDB = new DuckDBDdlDialect();
 
+  DdlDialect SQLSERVER = new SQLServerDdlDialect();
+
   static List<DdlDialect> values() {
-    return List.of(POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB, DERBY, SQLITE, TURSO, DUCKDB);
+    return List.of(POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB, DERBY, SQLITE, TURSO, DUCKDB, SQLSERVER);
   }
 
   static DdlDialect named(String name) {

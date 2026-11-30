@@ -69,8 +69,12 @@ abstract class AbstractSchemaDatabaseTest {
     return true;
   }
 
+  protected boolean selfReferencingActions() {
+    return cascades();
+  }
+
   protected List<RelationalPath<?>> tables() {
-    return cascades()
+    return selfReferencingActions()
         ? List.of(customer, order, category, legacyAccount, payment)
         : List.of(customer, order, legacyAccount, payment);
   }
@@ -195,6 +199,7 @@ abstract class AbstractSchemaDatabaseTest {
     assumeTrue(cascades());
     assertThat(deleteRules(metaData, "ddl_orders"))
         .containsExactly(DatabaseMetaData.importedKeyCascade);
+    assumeTrue(selfReferencingActions());
     assertThat(deleteRules(metaData, "ddl_category"))
         .containsExactly(DatabaseMetaData.importedKeySetNull);
   }
