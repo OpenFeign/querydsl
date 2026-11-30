@@ -21,6 +21,6 @@ public class UnsupportedDdlException extends RuntimeException {
   @Serial private static final long serialVersionUID = 6015733474950347385L;
 
   public UnsupportedDdlException(DdlDialect dialect, String feature) {
-    super(dialect.name() + " does not support " + feature);
+    super(dialect.getName() + " does not support " + feature);
   }
 }

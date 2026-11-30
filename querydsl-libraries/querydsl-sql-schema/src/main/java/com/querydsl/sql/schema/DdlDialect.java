@@ -24,31 +24,31 @@ public interface DdlDialect {
 
   DdlDialect MARIADB = new MariaDBDdlDialect();
 
-  String name();
+  String getName();
 
   /** Templates used for identifiers and expressions when no configuration is given. */
-  SQLTemplates templates();
+  SQLTemplates getDefaultTemplates();
 
   /**
    * @throws UnsupportedDdlException if the dialect has no equivalent type
    */
-  String typeName(StandardType type, int size, int digits);
+  String renderTypeName(PortableSqlType type, int size, int digits);
 
-  String identityColumn(String typeName);
+  String appendIdentityClause(String typeName);
 
-  default String foreignKeyAction(ForeignKeyAction action) {
-    return action.sql();
+  default String renderForeignKeyAction(ForeignKeyAction action) {
+    return action.toSql();
   }
 
   default boolean supportsPartialIndexes() {
     return true;
   }
 
-  default String defaultExpression(String sql) {
+  default String renderDefaultExpression(String sql) {
     return sql;
   }
 
-  default String dropTable(String table) {
-    return "drop table if exists " + table;
+  default String renderDropTable(String qualifiedTableName) {
+    return "drop table if exists " + qualifiedTableName;
   }
 }

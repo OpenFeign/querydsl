@@ -14,38 +14,30 @@
 package com.querydsl.sql.schema;
 
 import com.querydsl.core.types.Predicate;
-import java.io.Serial;
-import java.io.Serializable;
+import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-/** A named check constraint, given as a Querydsl predicate or as raw SQL. */
-public final class CheckDefinition implements Serializable {
+/** Options of an index declared on a {@link Table}. */
+public final class IndexSpec {
 
-  @Serial private static final long serialVersionUID = 5000460367371950658L;
+  private boolean unique;
 
-  private final String name;
+  @Nullable private Predicate whereCondition;
 
-  @Nullable private final Predicate condition;
+  IndexSpec() {}
 
-  @Nullable private final String sql;
-
-  CheckDefinition(String name, @Nullable Predicate condition, @Nullable String sql) {
-    this.name = name;
-    this.condition = condition;
-    this.sql = sql;
+  public IndexSpec unique() {
+    unique = true;
+    return this;
   }
 
-  public String getName() {
-    return name;
+  /** Index only the rows matching the condition. */
+  public IndexSpec where(Predicate condition) {
+    whereCondition = condition;
+    return this;
   }
 
-  @Nullable
-  public Predicate getCondition() {
-    return condition;
-  }
-
-  @Nullable
-  public String getSql() {
-    return sql;
+  DeclaredIndex toDeclaration(String name, List<String> columnNames) {
+    return new DeclaredIndex(name, columnNames, unique, whereCondition);
   }
 }
