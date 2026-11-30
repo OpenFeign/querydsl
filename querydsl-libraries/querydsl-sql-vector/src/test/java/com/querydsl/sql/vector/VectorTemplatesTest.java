@@ -14,6 +14,7 @@
 package com.querydsl.sql.vector;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.sql.Configuration;
@@ -140,6 +141,27 @@ class VectorTemplatesTest {
         .isEqualTo("(length(d.embedding) div 4)");
     assertThat(MariaDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("vec_fromtext('[1.0,0.0,0.5]')");
+  }
+
+  @Test
+  void rendersVectorExpressionsAsMySQLSqlAndRejectsDistances() {
+    SQLTemplates mySQLVectorTemplates = new MySQLVectorTemplates();
+    var embedding = document.embedding;
+
+    assertThat(renderSelectClauseSql(mySQLVectorTemplates, embedding.dimensionCount()))
+        .isEqualTo("vector_dim(d.embedding)");
+    assertThat(MySQLVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
+        .isEqualTo("string_to_vector('[1.0,0.0,0.5]')");
+    assertThatThrownBy(
+            () -> renderSelectClauseSql(mySQLVectorTemplates, embedding.l2Distance(embedding)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("No pattern found for L2_DISTANCE");
+    assertThatThrownBy(
+            () ->
+                renderSelectClauseSql(
+                    mySQLVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("No pattern found for COSINE_DISTANCE");
   }
 
   @Test

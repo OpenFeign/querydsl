@@ -25,6 +25,21 @@ services:
       timeout: 5s
       retries: 30
 
+  mysql9:
+    image: mysql:9.7
+    ports:
+      - "3309:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=querydsl
+      - MYSQL_USER=querydsl
+      - MYSQL_PASSWORD=querydsl
+      - MYSQL_DATABASE=querydsl
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pquerydsl"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   postgresql:
     image: postgis/postgis:16-3.6-alpine
     platform: linux/amd64

@@ -85,4 +85,14 @@ public final class VectorOperatorSqlPatterns {
     operatorTemplates.put(VectorOps.DIMENSION_COUNT, "(length({0}) div 4)");
     return operatorTemplates;
   }
+
+  /**
+   * MySQL Community has no distance function, because {@code DISTANCE} ships only with HeatWave, so
+   * only {@link VectorOps#DIMENSION_COUNT} is here
+   */
+  public static Map<Operator, String> createMySQLOperatorTemplates() {
+    Map<Operator, String> operatorTemplates = new HashMap<>();
+    operatorTemplates.put(VectorOps.DIMENSION_COUNT, "vector_dim({0})");
+    return operatorTemplates;
+  }
 }
