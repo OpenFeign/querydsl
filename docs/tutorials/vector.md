@@ -156,6 +156,37 @@ List<Document> nearest = queryFactory
     .fetch();
 ```
 
+## Cassandra
+
+Cassandra 5 stores `vector<float, n>` columns, which `querydsl-cassandra` maps to `float[]`.
+Add `querydsl-vector` next to `querydsl-cassandra-codegen` in `annotationProcessorPaths` to
+generate them as `VectorPath`.
+
+CQL has no distance functions, so `l2Distance`, `cosineDistance` and the other `VectorExpression`
+methods fail with an `UnsupportedOperationException`. Use these instead:
+
+- `orderByAnnOf(column, vector)` renders `ORDER BY column ANN OF ?`. It needs an SAI index on the
+  column, whose `similarity_function` decides the metric, and a `limit`. It cannot be combined
+  with `orderBy`, `groupBy` or `perPartitionLimit`.
+- `CqlVectorExpressions.similarityCosine`, `similarityEuclidean` and `similarityDotProduct` render
+  the CQL similarity functions in the select clause. They return a `Float` score between 0 and 1,
+  where 1 is the most similar.
+
+```java
+session.execute("create index on documents (embedding) using 'sai'"
+    + " with options = {'similarity_function': 'cosine'}");
+
+List<Tuple> nearest = factory
+    .select(document.title, similarityCosine(document.embedding, question))
+    .from(document)
+    .orderByAnnOf(document.embedding, question)
+    .limit(5)
+    .fetch();
+```
+
+Cassandra also rejects ANN queries that filter on columns without an SAI index, and ANN queries
+with paging, aggregates or a consistency level above `ONE`.
+
 ## `float[]` Is Reserved for Vectors
 
 With `querydsl-vector` on the processor path, other `float[]` properties lose

@@ -14,6 +14,7 @@
 package com.querydsl.cassandra;
 
 import com.datastax.oss.driver.api.core.cql.Row;
+import com.datastax.oss.driver.api.core.data.CqlVector;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.FactoryExpression;
 import java.util.function.Function;
@@ -43,6 +44,13 @@ final class CqlRowMapping {
     var value = row.getObject(columnIndex);
     if (value instanceof String name && targetType.isEnum()) {
       return Enum.valueOf((Class) targetType, name);
+    }
+    if (value instanceof CqlVector<?> vector && targetType == float[].class) {
+      var floats = new float[vector.size()];
+      for (var i = 0; i < floats.length; i++) {
+        floats[i] = ((Number) vector.get(i)).floatValue();
+      }
+      return floats;
     }
     return value;
   }

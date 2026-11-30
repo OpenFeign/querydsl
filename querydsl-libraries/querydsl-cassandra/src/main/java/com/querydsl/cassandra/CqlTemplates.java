@@ -50,6 +50,9 @@ public class CqlTemplates extends Templates {
     addSupportedOperator(Ops.AggOps.MAX_AGG, "max({0})");
     addSupportedOperator(Ops.AggOps.SUM_AGG, "sum({0})");
     addSupportedOperator(Ops.AggOps.AVG_AGG, "avg({0})");
+    addSupportedOperator(CqlVectorOps.SIMILARITY_COSINE, "similarity_cosine({0}, {1})");
+    addSupportedOperator(CqlVectorOps.SIMILARITY_EUCLIDEAN, "similarity_euclidean({0}, {1})");
+    addSupportedOperator(CqlVectorOps.SIMILARITY_DOT_PRODUCT, "similarity_dot_product({0}, {1})");
   }
 
   protected final void addSupportedOperator(Operator operator, String pattern) {
