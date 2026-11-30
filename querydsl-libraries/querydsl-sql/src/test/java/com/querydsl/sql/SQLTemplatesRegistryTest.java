@@ -46,6 +46,12 @@ class SQLTemplatesRegistryTest {
   }
 
   @Test
+  void singleStore() throws SQLException {
+    assertThat(registry.getTemplates(mockMetadata("SingleStore", "5.7.32")))
+        .isInstanceOf(SingleStoreTemplates.class);
+  }
+
+  @Test
   void postgreSQLWithoutConnection() throws SQLException {
     assertThat(registry.getTemplates(mockMetadata("PostgreSQL", "16.4")))
         .isExactlyInstanceOf(PostgreSQLTemplates.class);

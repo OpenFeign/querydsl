@@ -44,6 +44,7 @@ public final class Keywords {
   public static final Set<String> CUBRID = readLines("cubrid");
   public static final Set<String> DB2 = readLines("db2");
   public static final Set<String> DERBY = readLines("derby");
+  public static final Set<String> DUCKDB = readLines("duckdb");
   public static final Set<String> FIREBIRD = readLines("firebird");
   public static final Set<String> H2 = readLines("h2");
   public static final Set<String> HSQLDB = readLines("hsqldb");
@@ -51,6 +52,7 @@ public final class Keywords {
   public static final Set<String> MYSQL = readLines("mysql");
   public static final Set<String> ORACLE = readLines("oracle");
   public static final Set<String> POSTGRESQL = readLines("postgresql");
+  public static final Set<String> SINGLESTORE = readLines("singlestore");
   public static final Set<String> SQLITE = readLines("sqlite");
   public static final Set<String> TURSO = readLines("turso");
   public static final Set<String> SQLSERVER2005 = readLines("sqlserver2005");

@@ -229,6 +229,7 @@ Configuration configuration = new Configuration(templates);
 Querydsl uses SQL dialects to customize the SQL serialization needed for
 different relational databases. The available dialects are:
 
+- `CockroachDBTemplates` (see [Querying CockroachDB]({{ site.baseurl }}/tutorials/cockroachdb))
 - `CUBRIDTemplates`
 - `DB2Templates`
 - `DerbyTemplates`
@@ -239,6 +240,7 @@ different relational databases. The available dialects are:
 - `MySQLTemplates`
 - `OracleTemplates`
 - `PostgreSQLTemplates`
+- `SingleStoreTemplates` (see [Querying SingleStore]({{ site.baseurl }}/tutorials/singlestore))
 - `SQLiteTemplates`
 - `SQLServerTemplates`
 - `SQLServer2005Templates`

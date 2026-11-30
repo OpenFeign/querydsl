@@ -54,6 +54,7 @@ Use these tutorials to get started
 * [Querying SQL](https://openfeign.github.io/querydsl/tutorials/sql)
 * [Querying R2DBC](https://openfeign.github.io/querydsl/tutorials/r2dbc)
 * [Querying MongoDB](https://openfeign.github.io/querydsl/tutorials/mongodb)
+* [Querying Cassandra](https://openfeign.github.io/querydsl/tutorials/cassandra)
 * [Querying Collections](https://openfeign.github.io/querydsl/tutorials/collections)
 * [Querydsl Spatial](https://openfeign.github.io/querydsl/tutorials/spatial)
 * [Querying in Kotlin](https://openfeign.github.io/querydsl/tutorials/kotlin)
@@ -88,6 +89,8 @@ For running tests, a Docker Compose setup is provided. It comes with the followi
 * PostgreSQL 16
 * MySQL 5.5.34
 * MariaDB 11.8
+* Apache Cassandra 5.0
+* CockroachDB 26.2
 * Cubrid 9.2
 
 You will need to install [Docker] and [docker-compose].

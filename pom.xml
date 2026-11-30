@@ -111,13 +111,17 @@
     <oracle.version>23.26.4.0.0</oracle.version>
     <mysql.version>26.10.0</mysql.version>
     <mariadb.version>4.0.0</mariadb.version>
+    <singlestore.version>1.2.12</singlestore.version>
     <mssql.version>13.6.2.jre11</mssql.version>
     <cubrid.version>9.3.9.0002</cubrid.version>
     <sqlite.version>3.54.1.0</sqlite.version>
     <turso.version>0.8.3</turso.version>
+    <duckdb.version>2.0.0.1</duckdb.version>
     <teradata.version>13.10.00.35</teradata.version>
     <firebird.version>6.0.7</firebird.version>
     <mongodb.version>5.15.0</mongodb.version>
+    <lucene.version>10.6.0</lucene.version>
+    <cassandra-driver.version>4.19.4</cassandra-driver.version>
 
     <r2dbc.version>1.0.0.RELEASE</r2dbc.version>
     <r2dbc-mssql.version>1.0.7.RELEASE</r2dbc-mssql.version>
@@ -959,16 +963,8 @@
                   <packages>com.querydsl.sql*</packages>
                 </group>
                 <group>
-                  <title>Lucene 3</title>
-                  <packages>com.querydsl.lucene3*</packages>
-                </group>
-                <group>
-                  <title>Lucene 4</title>
-                  <packages>com.querydsl.lucene4*</packages>
-                </group>
-                <group>
-                  <title>Lucene 5</title>
-                  <packages>com.querydsl.lucene5*</packages>
+                  <title>Lucene</title>
+                  <packages>com.querydsl.lucene*</packages>
                 </group>
                 <group>
                   <title>Hibernate Search</title>
@@ -977,6 +973,10 @@
                 <group>
                   <title>Mongodb</title>
                   <packages>com.querydsl.mongodb*</packages>
+                </group>
+                <group>
+                  <title>Cassandra</title>
+                  <packages>com.querydsl.cassandra*</packages>
                 </group>
               </groups>
               <failOnError>false</failOnError>
@@ -1067,6 +1067,7 @@
       <properties>
         <excludedGroups>com.querydsl.core.testutil.Database,
                         com.querydsl.core.testutil.MongoDB,
+                        com.querydsl.core.testutil.Cassandra,
                         com.querydsl.core.testutil.CockroachDB,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
@@ -1080,7 +1081,9 @@
                         com.querydsl.core.testutil.PostgreSQL,
                         com.querydsl.core.testutil.SQLite,
                         com.querydsl.core.testutil.Turso,
+                        com.querydsl.core.testutil.DuckDB,
                         com.querydsl.core.testutil.SQLServer,
+                        com.querydsl.core.testutil.SingleStore,
                         com.querydsl.core.testutil.SlowTest,
                         com.querydsl.core.testutil.Performance,
                         com.querydsl.core.testutil.ReportingOnly</excludedGroups>
@@ -1101,6 +1104,7 @@
         <!-- default groups to exclude from surefire plugin -->
         <excludedGroups>com.querydsl.core.testutil.ExternalDatabase,
                         com.querydsl.core.testutil.MongoDB,
+                        com.querydsl.core.testutil.Cassandra,
                         com.querydsl.core.testutil.CockroachDB,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
@@ -1110,6 +1114,7 @@
                         com.querydsl.core.testutil.Oracle,
                         com.querydsl.core.testutil.PostgreSQL,
                         com.querydsl.core.testutil.SQLServer,
+                        com.querydsl.core.testutil.SingleStore,
                         com.querydsl.core.testutil.SlowTest,
                         com.querydsl.core.testutil.Performance,
                         com.querydsl.core.testutil.ReportingOnly</excludedGroups>

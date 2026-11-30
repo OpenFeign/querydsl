@@ -46,9 +46,11 @@ public class MatchingFiltersFactory {
           Target.SQLSERVER,
           Target.MYSQL,
           Target.MARIADB,
+          Target.SINGLESTORE,
           Target.CUBRID,
           Target.POSTGRESQL,
           Target.COCKROACHDB,
+          Target.DUCKDB,
           Target.H2,
           Target.HSQLDB);
 

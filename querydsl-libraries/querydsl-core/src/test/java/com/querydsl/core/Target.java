@@ -23,6 +23,8 @@ public enum Target {
   DB2,
   /** Derby */
   DERBY,
+  /** DuckDB */
+  DUCKDB,
   /** */
   FIREBIRD,
   /** */
@@ -43,6 +45,8 @@ public enum Target {
   COCKROACHDB,
   /** Microsoft SQL Server */
   SQLSERVER,
+  /** SingleStore */
+  SINGLESTORE,
   /** SQLite */
   SQLITE,
   /** Turso (SQLite-compatible) */
