@@ -85,4 +85,22 @@ public final class VectorOperatorSqlPatterns {
     operatorTemplates.put(VectorOps.DIMENSION_COUNT, "(length({0}) div 4)");
     return operatorTemplates;
   }
+
+  /**
+   * SingleStore has no cosine or Manhattan distance. Cosine distance is computed from dot products,
+   * which no vector index can serve, and {@link VectorOps#L1_DISTANCE} is missing
+   */
+  public static Map<Operator, String> createSingleStoreOperatorTemplates() {
+    Map<Operator, String> operatorTemplates = new HashMap<>();
+    operatorTemplates.put(VectorOps.L2_DISTANCE, "euclidean_distance({0}, {1})");
+    operatorTemplates.put(VectorOps.L2_SQUARED_DISTANCE, "power(euclidean_distance({0}, {1}), 2)");
+    operatorTemplates.put(
+        VectorOps.COSINE_DISTANCE,
+        "(1 - dot_product({0}, {1}) / sqrt(dot_product({0}, {0}) * dot_product({1}, {1})))");
+    operatorTemplates.put(VectorOps.INNER_PRODUCT, "dot_product({0}, {1})");
+    operatorTemplates.put(VectorOps.NEGATIVE_INNER_PRODUCT, "(dot_product({0}, {1}) * -1)");
+    operatorTemplates.put(VectorOps.DIMENSION_COUNT, "vector_num_elements({0})");
+    operatorTemplates.put(VectorOps.L2_NORM, "sqrt(dot_product({0}, {0}))");
+    return operatorTemplates;
+  }
 }

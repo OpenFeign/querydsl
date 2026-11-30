@@ -17,21 +17,25 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | Db2 12.1.2+ | `DB2VectorTemplates` | yes |
 | SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
 | MariaDB 11.7+ | `MariaDBVectorTemplates` | `l2Distance` and `cosineDistance` only |
+| SingleStore 8.5+ | `SingleStoreVectorTemplates` | no |
 
 ## Operations
 
-| Method | pgvector | Oracle and Db2 | SQL Server | MariaDB |
-|:-------|:---------|:---------------|:-----------|:--------|
-| `l2Distance` | `<->` | `VECTOR_DISTANCE(.., EUCLIDEAN)` | `VECTOR_DISTANCE('euclidean', ..)` | `VEC_DISTANCE_EUCLIDEAN` |
-| `l2SquaredDistance` | `(<->)^2` | `VECTOR_DISTANCE(.., EUCLIDEAN_SQUARED)` | `SQUARE(VECTOR_DISTANCE('euclidean', ..))` | `POWER(VEC_DISTANCE_EUCLIDEAN, 2)` |
-| `cosineDistance` | `<=>` | `VECTOR_DISTANCE(.., COSINE)` | `VECTOR_DISTANCE('cosine', ..)` | `VEC_DISTANCE_COSINE` |
-| `innerProduct` | `(<#>) * -1` | `VECTOR_DISTANCE(.., DOT) * -1` | `VECTOR_DISTANCE('dot', ..) * -1` | - |
-| `negativeInnerProduct` | `<#>` | `VECTOR_DISTANCE(.., DOT)` | `VECTOR_DISTANCE('dot', ..)` | - |
-| `l1Distance` | `<+>` | `VECTOR_DISTANCE(.., MANHATTAN)` | - | - |
-| `dimensionCount` | `vector_dims` | `VECTOR_DIMENSION_COUNT` | `VECTORPROPERTY(.., 'Dimensions')` | `LENGTH(..) DIV 4` |
-| `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - |
+| Method | pgvector | Oracle and Db2 | SQL Server | MariaDB | SingleStore |
+|:-------|:---------|:---------------|:-----------|:--------|:------------|
+| `l2Distance` | `<->` | `VECTOR_DISTANCE(.., EUCLIDEAN)` | `VECTOR_DISTANCE('euclidean', ..)` | `VEC_DISTANCE_EUCLIDEAN` | `EUCLIDEAN_DISTANCE` |
+| `l2SquaredDistance` | `(<->)^2` | `VECTOR_DISTANCE(.., EUCLIDEAN_SQUARED)` | `SQUARE(VECTOR_DISTANCE('euclidean', ..))` | `POWER(VEC_DISTANCE_EUCLIDEAN, 2)` | `POWER(EUCLIDEAN_DISTANCE, 2)` |
+| `cosineDistance` | `<=>` | `VECTOR_DISTANCE(.., COSINE)` | `VECTOR_DISTANCE('cosine', ..)` | `VEC_DISTANCE_COSINE` | computed from `DOT_PRODUCT` |
+| `innerProduct` | `(<#>) * -1` | `VECTOR_DISTANCE(.., DOT) * -1` | `VECTOR_DISTANCE('dot', ..) * -1` | - | `DOT_PRODUCT` |
+| `negativeInnerProduct` | `<#>` | `VECTOR_DISTANCE(.., DOT)` | `VECTOR_DISTANCE('dot', ..)` | - | `DOT_PRODUCT * -1` |
+| `l1Distance` | `<+>` | `VECTOR_DISTANCE(.., MANHATTAN)` | - | - | - |
+| `dimensionCount` | `vector_dims` | `VECTOR_DIMENSION_COUNT` | `VECTORPROPERTY(.., 'Dimensions')` | `LENGTH(..) DIV 4` | `VECTOR_NUM_ELEMENTS` |
+| `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - | `SQRT(DOT_PRODUCT(v, v))` |
 
 A `-` means the database has no such function, so the query fails.
+SingleStore has no cosine distance function, so `cosineDistance` divides the dot
+product by both norms. No vector index can serve it; normalize your embeddings
+and sort by `negativeInnerProduct` to use one.
 
 You can use a `float[]` or another vector expression for each distance. Use
 `VectorExpressions.createConstantVector(float[])` to turn a value into an
@@ -74,7 +78,8 @@ To use vectors with other extensions like PostGIS, add these things to your own
 - The `PGvectorType` custom type
 
 The Db2 driver cannot send vector parameters, so `DB2VectorType` sends each
-vector as text wrapped in `VECTOR(?, n, FLOAT32)`. SQL Server needs the
+vector as text wrapped in `VECTOR(?, n, FLOAT32)`. SingleStore rejects untyped
+binary vectors, so `SingleStoreVectorType` casts each one with `? :> VECTOR(n)`. SQL Server needs the
 `mssql-jdbc` driver, which provides `microsoft.sql.Vector`.
 
 ### Code Generation
