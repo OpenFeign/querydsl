@@ -17,19 +17,20 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | Db2 12.1.2+ | `DB2VectorTemplates` | yes |
 | SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
 | MariaDB 11.7+ | `MariaDBVectorTemplates` | `l2Distance` and `cosineDistance` only |
+| DuckDB (`FLOAT[n]` arrays) | `DuckDBVectorTemplates` | no |
 
 ## Operations
 
-| Method | pgvector | Oracle and Db2 | SQL Server | MariaDB |
-|:-------|:---------|:---------------|:-----------|:--------|
-| `l2Distance` | `<->` | `VECTOR_DISTANCE(.., EUCLIDEAN)` | `VECTOR_DISTANCE('euclidean', ..)` | `VEC_DISTANCE_EUCLIDEAN` |
-| `l2SquaredDistance` | `(<->)^2` | `VECTOR_DISTANCE(.., EUCLIDEAN_SQUARED)` | `SQUARE(VECTOR_DISTANCE('euclidean', ..))` | `POWER(VEC_DISTANCE_EUCLIDEAN, 2)` |
-| `cosineDistance` | `<=>` | `VECTOR_DISTANCE(.., COSINE)` | `VECTOR_DISTANCE('cosine', ..)` | `VEC_DISTANCE_COSINE` |
-| `innerProduct` | `(<#>) * -1` | `VECTOR_DISTANCE(.., DOT) * -1` | `VECTOR_DISTANCE('dot', ..) * -1` | - |
-| `negativeInnerProduct` | `<#>` | `VECTOR_DISTANCE(.., DOT)` | `VECTOR_DISTANCE('dot', ..)` | - |
-| `l1Distance` | `<+>` | `VECTOR_DISTANCE(.., MANHATTAN)` | - | - |
-| `dimensionCount` | `vector_dims` | `VECTOR_DIMENSION_COUNT` | `VECTORPROPERTY(.., 'Dimensions')` | `LENGTH(..) DIV 4` |
-| `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - |
+| Method | pgvector | Oracle and Db2 | SQL Server | MariaDB | DuckDB |
+|:-------|:---------|:---------------|:-----------|:--------|:-------|
+| `l2Distance` | `<->` | `VECTOR_DISTANCE(.., EUCLIDEAN)` | `VECTOR_DISTANCE('euclidean', ..)` | `VEC_DISTANCE_EUCLIDEAN` | `ARRAY_DISTANCE` |
+| `l2SquaredDistance` | `(<->)^2` | `VECTOR_DISTANCE(.., EUCLIDEAN_SQUARED)` | `SQUARE(VECTOR_DISTANCE('euclidean', ..))` | `POWER(VEC_DISTANCE_EUCLIDEAN, 2)` | `POWER(ARRAY_DISTANCE, 2)` |
+| `cosineDistance` | `<=>` | `VECTOR_DISTANCE(.., COSINE)` | `VECTOR_DISTANCE('cosine', ..)` | `VEC_DISTANCE_COSINE` | `ARRAY_COSINE_DISTANCE` |
+| `innerProduct` | `(<#>) * -1` | `VECTOR_DISTANCE(.., DOT) * -1` | `VECTOR_DISTANCE('dot', ..) * -1` | - | `ARRAY_INNER_PRODUCT` |
+| `negativeInnerProduct` | `<#>` | `VECTOR_DISTANCE(.., DOT)` | `VECTOR_DISTANCE('dot', ..)` | - | `ARRAY_NEGATIVE_INNER_PRODUCT` |
+| `l1Distance` | `<+>` | `VECTOR_DISTANCE(.., MANHATTAN)` | - | - | - |
+| `dimensionCount` | `vector_dims` | `VECTOR_DIMENSION_COUNT` | `VECTORPROPERTY(.., 'Dimensions')` | `LENGTH(..) DIV 4` | `ARRAY_LENGTH` |
+| `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - | `SQRT(ARRAY_INNER_PRODUCT(v, v))` |
 
 A `-` means the database has no such function, so the query fails.
 
@@ -76,6 +77,11 @@ To use vectors with other extensions like PostGIS, add these things to your own
 The Db2 driver cannot send vector parameters, so `DB2VectorType` sends each
 vector as text wrapped in `VECTOR(?, n, FLOAT32)`. SQL Server needs the
 `mssql-jdbc` driver, which provides `microsoft.sql.Vector`.
+
+DuckDB stores vectors in fixed-size `FLOAT[n]` columns. The driver sends arrays
+as variable-size lists, so `DuckDBVectorType` casts each parameter with
+`CAST(CAST(? AS FLOAT[]) AS FLOAT[n])`. Code generation does not recognize `FLOAT[n]` columns as
+vectors, so declare the `VectorPath` in your query type yourself.
 
 ### Code Generation
 

@@ -14,6 +14,7 @@
 package com.querydsl.sql.vector;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.sql.Configuration;
@@ -140,6 +141,37 @@ class VectorTemplatesTest {
         .isEqualTo("(length(d.embedding) div 4)");
     assertThat(MariaDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("vec_fromtext('[1.0,0.0,0.5]')");
+  }
+
+  @Test
+  void rendersVectorExpressionsAsDuckDBSqlWithCastParameters() {
+    SQLTemplates duckDBVectorTemplates = new DuckDBVectorTemplates();
+    var embedding = document.embedding;
+
+    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+        .isEqualTo("array_distance(d.embedding, cast(cast(? as float[]) as float[3]))");
+    assertThat(
+            renderSelectClauseSql(
+                duckDBVectorTemplates, embedding.l2SquaredDistance(QUERY_EMBEDDING)))
+        .isEqualTo("power(array_distance(d.embedding, cast(cast(? as float[]) as float[3])), 2)");
+    assertThat(
+            renderSelectClauseSql(duckDBVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+        .isEqualTo("array_cosine_distance(d.embedding, cast(cast(? as float[]) as float[3]))");
+    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.innerProduct(embedding)))
+        .isEqualTo("array_inner_product(d.embedding, d.embedding)");
+    assertThat(
+            renderSelectClauseSql(duckDBVectorTemplates, embedding.negativeInnerProduct(embedding)))
+        .isEqualTo("array_negative_inner_product(d.embedding, d.embedding)");
+    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.dimensionCount()))
+        .isEqualTo("array_length(d.embedding)");
+    assertThat(renderSelectClauseSql(duckDBVectorTemplates, embedding.l2Norm()))
+        .isEqualTo("sqrt(array_inner_product(d.embedding, d.embedding))");
+    assertThat(DuckDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
+        .isEqualTo("cast([1.0,0.0,0.5] as float[3])");
+    assertThatThrownBy(
+            () -> renderSelectClauseSql(duckDBVectorTemplates, embedding.l1Distance(embedding)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("No pattern found for L1_DISTANCE");
   }
 
   @Test
