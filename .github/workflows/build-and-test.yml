@@ -145,7 +145,7 @@ jobs:
       - name: Restore build artifacts
         uses: ./.github/actions/restore-build
       - name: Start MySQL
-        run: docker compose up -d --wait --wait-timeout 900 mysql || { docker compose logs mysql; exit 1; }
+        run: docker compose up -d --wait --wait-timeout 900 mysql mysql9 || { docker compose logs mysql mysql9; exit 1; }
       - name: Test MySQL
         run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl ${{ env.SQL_MODULES }} -Dgroups=com.querydsl.core.testutil.MySQL
       - name: Publish test report
