@@ -63,6 +63,9 @@ import java.util.Set;
  */
 public class MetaDataSerializer extends DefaultEntitySerializer {
 
+  /** Property data key for a path type that replaces the default one of the column */
+  public static final String PATH_TYPE = "PATH_TYPE";
+
   private static final Map<Integer, String> typeConstants = new HashMap<>();
 
   static {
@@ -391,6 +394,7 @@ public class MetaDataSerializer extends DefaultEntitySerializer {
         serializeForeignKeys(model, writer, inverseForeignKeys, true);
       }
     }
+    serializeAdditionalFields(model, writer);
   }
 
   @Override
@@ -418,12 +422,27 @@ public class MetaDataSerializer extends DefaultEntitySerializer {
       String factoryMethod,
       String... args)
       throws IOException {
-    if ("createSimple".equals(factoryMethod) && isArray(field.getType()) && hasSQLArrayFactory()) {
+    if (field.getData().get(PATH_TYPE) instanceof Type pathType) {
+      writer.publicFinal(
+          pathType,
+          field.getEscapedName(),
+          NEW + writer.getRawName(pathType) + "(forProperty(\"" + field.getName() + "\"))");
+    } else if ("createSimple".equals(factoryMethod)
+        && isArray(field.getType())
+        && hasSQLArrayFactory()) {
       var arrayType =
           new ClassType(SQLArrayPath.class, field.getType(), field.getType().getComponentType());
       super.serialize(model, field, arrayType, writer, "createSQLArray", args);
     } else {
       super.serialize(model, field, type, writer, factoryMethod, args);
+    }
+  }
+
+  private void serializeAdditionalFields(EntityType model, CodeWriter writer) throws IOException {
+    if (model.getData().get(AdditionalField.class) != null) {
+      for (AdditionalField field : AdditionalField.of(model)) {
+        writer.publicFinal(field.type(), field.name(), field.value());
+      }
     }
   }
 

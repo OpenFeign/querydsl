@@ -45,6 +45,7 @@ fluent API.
 | [Spatial]({{ site.baseurl }}/tutorials/spatial) | `{{ site.group_id }}:querydsl-sql-spatial` |
 | [Vector]({{ site.baseurl }}/tutorials/vector) | `{{ site.group_id }}:querydsl-sql-vector`, `{{ site.group_id }}:querydsl-vector` |
 | [JSON]({{ site.baseurl }}/tutorials/json) | `{{ site.group_id }}:querydsl-sql-json` |
+| [Full-Text Search]({{ site.baseurl }}/tutorials/fulltext) | `{{ site.group_id }}:querydsl-sql-fulltext` |
 | [Kotlin Extensions]({{ site.baseurl }}/tutorials/kotlin) | `{{ site.group_id }}:querydsl-kotlin` |
 | [Scala Extensions]({{ site.baseurl }}/tutorials/scala) | `{{ site.group_id }}:querydsl-scala` |
 

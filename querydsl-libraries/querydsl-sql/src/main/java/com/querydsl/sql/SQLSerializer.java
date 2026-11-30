@@ -1356,6 +1356,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     }
   }
 
+  public boolean isUseLiterals() {
+    return useLiterals;
+  }
+
   public void setUseLiterals(boolean useLiterals) {
     this.useLiterals = useLiterals;
   }
