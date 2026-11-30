@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 
 import fluentq.sql.SQLServer2012Templates;
 import fluentq.sql.SQLTemplates;
@@ -39,7 +39,7 @@ class SQLServerJsonQueryTest extends AbstractJsonQueryTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return json(SQLServer2012Templates.builder());
+    return buildWithOnlyJsonExtension(SQLServer2012Templates.builder());
   }
 
   @Override

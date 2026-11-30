@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 
 import fluentq.sql.MySQLTemplates;
 import fluentq.sql.SQLTemplates;
@@ -33,7 +33,7 @@ class MySQLJsonQueryTest extends AbstractJsonQueryTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return json(MySQLTemplates.builder());
+    return buildWithOnlyJsonExtension(MySQLTemplates.builder());
   }
 
   @Override

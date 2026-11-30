@@ -27,7 +27,7 @@ This helper script will:
 
 ### SQL templates removed on 8.x
 
-On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered in `META-INF/services`), so their dialect-specific templates no longer exist. A master change to one of them goes into the matching `registry.dialect(...)` entry of the module's extension:
+On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered in `META-INF/services`), so their dialect-specific templates no longer exist. A master change to one of them goes into the matching `registry.registerDialect(...)` entry of the module's extension:
 
 | master class | 8.x target |
 |:-------------|:-----------|
@@ -39,7 +39,7 @@ On 8.x the optional SQL modules contribute to the plain dialect templates throug
 
 Changes to the shared helpers (`JsonOperatorSqlPatterns`, `SpatialTemplatesSupport`, `VectorOperatorSqlPatterns`, `FullTextSqlPatterns`) and to the types still apply directly.
 
-`apply-upstream-patch.py` cannot rewrite a constructor hunk into a registry entry, so it leaves those files out of the patch: it applies the rest, writes each excluded file diff next to where the class would live as `<Class>.java.rej`, prints `port manually: <path>.rej -> <extension class>` and exits with status 2. Port each `.rej` into the extension by hand, then delete it.
+`apply-upstream-patch.py` cannot change a constructor hunk into a registry entry. Because of this, it skips those files. It applies the other parts of the patch. For every skipped file, it writes a diff file next to where the class would live, named `<Class>.java.rej`. It then prints `port manually: <path>.rej -> <extension class>` and stops with status 2. Port each `.rej` file into the extension by hand, then delete it.
 
 ## Build and Verification Commands
 

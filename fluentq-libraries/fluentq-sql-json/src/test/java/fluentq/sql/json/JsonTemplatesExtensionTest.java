@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.SQLDialects.dialectsWith;
+import static fluentq.sql.SQLDialects.findDialectsContributedBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,7 +33,7 @@ class JsonTemplatesExtensionTest {
   @Test
   void registersForTheSupportedDialectsOnly() {
     assertThat(
-            dialectsWith(
+            findDialectsContributedBy(
                 new JsonTemplatesExtension(),
                 templates -> templates.getTemplate(JsonOps.OBJECT) != null))
         .containsExactlyInAnyOrder(

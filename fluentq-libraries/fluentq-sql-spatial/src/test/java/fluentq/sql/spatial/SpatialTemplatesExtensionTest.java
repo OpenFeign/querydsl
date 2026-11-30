@@ -1,7 +1,7 @@
 package fluentq.sql.spatial;
 
-import static fluentq.sql.SQLDialects.dialectsWith;
-import static fluentq.sql.spatial.SpatialDialects.spatial;
+import static fluentq.sql.SQLDialects.findDialectsContributedBy;
+import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.core.types.Operator;
@@ -23,14 +23,14 @@ import org.junit.jupiter.api.Test;
 
 class SpatialTemplatesExtensionTest {
 
-  private static String pattern(SQLTemplates templates, Operator operator) {
+  private static String getConfiguredTemplate(SQLTemplates templates, Operator operator) {
     return String.valueOf(new Configuration(templates).getTemplates().getTemplate(operator));
   }
 
   @Test
   void registersForTheSupportedDialectsOnly() {
     assertThat(
-            dialectsWith(
+            findDialectsContributedBy(
                 new SpatialTemplatesExtension(),
                 templates ->
                     templates.getCustomTypes().stream()
@@ -49,29 +49,50 @@ class SpatialTemplatesExtensionTest {
 
   @Test
   void plainTemplatesDiscoverTheExtension() {
-    assertThat(pattern(new PostgreSQLTemplates(), SpatialOps.AREA)).isEqualTo("ST_Area({0})");
+    assertThat(getConfiguredTemplate(new PostgreSQLTemplates(), SpatialOps.AREA))
+        .isEqualTo("ST_Area({0})");
   }
 
   @Test
   void contributesDialectSpecificPatterns() {
-    assertThat(pattern(spatial(PostgreSQLTemplates.builder()), SpatialOps.DISTANCE_SPHEROID))
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(PostgreSQLTemplates.builder()),
+                SpatialOps.DISTANCE_SPHEROID))
         .isEqualTo("ST_Distance_Spheroid({0}, {1})");
-    assertThat(pattern(spatial(MySQLTemplates.builder()), SpatialOps.NUM_INTERIOR_RING))
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(MySQLTemplates.builder()),
+                SpatialOps.NUM_INTERIOR_RING))
         .isEqualTo("ST_NumInteriorRings({0})");
-    assertThat(pattern(spatial(MariaDBTemplates.builder()), SpatialOps.DISTANCE_SPHERE))
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(MariaDBTemplates.builder()),
+                SpatialOps.DISTANCE_SPHERE))
         .isEqualTo("ST_Distance_Sphere({0}, {1})");
-    assertThat(pattern(spatial(H2Templates.builder()), SpatialOps.AREA)).isEqualTo("ST_Area({0})");
-    assertThat(pattern(spatial(SQLServer2012Templates.builder()), SpatialOps.X))
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(H2Templates.builder()), SpatialOps.AREA))
+        .isEqualTo("ST_Area({0})");
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(SQLServer2012Templates.builder()), SpatialOps.X))
         .isEqualTo("{0}.STX");
-    assertThat(pattern(spatial(SQLServer2008Templates.builder()), SpatialOps.AREA))
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(SQLServer2008Templates.builder()), SpatialOps.AREA))
         .isEqualTo("{0}.STArea()");
-    assertThat(pattern(spatial(TeradataTemplates.builder()), SpatialOps.DISTANCE_SPHERE))
+    assertThat(
+            getConfiguredTemplate(
+                buildWithOnlySpatialExtension(TeradataTemplates.builder()),
+                SpatialOps.DISTANCE_SPHERE))
         .isEqualTo("{0}.ST_SPHERICALDISTANCE({1})");
   }
 
   @Test
   void teradataRedirectsSpatialMetadataTables() {
-    var configuration = new Configuration(spatial(TeradataTemplates.builder()));
+    var configuration =
+        new Configuration(buildWithOnlySpatialExtension(TeradataTemplates.builder()));
 
     assertThat(configuration.getOverride(new SchemaAndTable("public", "spatial_ref_sys")))
         .isEqualTo(new SchemaAndTable("sysspatial", "spatial_ref_sys"));

@@ -44,38 +44,38 @@ def translate_content(filename, content):
         content = content.replace('querydsl', 'fluentq')
         return content
 
-TEMPLATES_EXTENSIONS = {
+EXTENSION_CLASS_BY_MODULE = {
     'json': 'fluentq.sql.json.JsonTemplatesExtension',
     'spatial': 'fluentq.sql.spatial.SpatialTemplatesExtension',
     'vector': 'fluentq.sql.vector.VectorTemplatesExtension',
     'fulltext': 'fluentq.sql.fulltext.FullTextTemplatesExtension',
 }
 
-REMOVED_TEMPLATES = re.compile(
+REMOVED_TEMPLATES_PATH_PATTERN = re.compile(
     r'fluentq-libraries/fluentq-sql-(json|spatial|vector|fulltext)/src/main/java/fluentq/sql/\1/'
     r'(\w+Templates|GeoDBWkbType)\.java')
 
-def manual_port_target(path):
-    match = REMOVED_TEMPLATES.fullmatch(path)
+def find_manual_port_target(path):
+    match = REMOVED_TEMPLATES_PATH_PATTERN.fullmatch(path)
     if not match or os.path.exists(path):
         return None
     if match.group(2).startswith('GeoDB'):
         return 'nothing: GeoDB support was dropped on 8.x'
-    return TEMPLATES_EXTENSIONS[match.group(1)]
+    return EXTENSION_CLASS_BY_MODULE[match.group(1)]
 
 def split_manual_ports(patch_text):
     blocks = re.split(r'^(?=diff --git )', patch_text, flags=re.MULTILINE)
-    kept, manual = [], []
+    kept_blocks, manual_ports = [], []
     for block in blocks:
         match = re.match(r'diff --git a/(\S+)', block)
-        target = manual_port_target(match.group(1)) if match else None
+        target = find_manual_port_target(match.group(1)) if match else None
         if target:
-            manual.append((match.group(1), target, block))
+            manual_ports.append((match.group(1), target, block))
         else:
-            kept.append(block)
-    return ''.join(kept), manual
+            kept_blocks.append(block)
+    return ''.join(kept_blocks), manual_ports
 
-def report_manual_ports(manual_ports):
+def report_manual_ports_and_exit(manual_ports):
     if not manual_ports:
         return
     print("\nThese master templates no longer exist on 8.x; port their hunks by hand:")
@@ -162,7 +162,7 @@ def main():
         with open(path + '.rej', 'w', encoding='utf-8') as f:
             f.write(block)
     if 'diff --git' not in translated_patch:
-        report_manual_ports(manual_ports)
+        report_manual_ports_and_exit(manual_ports)
 
     # 3. Write to temp file and apply
     with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as temp:
@@ -194,7 +194,7 @@ def main():
         print("Error: Failed to regenerate compatibility wrappers.")
         sys.exit(1)
 
-    report_manual_ports(manual_ports)
+    report_manual_ports_and_exit(manual_ports)
     print("\nWorkflow completed successfully!")
     print("You can verify the build by running:")
     print("  ./mvnw -Pquickbuild clean install")

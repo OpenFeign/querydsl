@@ -113,9 +113,9 @@ EclipseLink 6. Stay on 7.x for Jakarta Persistence 3.2 and Hibernate ORM 7. See
 
 ### JSON, spatial, vector and full-text templates (SQL)
 
-The dialect-specific templates of the optional SQL modules are removed. With the module on the
-classpath, the plain dialect templates get its operators and types, and several modules combine
-on one configuration (see
+We removed the dialect-specific templates of the optional SQL modules. Now, if you add the module
+to your classpath, the plain dialect templates get its operators and types. Several modules can
+work together on one configuration (see
 [SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)):
 
 | Removed | Use |
@@ -135,9 +135,9 @@ on one configuration (see
 | `DuckDBVectorTemplates` | `DuckDBTemplates` |
 | `GeoDBTemplates` | GeoDB is no longer supported; use H2GIS with `H2Templates` |
 
-The vector types (`PGvectorType` and the others) bind only vector columns, so other `float[]`
-columns stay arrays; regenerate the query types so `float[]` columns carry their type name.
-Teradata's `StringAsObjectType` binds only geometry columns.
+The vector types (like `PGvectorType`) bind only vector columns. Other `float[]` columns stay as
+arrays. Regenerate the query types so `float[]` columns carry their type name. Teradata's
+`StringAsObjectType` binds only geometry columns.
 
 ---
 

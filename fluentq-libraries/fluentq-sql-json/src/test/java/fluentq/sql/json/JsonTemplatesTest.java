@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 import static fluentq.sql.json.JsonExpressions.jsonArray;
 import static fluentq.sql.json.JsonExpressions.jsonArrayAgg;
 import static fluentq.sql.json.JsonExpressions.jsonObject;
@@ -65,7 +65,7 @@ class JsonTemplatesTest {
 
   @Test
   void postgreSQL() {
-    SQLTemplates templates = json(PostgreSQLTemplates.builder());
+    SQLTemplates templates = buildWithOnlyJsonExtension(PostgreSQLTemplates.builder());
     assertThat(renderAll(templates, NAVIGATION))
         .containsExactly(
             "(d.data -> ?)",
@@ -95,17 +95,17 @@ class JsonTemplatesTest {
 
   @Test
   void mySQL() {
-    assertMySQLFamily(json(MySQLTemplates.builder()));
+    assertMySQLFamily(buildWithOnlyJsonExtension(MySQLTemplates.builder()));
   }
 
   @Test
   void mariaDB() {
-    assertMySQLFamily(json(MariaDBTemplates.builder()));
+    assertMySQLFamily(buildWithOnlyJsonExtension(MariaDBTemplates.builder()));
   }
 
   @Test
   void oracle() {
-    SQLTemplates templates = json(OracleTemplates.builder());
+    SQLTemplates templates = buildWithOnlyJsonExtension(OracleTemplates.builder());
     assertThat(renderAll(templates, NAVIGATION))
         .containsExactly(
             "json_query(d.data, '$.\"name\"')",
@@ -131,7 +131,7 @@ class JsonTemplatesTest {
 
   @Test
   void sqlServer() {
-    SQLTemplates templates = json(SQLServer2012Templates.builder());
+    SQLTemplates templates = buildWithOnlyJsonExtension(SQLServer2012Templates.builder());
     assertThat(renderAll(templates, NAVIGATION))
         .containsExactly(
             "json_query(d.data, '$.\"name\"')",
@@ -158,7 +158,7 @@ class JsonTemplatesTest {
 
   @Test
   void h2() {
-    SQLTemplates templates = json(H2Templates.builder());
+    SQLTemplates templates = buildWithOnlyJsonExtension(H2Templates.builder());
     assertThat(renderAll(templates, BUILDERS))
         .containsExactly(
             "json_object(? value d.id, ? value d.title)",
@@ -176,7 +176,7 @@ class JsonTemplatesTest {
 
   @Test
   void sqlite() {
-    SQLTemplates templates = json(SQLiteTemplates.builder());
+    SQLTemplates templates = buildWithOnlyJsonExtension(SQLiteTemplates.builder());
     assertThat(renderAll(templates, NAVIGATION))
         .containsExactly(
             "(d.data -> '$.\"name\"')",
@@ -202,21 +202,29 @@ class JsonTemplatesTest {
   @Test
   void plainDialectWithoutJsonTemplatesFailsClearly() {
     assertUnsupported(
-        PostgreSQLTemplates.builder().withoutExtensions().build(), d.data.getText("name"));
-    assertUnsupported(json(CockroachDBTemplates.builder()), d.data.getText("name"));
-    assertUnsupported(json(SingleStoreTemplates.builder()), d.data.getText("name"));
+        PostgreSQLTemplates.builder().withoutDiscoveredExtensions().build(),
+        d.data.getText("name"));
+    assertUnsupported(
+        buildWithOnlyJsonExtension(CockroachDBTemplates.builder()), d.data.getText("name"));
+    assertUnsupported(
+        buildWithOnlyJsonExtension(SingleStoreTemplates.builder()), d.data.getText("name"));
   }
 
   @Test
   void unsupportedOperationInsidePredicateFailsClearly() {
-    assertUnsupported(json(H2Templates.builder()), d.data.getText("name").eq("Bob"));
-    assertUnsupported(json(SQLiteTemplates.builder()), d.data.contains("{}").and(d.id.gt(1L)));
+    assertUnsupported(
+        buildWithOnlyJsonExtension(H2Templates.builder()), d.data.getText("name").eq("Bob"));
+    assertUnsupported(
+        buildWithOnlyJsonExtension(SQLiteTemplates.builder()),
+        d.data.contains("{}").and(d.id.gt(1L)));
   }
 
   @Test
   void wrapsAnyExpressionAsJson() {
     assertThat(
-            render(json(PostgreSQLTemplates.builder()), JsonExpressions.json(d.title).getText("a")))
+            render(
+                buildWithOnlyJsonExtension(PostgreSQLTemplates.builder()),
+                JsonExpressions.json(d.title).getText("a")))
         .isEqualTo("(d.title ->> ?)");
     assertThat(JsonExpressions.json(d.data)).isSameAs(d.data);
   }
@@ -229,7 +237,10 @@ class JsonTemplatesTest {
 
   @Test
   void pathsAreInlinedAsEscapedLiterals() {
-    assertThat(render(json(MySQLTemplates.builder()), d.data.pathText("$.\"it's\"")))
+    assertThat(
+            render(
+                buildWithOnlyJsonExtension(MySQLTemplates.builder()),
+                d.data.pathText("$.\"it's\"")))
         .isEqualTo("json_unquote(json_extract(d.data, '$.\"it''s\"'))");
     assertThatThrownBy(() -> d.data.path("$.a\\b")).isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> d.data.path("a")).isInstanceOf(IllegalArgumentException.class);

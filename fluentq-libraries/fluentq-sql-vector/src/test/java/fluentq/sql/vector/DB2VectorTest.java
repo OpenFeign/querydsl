@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.DB2Templates;
 import fluentq.sql.SQLTemplates;
@@ -32,7 +32,7 @@ class DB2VectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(DB2Templates.builder());
+    return buildWithOnlyVectorExtension(DB2Templates.builder());
   }
 
   @Override

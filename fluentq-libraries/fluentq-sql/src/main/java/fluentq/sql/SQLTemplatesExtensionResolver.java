@@ -29,15 +29,16 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-final class SQLTemplatesExtensions {
+final class SQLTemplatesExtensionResolver {
 
-  private SQLTemplatesExtensions() {}
+  private SQLTemplatesExtensionResolver() {}
 
-  private static final class Discovered {
+  private static final class DiscoveredExtensionsHolder {
 
-    private static final List<SQLTemplatesExtension> EXTENSIONS = load();
+    private static final List<SQLTemplatesExtension> EXTENSIONS =
+        loadServiceExtensionsSortedByClassName();
 
-    private static List<SQLTemplatesExtension> load() {
+    private static List<SQLTemplatesExtension> loadServiceExtensionsSortedByClassName() {
       List<SQLTemplatesExtension> extensions = new ArrayList<>();
       ServiceLoader.load(SQLTemplatesExtension.class, SQLTemplatesExtension.class.getClassLoader())
           .forEach(extensions::add);
@@ -46,38 +47,39 @@ final class SQLTemplatesExtensions {
     }
   }
 
-  static List<SQLTemplatesExtension> discovered() {
-    return Discovered.EXTENSIONS;
+  static List<SQLTemplatesExtension> getDiscoveredExtensions() {
+    return DiscoveredExtensionsHolder.EXTENSIONS;
   }
 
-  static Contributions resolve(
+  static CollectedContributions collectContributions(
       Class<? extends SQLTemplates> dialect,
-      List<SQLTemplatesExtension> discovered,
-      List<SQLTemplatesExtension> explicit) {
-    var merged = new Contributions();
-    Map<Object, Owner> owners = new HashMap<>();
-    for (SQLTemplatesExtension extension : discovered) {
-      if (explicit.stream().noneMatch(e -> e.getClass().equals(extension.getClass()))) {
-        merge(merged, owners, new Owner(extension, false), dialect);
+      List<SQLTemplatesExtension> discoveredExtensions,
+      List<SQLTemplatesExtension> explicitExtensions) {
+    var merged = new CollectedContributions();
+    Map<Object, ContributionOwner> owners = new HashMap<>();
+    for (SQLTemplatesExtension extension : discoveredExtensions) {
+      if (explicitExtensions.stream().noneMatch(e -> e.getClass().equals(extension.getClass()))) {
+        mergeExtensionContribution(
+            merged, owners, new ContributionOwner(extension, false), dialect);
       }
     }
-    for (SQLTemplatesExtension extension : explicit) {
-      merge(merged, owners, new Owner(extension, true), dialect);
+    for (SQLTemplatesExtension extension : explicitExtensions) {
+      mergeExtensionContribution(merged, owners, new ContributionOwner(extension, true), dialect);
     }
     return merged;
   }
 
-  private static void merge(
-      Contributions merged,
-      Map<Object, Owner> owners,
-      Owner owner,
+  private static void mergeExtensionContribution(
+      CollectedContributions merged,
+      Map<Object, ContributionOwner> owners,
+      ContributionOwner owner,
       Class<? extends SQLTemplates> dialect) {
-    var contribution = lookup(owner.extension(), dialect);
-    if (contribution == null) {
+    var contributionCallback = findContributionForDialect(owner.extension(), dialect);
+    if (contributionCallback == null) {
       return;
     }
-    var collected = new Contributions();
-    contribution.accept(collected);
+    var collected = new CollectedContributions();
+    contributionCallback.accept(collected);
     collected.patterns.forEach(
         (operator, pattern) -> {
           claim(owners, operator, owner, dialect);
@@ -88,10 +90,10 @@ final class SQLTemplatesExtensions {
           claim(owners, javaClass, owner, dialect);
           merged.customTypes.put(javaClass, type);
         });
-    collected.columnTypes.forEach(
-        (javaClass, columnType) -> {
-          claim(owners, List.of(ColumnType.class, javaClass), owner, dialect);
-          merged.columnTypes.put(javaClass, columnType);
+    collected.columnTypeBindings.forEach(
+        (javaClass, binding) -> {
+          claim(owners, List.of(ColumnTypeBinding.class, javaClass), owner, dialect);
+          merged.columnTypeBindings.put(javaClass, binding);
         });
     collected.tableOverrides.forEach(
         (from, to) -> {
@@ -101,7 +103,10 @@ final class SQLTemplatesExtensions {
   }
 
   private static void claim(
-      Map<Object, Owner> owners, Object key, Owner owner, Class<? extends SQLTemplates> dialect) {
+      Map<Object, ContributionOwner> owners,
+      Object key,
+      ContributionOwner owner,
+      Class<? extends SQLTemplates> dialect) {
     var previous = owners.put(key, owner);
     if (previous != null && previous.explicit() == owner.explicit()) {
       throw new IllegalStateException(
@@ -114,21 +119,21 @@ final class SQLTemplatesExtensions {
     }
   }
 
-  private static Consumer<Contribution> lookup(
+  private static Consumer<Contribution> findContributionForDialect(
       SQLTemplatesExtension extension, Class<? extends SQLTemplates> dialect) {
     Map<Class<?>, Consumer<Contribution>> registrations = new HashMap<>();
     extension.register(
         new Registry() {
           @Override
-          public Registry dialect(
-              Class<? extends SQLTemplates> registered, Consumer<Contribution> contribution) {
-            registrations.put(registered, contribution);
+          public Registry registerDialect(
+              Class<? extends SQLTemplates> dialect, Consumer<Contribution> contribution) {
+            registrations.put(dialect, contribution);
             return this;
           }
 
           @Override
-          public Registry unsupported(Class<? extends SQLTemplates> registered) {
-            registrations.put(registered, null);
+          public Registry excludeDialect(Class<? extends SQLTemplates> dialect) {
+            registrations.put(dialect, null);
             return this;
           }
         });
@@ -140,15 +145,15 @@ final class SQLTemplatesExtensions {
     return null;
   }
 
-  private record Owner(SQLTemplatesExtension extension, boolean explicit) {}
+  private record ContributionOwner(SQLTemplatesExtension extension, boolean explicit) {}
 
-  static final class Contributions implements Contribution {
+  static final class CollectedContributions implements Contribution {
 
     final Map<Operator, String> patterns = new LinkedHashMap<>();
 
     final Map<Class<?>, Type<?>> customTypes = new LinkedHashMap<>();
 
-    final Map<Class<?>, ColumnType> columnTypes = new LinkedHashMap<>();
+    final Map<Class<?>, ColumnTypeBinding> columnTypeBindings = new LinkedHashMap<>();
 
     final Map<SchemaAndTable, SchemaAndTable> tableOverrides = new LinkedHashMap<>();
 
@@ -171,9 +176,10 @@ final class SQLTemplatesExtensions {
     }
 
     @Override
-    public Contribution addColumnType(
-        Type<?> type, Predicate<Path<?>> columns, Operator... operators) {
-      columnTypes.put(type.getReturnedClass(), new ColumnType(type, columns, Set.of(operators)));
+    public Contribution bindTypeToColumns(
+        Type<?> type, Predicate<Path<?>> columnFilter, Operator... operators) {
+      columnTypeBindings.put(
+          type.getReturnedClass(), new ColumnTypeBinding(type, columnFilter, Set.of(operators)));
       return this;
     }
 

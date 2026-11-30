@@ -1,6 +1,6 @@
 package fluentq.sql.spatial.suites;
 
-import static fluentq.sql.spatial.SpatialDialects.spatial;
+import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 
 import fluentq.sql.Connections;
 import fluentq.sql.H2Templates;
@@ -19,6 +19,7 @@ public class H2SuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initH2();
-    Connections.initConfiguration(spatial(H2Templates.builder().newLineToSingleSpace()));
+    Connections.initConfiguration(
+        buildWithOnlySpatialExtension(H2Templates.builder().newLineToSingleSpace()));
   }
 }

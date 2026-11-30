@@ -6,6 +6,6 @@ Compared to direct JDBC usage Querydsl SQL is typesafe, closer to SQL and abstra
 
 This example project presents a version of Querydsl SQL usage where no generated bean types are used, but external DTO types are populated from queries.
 
-The example runs on PostgreSQL with PostGIS and pgvector. `ProductDao.findSimilarNames` combines a JSON attribute filter, a spatial distance filter and a vector similarity sort on the plain `PostgreSQLTemplates`: having `fluentq-sql-json`, `fluentq-sql-spatial` and `fluentq-sql-vector` on the classpath is enough to enable them.
+This example uses PostgreSQL with PostGIS and pgvector. The `ProductDao.findProductNamesByEmbeddingSimilarity` method uses three things: a JSON attribute filter, a spatial distance filter, and a vector similarity sort. These work on the plain `PostgreSQLTemplates`. You only need to add `fluentq-sql-json`, `fluentq-sql-spatial` and `fluentq-sql-vector` to your classpath to use them.
 
-The build needs Docker: it builds `src/main/docker/Dockerfile` (the `postgis/postgis` image with pgvector added), starts it before code generation and stops it after the tests.
+You need Docker to build this. It builds `src/main/docker/Dockerfile` (the `postgis/postgis` image with pgvector added). It starts the container before code generation and stops it after the tests finish.

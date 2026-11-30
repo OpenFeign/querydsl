@@ -30,6 +30,8 @@ public class QMixedDocument extends RelationalPathBase<Object> {
 
   public final NumberPath<Long> id = createNumber("id", Long.class);
 
+  public final NumberPath<Double> score = createNumber("score", Double.class);
+
   public final VectorPath embedding = new VectorPath(forProperty("embedding"));
 
   public final VectorPath scores = new VectorPath(forProperty("scores"));
@@ -39,6 +41,7 @@ public class QMixedDocument extends RelationalPathBase<Object> {
   public QMixedDocument(String variable) {
     super(Object.class, forVariable(variable), null, "mixed_document");
     addMetadata(id, ColumnMetadata.named("id").ofType(Types.BIGINT));
+    addMetadata(score, ColumnMetadata.named("score").ofType(Types.DOUBLE));
     addMetadata(
         embedding, ColumnMetadata.named("embedding").ofType(Types.OTHER).withTypeName("vector"));
     addMetadata(scores, ColumnMetadata.named("scores").ofType(Types.ARRAY).withTypeName("_float4"));

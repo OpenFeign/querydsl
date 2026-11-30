@@ -19,13 +19,15 @@ import fluentq.vector.VectorPath;
 
 final class VectorColumns {
 
-  private static final String VECTOR = "vector";
+  private static final String VECTOR_TYPE_NAME = "vector";
 
   private VectorColumns() {}
 
-  static boolean isVector(Path<?> path) {
+  static boolean isVectorByColumnTypeOrPath(Path<?> path) {
     var typeName = ColumnMetadata.getColumnMetadata(path).getTypeName();
-    return typeName != null ? VECTOR.equalsIgnoreCase(typeName) : path instanceof VectorPath;
+    return typeName != null
+        ? VECTOR_TYPE_NAME.equalsIgnoreCase(typeName)
+        : path instanceof VectorPath;
   }
 
   static boolean isVectorPath(Path<?> path) {

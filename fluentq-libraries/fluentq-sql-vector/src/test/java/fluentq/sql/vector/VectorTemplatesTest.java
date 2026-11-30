@@ -13,8 +13,8 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.SQLDialects.dialectsWith;
-import static fluentq.sql.vector.VectorDialects.configuration;
+import static fluentq.sql.SQLDialects.findDialectsContributedBy;
+import static fluentq.sql.vector.VectorDialects.createVectorOnlyConfiguration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -43,7 +43,7 @@ class VectorTemplatesTest {
   @Test
   void registersForTheSupportedDialectsOnly() {
     assertThat(
-            dialectsWith(
+            findDialectsContributedBy(
                 new VectorTemplatesExtension(),
                 templates -> templates.getTemplate(VectorOps.DIMENSION_COUNT) != null))
         .containsExactlyInAnyOrder(
@@ -71,7 +71,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersPgvectorOperatorsAndFunctionsAsSql() {
-    var postgreSQL = configuration(PostgreSQLTemplates.builder());
+    var postgreSQL = createVectorOnlyConfiguration(PostgreSQLTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(postgreSQL, embedding.l2Distance(QUERY_EMBEDDING)))
@@ -96,7 +96,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsCockroachDBSql() {
-    var cockroachDB = configuration(CockroachDBTemplates.builder());
+    var cockroachDB = createVectorOnlyConfiguration(CockroachDBTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(cockroachDB, embedding.l2Distance(QUERY_EMBEDDING)))
@@ -111,7 +111,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsOracleSql() {
-    var oracle = configuration(OracleTemplates.builder());
+    var oracle = createVectorOnlyConfiguration(OracleTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(oracle, embedding.l2Distance(QUERY_EMBEDDING)))
@@ -136,7 +136,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsDB2SqlWithConvertedParameters() {
-    var db2 = configuration(DB2Templates.builder());
+    var db2 = createVectorOnlyConfiguration(DB2Templates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(db2, embedding.l2Distance(QUERY_EMBEDDING)))
@@ -151,7 +151,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsSQLServerSql() {
-    var sqlServer = configuration(SQLServer2012Templates.builder());
+    var sqlServer = createVectorOnlyConfiguration(SQLServer2012Templates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(sqlServer, embedding.l2Distance(QUERY_EMBEDDING)))
@@ -168,7 +168,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsMariaDBSql() {
-    var mariaDB = configuration(MariaDBTemplates.builder());
+    var mariaDB = createVectorOnlyConfiguration(MariaDBTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(mariaDB, embedding.cosineDistance(QUERY_EMBEDDING)))
@@ -183,7 +183,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsDuckDBSqlWithCastParameters() {
-    var duckDB = configuration(DuckDBTemplates.builder());
+    var duckDB = createVectorOnlyConfiguration(DuckDBTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(duckDB, embedding.l2Distance(QUERY_EMBEDDING)))
@@ -209,7 +209,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsMySQLSqlAndRejectsDistances() {
-    var mySQL = configuration(MySQLTemplates.builder());
+    var mySQL = createVectorOnlyConfiguration(MySQLTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(mySQL, embedding.dimensionCount()))
@@ -226,7 +226,7 @@ class VectorTemplatesTest {
 
   @Test
   void rendersVectorExpressionsAsSingleStoreSql() {
-    var singleStore = configuration(SingleStoreTemplates.builder());
+    var singleStore = createVectorOnlyConfiguration(SingleStoreTemplates.builder());
     var embedding = document.embedding;
 
     assertThat(renderSelectClauseSql(singleStore, embedding.l2Distance(QUERY_EMBEDDING)))

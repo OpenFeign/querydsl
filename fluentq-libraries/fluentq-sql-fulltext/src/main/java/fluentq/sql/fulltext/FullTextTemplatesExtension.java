@@ -30,20 +30,20 @@ public final class FullTextTemplatesExtension implements SQLTemplatesExtension {
   @Override
   public void register(Registry registry) {
     registry
-        .dialect(
+        .registerDialect(
             PostgreSQLTemplates.class,
             c ->
                 c.addCustomType(TsVectorType.DEFAULT)
                     .add(FullTextSqlPatterns.createPostgreSQLOperatorTemplates()))
-        .unsupported(CockroachDBTemplates.class)
-        .dialect(
+        .excludeDialect(CockroachDBTemplates.class)
+        .registerDialect(
             MySQLTemplates.class, c -> c.add(FullTextSqlPatterns.createMySQLOperatorTemplates()))
-        .dialect(
+        .registerDialect(
             MariaDBTemplates.class, c -> c.add(FullTextSqlPatterns.createMySQLOperatorTemplates()))
-        .unsupported(SingleStoreTemplates.class)
-        .dialect(
+        .excludeDialect(SingleStoreTemplates.class)
+        .registerDialect(
             SQLiteTemplates.class, c -> c.add(FullTextSqlPatterns.createSQLiteOperatorTemplates()))
-        .dialect(
+        .registerDialect(
             SQLServer2012Templates.class,
             c -> c.add(FullTextSqlPatterns.createSQLServerOperatorTemplates()));
   }

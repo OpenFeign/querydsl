@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLTemplates;
@@ -37,7 +37,7 @@ class PostgreSQLJsonbQueryTest extends AbstractJsonQueryTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return json(PostgreSQLTemplates.builder());
+    return buildWithOnlyJsonExtension(PostgreSQLTemplates.builder());
   }
 
   @Override

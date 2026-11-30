@@ -46,12 +46,13 @@ and sort by `negativeInnerProduct` to use one.
 CockroachDB uses the pgvector operators, except for `l1Distance`. CockroachDB
 has no `<+>` operator, so `l1Distance` renders as `l1_distance(..)`.
 
-MySQL 9 stores `VECTOR` columns, which `MySQLVectorType` reads and writes, and
-`MySQLTemplates` renders `dimensionCount` as `VECTOR_DIM`. MySQL Community has no
-distance function: [`DISTANCE`](https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html)
-ships only with HeatWave. So with SQL, every distance, `innerProduct` and
-`l2Norm` fails with `No pattern found` when the query is serialized. With JPA,
-Hibernate renders `DISTANCE` and MySQL Community rejects it.
+MySQL 9 stores `VECTOR` columns. `MySQLVectorType` can read and write these
+columns. `MySQLTemplates` renders `dimensionCount` as `VECTOR_DIM`. The MySQL
+Community version does not have a distance function;
+[`DISTANCE`](https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html)
+ships only with HeatWave. Because of this, with SQL, every distance,
+`innerProduct` and `l2Norm` fails with `No pattern found` during serialization.
+With JPA, Hibernate renders `DISTANCE`, but MySQL Community does not accept it.
 
 You can use a `float[]` or another vector expression for each distance. Use
 `VectorExpressions.createConstantVector(float[])` to turn a value into an
@@ -71,12 +72,12 @@ using the operator form allows PostgreSQL to use HNSW and IVFFlat indexes.
 </dependency>
 ```
 
-With the jar on the classpath, the plain dialect templates render the vector
+If the jar is on the classpath, the plain dialect templates render the vector
 operations (see [SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)).
-The vector type of your database binds only vector columns: a `VectorPath`, or a
-column whose `ColumnMetadata` has the type name `vector`, which code generation
-adds. A `float[]` compared with a vector column takes the vector type too; any
-other `float[]` stays an array.
+The vector type of your database binds only vector columns. These are either a
+`VectorPath` or a column whose `ColumnMetadata` type name is `vector` (added by
+code generation). A `float[]` compared with a vector column takes the vector
+type too. Any other `float[]` stays an array.
 
 ```java
 SQLQueryFactory queryFactory =

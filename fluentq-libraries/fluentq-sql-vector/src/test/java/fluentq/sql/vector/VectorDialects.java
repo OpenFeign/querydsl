@@ -20,11 +20,14 @@ final class VectorDialects {
 
   private VectorDialects() {}
 
-  static SQLTemplates vector(SQLTemplates.Builder builder) {
-    return builder.withoutExtensions().with(new VectorTemplatesExtension()).build();
+  static SQLTemplates buildWithOnlyVectorExtension(SQLTemplates.Builder builder) {
+    return builder
+        .withoutDiscoveredExtensions()
+        .withExtensions(new VectorTemplatesExtension())
+        .build();
   }
 
-  static Configuration configuration(SQLTemplates.Builder builder) {
-    return new Configuration(vector(builder));
+  static Configuration createVectorOnlyConfiguration(SQLTemplates.Builder builder) {
+    return new Configuration(buildWithOnlyVectorExtension(builder));
   }
 }

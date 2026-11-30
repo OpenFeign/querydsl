@@ -22,7 +22,7 @@ public final class SQLDialects {
 
   private SQLDialects() {}
 
-  public static List<SQLTemplates.Builder> builders() {
+  public static List<SQLTemplates.Builder> createAllDialectBuilders() {
     return List.of(
         CUBRIDTemplates.builder(),
         CockroachDBTemplates.builder(),
@@ -46,11 +46,11 @@ public final class SQLDialects {
         TursoTemplates.builder());
   }
 
-  public static Set<Class<?>> dialectsWith(
-      SQLTemplatesExtension extension, Predicate<SQLTemplates> contributed) {
-    return builders().stream()
-        .map(builder -> builder.withoutExtensions().with(extension).build())
-        .filter(templates -> contributed.test(new Configuration(templates).getTemplates()))
+  public static Set<Class<?>> findDialectsContributedBy(
+      SQLTemplatesExtension extension, Predicate<SQLTemplates> hasContribution) {
+    return createAllDialectBuilders().stream()
+        .map(builder -> builder.withoutDiscoveredExtensions().withExtensions(extension).build())
+        .filter(templates -> hasContribution.test(new Configuration(templates).getTemplates()))
         .map(Object::getClass)
         .collect(Collectors.toSet());
   }

@@ -44,7 +44,7 @@ class SQLiteFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return FullTextDialects.sqlite();
+    return FullTextDialects.buildSQLiteFullTextTemplates();
   }
 
   @Override

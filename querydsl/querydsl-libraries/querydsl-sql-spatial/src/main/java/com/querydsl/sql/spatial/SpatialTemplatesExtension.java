@@ -37,7 +37,7 @@ public final class SpatialTemplatesExtension implements SQLTemplatesExtension {
 
   @Override
   public void register(Registry registry) {
-    Consumer<Contribution> sqlServer =
+    Consumer<Contribution> sqlServerSpatialContribution =
         c ->
             c.addCustomType(SQLServerGeometryType.DEFAULT)
                 .add(SpatialTemplatesSupport.getSpatialOps("ST", false))
@@ -47,7 +47,7 @@ public final class SpatialTemplatesExtension implements SQLTemplatesExtension {
                 .add(SpatialOps.Z, "{0}.Z")
                 .add(SpatialOps.SRID, "{0}.STSrid");
     registry
-        .dialect(
+        .registerDialect(
             PostgreSQLTemplates.class,
             c ->
                 c.addCustomType(PGgeometryType.DEFAULT)
@@ -55,34 +55,34 @@ public final class SpatialTemplatesExtension implements SQLTemplatesExtension {
                     .add(SpatialTemplatesSupport.getSpatialOps(true))
                     .add(SpatialOps.DISTANCE_SPHERE, "ST_Distance_Sphere({0}, {1})")
                     .add(SpatialOps.DISTANCE_SPHEROID, "ST_Distance_Spheroid({0}, {1})"))
-        .unsupported(CockroachDBTemplates.class)
-        .dialect(
+        .excludeDialect(CockroachDBTemplates.class)
+        .registerDialect(
             MySQLTemplates.class,
             c ->
                 c.addCustomType(MySQLWkbType.DEFAULT)
                     .add(SpatialTemplatesSupport.getSpatialOps(true))
                     .add(SpatialOps.NUM_INTERIOR_RING, "ST_NumInteriorRings({0})"))
-        .dialect(
+        .registerDialect(
             MariaDBTemplates.class,
             c ->
                 c.addCustomType(MySQLWkbType.DEFAULT)
                     .add(SpatialTemplatesSupport.getSpatialOps(true))
                     .add(SpatialOps.NUM_INTERIOR_RING, "ST_NumInteriorRings({0})")
                     .add(SpatialOps.DISTANCE_SPHERE, "ST_Distance_Sphere({0}, {1})"))
-        .unsupported(SingleStoreTemplates.class)
-        .dialect(
+        .excludeDialect(SingleStoreTemplates.class)
+        .registerDialect(
             H2Templates.class,
             c ->
                 c.addCustomType(H2GISWkbType.DEFAULT)
                     .add(SpatialTemplatesSupport.getSpatialOps(true)))
-        .dialect(SQLServerTemplates.class, sqlServer)
-        .unsupported(SQLServer2005Templates.class)
-        .dialect(SQLServer2008Templates.class, sqlServer)
-        .dialect(
+        .registerDialect(SQLServerTemplates.class, sqlServerSpatialContribution)
+        .excludeDialect(SQLServer2005Templates.class)
+        .registerDialect(SQLServer2008Templates.class, sqlServerSpatialContribution)
+        .registerDialect(
             TeradataTemplates.class,
             c ->
                 c.addCustomType(GeometryWktClobType.DEFAULT)
-                    .addColumnType(
+                    .bindTypeToColumns(
                         StringAsObjectType.DEFAULT, path -> path instanceof GeometryExpression<?>)
                     .addTableOverride(
                         new SchemaAndTable("public", "geometry_columns"),
@@ -93,6 +93,6 @@ public final class SpatialTemplatesExtension implements SQLTemplatesExtension {
                     .add(SpatialTemplatesSupport.getSpatialOps(false))
                     .add(SpatialOps.DISTANCE_SPHERE, "{0}.ST_SPHERICALDISTANCE({1})")
                     .add(SpatialOps.DISTANCE_SPHEROID, "{0}.ST_SPHEROIDALDISTANCE({1})"))
-        .dialect(OracleTemplates.class, c -> c.addCustomType(SDOGeometryType.DEFAULT));
+        .registerDialect(OracleTemplates.class, c -> c.addCustomType(SDOGeometryType.DEFAULT));
   }
 }

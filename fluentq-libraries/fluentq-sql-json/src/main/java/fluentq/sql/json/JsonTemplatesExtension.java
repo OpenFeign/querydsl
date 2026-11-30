@@ -31,39 +31,39 @@ public final class JsonTemplatesExtension implements SQLTemplatesExtension {
   @Override
   public void register(Registry registry) {
     registry
-        .dialect(
+        .registerDialect(
             PostgreSQLTemplates.class,
             c ->
                 c.addCustomType(JsonNodeType.POSTGRESQL)
                     .add(JsonOperatorSqlPatterns.createPostgreSQLOperatorTemplates()))
-        .unsupported(CockroachDBTemplates.class)
-        .dialect(
+        .excludeDialect(CockroachDBTemplates.class)
+        .registerDialect(
             MySQLTemplates.class,
             c ->
                 c.addCustomType(JsonNodeType.DEFAULT)
                     .add(JsonOperatorSqlPatterns.createMySQLOperatorTemplates()))
-        .dialect(
+        .registerDialect(
             MariaDBTemplates.class,
             c ->
                 c.addCustomType(JsonNodeType.DEFAULT)
                     .add(JsonOperatorSqlPatterns.createMariaDBOperatorTemplates()))
-        .unsupported(SingleStoreTemplates.class)
-        .dialect(
+        .excludeDialect(SingleStoreTemplates.class)
+        .registerDialect(
             OracleTemplates.class,
             c ->
                 c.addCustomType(JsonNodeType.DEFAULT)
                     .add(JsonOperatorSqlPatterns.createOracleOperatorTemplates()))
-        .dialect(
+        .registerDialect(
             SQLServer2012Templates.class,
             c ->
                 c.addCustomType(JsonNodeType.DEFAULT)
                     .add(JsonOperatorSqlPatterns.createSQLServerOperatorTemplates()))
-        .dialect(
+        .registerDialect(
             H2Templates.class,
             c ->
                 c.addCustomType(JsonNodeType.H2)
                     .add(JsonOperatorSqlPatterns.createH2OperatorTemplates()))
-        .dialect(
+        .registerDialect(
             SQLiteTemplates.class,
             c ->
                 c.addCustomType(JsonNodeType.DEFAULT)

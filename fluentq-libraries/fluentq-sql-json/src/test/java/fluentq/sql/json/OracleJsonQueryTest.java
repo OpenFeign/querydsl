@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 
 import fluentq.sql.OracleTemplates;
 import fluentq.sql.SQLTemplates;
@@ -35,7 +35,7 @@ class OracleJsonQueryTest extends AbstractJsonQueryTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return json(OracleTemplates.builder());
+    return buildWithOnlyJsonExtension(OracleTemplates.builder());
   }
 
   @Override

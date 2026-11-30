@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 
 import fluentq.sql.H2Templates;
 import fluentq.sql.SQLTemplates;
@@ -38,7 +38,7 @@ class H2JsonQueryTest extends AbstractJsonQueryTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return json(H2Templates.builder());
+    return buildWithOnlyJsonExtension(H2Templates.builder());
   }
 
   @Override

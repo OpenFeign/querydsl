@@ -13,46 +13,51 @@
  */
 package com.querydsl.sql;
 
-import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Operator;
 import com.querydsl.core.types.Path;
+import com.querydsl.core.types.PathImpl;
 import com.querydsl.sql.types.Type;
 import java.util.Set;
 import java.util.function.Predicate;
 
 /** A type for matching columns and for the unmatched constants of its operators only. */
 @Deprecated
-public final class ColumnType {
+final class ColumnTypeBinding {
 
   private final Type<?> type;
 
-  private final Predicate<Path<?>> columns;
+  private final Predicate<Path<?>> columnFilter;
 
   private final Set<Operator> operators;
 
-  private final Path<?> operatorConstants;
+  private final OperatorConstant constantPath = new OperatorConstant(this);
 
-  public ColumnType(Type<?> type, Predicate<Path<?>> columns, Set<Operator> operators) {
+  ColumnTypeBinding(Type<?> type, Predicate<Path<?>> columnFilter, Set<Operator> operators) {
     this.type = type;
-    this.columns = columns;
+    this.columnFilter = columnFilter;
     this.operators = Set.copyOf(operators);
-    this.operatorConstants = ExpressionUtils.path(type.getReturnedClass(), "constant");
   }
 
-  public Type<?> type() {
+  Type<?> getType() {
     return type;
   }
 
-  public boolean appliesTo(Path<?> path, Class<?> javaClass) {
+  Set<Operator> getOperators() {
+    return operators;
+  }
+
+  OperatorConstant getConstantPath() {
+    return constantPath;
+  }
+
+  boolean appliesTo(Path<?> path, Class<?> javaClass) {
     return type.getReturnedClass().isAssignableFrom(javaClass)
-        && (path == operatorConstants || columns.test(declared(path)));
+        && (path instanceof OperatorConstant constant
+            ? constant.binding == this
+            : columnFilter.test(findDeclaredColumnOrSelf(path)));
   }
 
-  Path<?> operatorConstantsOf(Operator operator) {
-    return operators.contains(operator) ? operatorConstants : null;
-  }
-
-  private static Path<?> declared(Path<?> path) {
+  private static Path<?> findDeclaredColumnOrSelf(Path<?> path) {
     if (path.getMetadata().getParent() instanceof RelationalPath<?> table) {
       for (Path<?> column : table.getColumns()) {
         if (column.getMetadata().equals(path.getMetadata())) {
@@ -61,5 +66,18 @@ public final class ColumnType {
       }
     }
     return path;
+  }
+
+  /** Stands in for the column of a constant that is an argument of one of the operators. */
+  static final class OperatorConstant extends PathImpl<Object> {
+
+    private static final long serialVersionUID = 3189260472591032214L;
+
+    private final transient ColumnTypeBinding binding;
+
+    private OperatorConstant(ColumnTypeBinding binding) {
+      super(Object.class, "operatorConstant");
+      this.binding = binding;
+    }
   }
 }

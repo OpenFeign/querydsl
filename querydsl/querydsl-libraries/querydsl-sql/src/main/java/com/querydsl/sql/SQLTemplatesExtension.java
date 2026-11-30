@@ -31,9 +31,10 @@ public interface SQLTemplatesExtension {
 
   interface Registry {
 
-    Registry dialect(Class<? extends SQLTemplates> dialect, Consumer<Contribution> contribution);
+    Registry registerDialect(
+        Class<? extends SQLTemplates> dialect, Consumer<Contribution> contribution);
 
-    Registry unsupported(Class<? extends SQLTemplates> dialect);
+    Registry excludeDialect(Class<? extends SQLTemplates> dialect);
   }
 
   interface Contribution {
@@ -45,7 +46,8 @@ public interface SQLTemplatesExtension {
     Contribution addCustomType(Type<?> type);
 
     /** Binds {@code type} for the matching columns and for constants of {@code operators}. */
-    Contribution addColumnType(Type<?> type, Predicate<Path<?>> columns, Operator... operators);
+    Contribution bindTypeToColumns(
+        Type<?> type, Predicate<Path<?>> columnFilter, Operator... operators);
 
     Contribution addTableOverride(SchemaAndTable from, SchemaAndTable to);
   }

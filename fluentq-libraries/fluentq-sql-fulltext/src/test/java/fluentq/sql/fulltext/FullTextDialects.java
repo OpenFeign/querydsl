@@ -24,31 +24,34 @@ final class FullTextDialects {
 
   private FullTextDialects() {}
 
-  static SQLTemplates fullText(SQLTemplates.Builder builder) {
-    return builder.withoutExtensions().with(new FullTextTemplatesExtension()).build();
+  static SQLTemplates buildWithOnlyFullTextExtension(SQLTemplates.Builder builder) {
+    return builder
+        .withoutDiscoveredExtensions()
+        .withExtensions(new FullTextTemplatesExtension())
+        .build();
   }
 
-  static SQLTemplates plain(SQLTemplates.Builder builder) {
-    return builder.withoutExtensions().build();
+  static SQLTemplates buildWithoutExtensions(SQLTemplates.Builder builder) {
+    return builder.withoutDiscoveredExtensions().build();
   }
 
-  static SQLTemplates postgreSQL() {
-    return fullText(PostgreSQLTemplates.builder());
+  static SQLTemplates buildPostgreSQLFullTextTemplates() {
+    return buildWithOnlyFullTextExtension(PostgreSQLTemplates.builder());
   }
 
-  static SQLTemplates mySQL() {
-    return fullText(MySQLTemplates.builder());
+  static SQLTemplates buildMySQLFullTextTemplates() {
+    return buildWithOnlyFullTextExtension(MySQLTemplates.builder());
   }
 
-  static SQLTemplates mariaDB() {
-    return fullText(MariaDBTemplates.builder());
+  static SQLTemplates buildMariaDBFullTextTemplates() {
+    return buildWithOnlyFullTextExtension(MariaDBTemplates.builder());
   }
 
-  static SQLTemplates sqlServer() {
-    return fullText(SQLServer2012Templates.builder());
+  static SQLTemplates buildSQLServerFullTextTemplates() {
+    return buildWithOnlyFullTextExtension(SQLServer2012Templates.builder());
   }
 
-  static SQLTemplates sqlite() {
-    return fullText(SQLiteTemplates.builder());
+  static SQLTemplates buildSQLiteFullTextTemplates() {
+    return buildWithOnlyFullTextExtension(SQLiteTemplates.builder());
   }
 }

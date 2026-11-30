@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.Configuration;
@@ -37,7 +37,7 @@ class JsonCodegenTest {
   void exportsH2JsonColumnAsJsonPath() throws Exception {
     try (var connection = H2JsonQueryTest.openH2Connection()) {
       AbstractJsonQueryTest.recreateTable(connection, "bigint", "json");
-      export(connection, json(H2Templates.builder()), "JSON_DOCUMENT", "h2");
+      export(connection, buildWithOnlyJsonExtension(H2Templates.builder()), "JSON_DOCUMENT", "h2");
     }
 
     assertGeneratedAndCompiles("h2", "QJsonDocument");
@@ -48,7 +48,11 @@ class JsonCodegenTest {
   void exportsPostgreSQLJsonbColumnAsJsonPath() throws Exception {
     try (var connection = PostgreSQLJsonbQueryTest.openPostgreSQLConnection()) {
       AbstractJsonQueryTest.recreateTable(connection, "bigint", "jsonb");
-      export(connection, json(PostgreSQLTemplates.builder()), "json_document", "postgresql");
+      export(
+          connection,
+          buildWithOnlyJsonExtension(PostgreSQLTemplates.builder()),
+          "json_document",
+          "postgresql");
     }
 
     assertGeneratedAndCompiles("postgresql", "QJsonDocument");

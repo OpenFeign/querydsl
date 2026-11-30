@@ -39,7 +39,8 @@ class VectorCodegenTest {
       config.setTableNamePattern("vector_document");
       var exporter = new MetaDataExporter(config);
       exporter.setConfiguration(
-          new Configuration(VectorDialects.vector(PostgreSQLTemplates.builder())));
+          new Configuration(
+              VectorDialects.buildWithOnlyVectorExtension(PostgreSQLTemplates.builder())));
 
       exporter.export(connection.getMetaData());
     }

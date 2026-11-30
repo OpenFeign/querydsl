@@ -21,15 +21,15 @@ public class ProductSearchTest extends AbstractDaoTest {
 
   @Test
   public void findsSimilarProductsOfNearbySuppliersByCategory() throws Exception {
-    var berlin = supplier("berlin", "SRID=4326;POINT(13.40 52.52)");
-    var paris = supplier("paris", "SRID=4326;POINT(2.35 48.86)");
-    product("Cordless drill", berlin, "tools", 0.9f, 0.1f, 0);
-    product("Hand saw", berlin, "tools", 0, 1, 0);
-    product("Wood glue", berlin, "supplies", 1, 0, 0);
-    product("Impact driver", paris, "tools", 1, 0, 0);
+    var berlin = saveSupplier("berlin", "SRID=4326;POINT(13.40 52.52)");
+    var paris = saveSupplier("paris", "SRID=4326;POINT(2.35 48.86)");
+    saveProduct("Cordless drill", berlin, "tools", 0.9f, 0.1f, 0);
+    saveProduct("Hand saw", berlin, "tools", 0, 1, 0);
+    saveProduct("Wood glue", berlin, "supplies", 1, 0, 0);
+    saveProduct("Impact driver", paris, "tools", 1, 0, 0);
 
     var names =
-        productDao.findSimilarNames(
+        productDao.findProductNamesByEmbeddingSimilarity(
             new float[] {1, 0, 0}, "tools", Wkt.fromWkt("SRID=4326;POINT(13.38 52.51)"), 1.0);
 
     assertThat(names).containsExactly("Cordless drill", "Hand saw");
@@ -37,8 +37,8 @@ public class ProductSearchTest extends AbstractDaoTest {
 
   @Test
   public void roundTripsJsonGeometryAndVectorColumns() throws Exception {
-    var berlin = supplier("berlin", "SRID=4326;POINT(13.40 52.52)");
-    var saved = product("Cordless drill", berlin, "tools", 0.9f, 0.1f, 0);
+    var berlin = saveSupplier("berlin", "SRID=4326;POINT(13.40 52.52)");
+    var saved = saveProduct("Cordless drill", berlin, "tools", 0.9f, 0.1f, 0);
 
     var loaded = productDao.findById(saved.getId());
 
@@ -47,7 +47,7 @@ public class ProductSearchTest extends AbstractDaoTest {
     assertThat(loaded.getSupplier().getLocation()).isEqualTo(berlin.getLocation());
   }
 
-  private Supplier supplier(String code, String location) {
+  private Supplier saveSupplier(String code, String location) {
     var supplier = new Supplier();
     supplier.setCode(code);
     supplier.setName(code);
@@ -55,7 +55,7 @@ public class ProductSearchTest extends AbstractDaoTest {
     return supplierDao.save(supplier);
   }
 
-  private Product product(String name, Supplier supplier, String category, float... embedding)
+  private Product saveProduct(String name, Supplier supplier, String category, float... embedding)
       throws Exception {
     var l10n = new ProductL10n();
     l10n.setLang("en");

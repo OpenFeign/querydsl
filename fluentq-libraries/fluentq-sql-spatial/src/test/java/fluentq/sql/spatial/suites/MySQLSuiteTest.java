@@ -1,6 +1,6 @@
 package fluentq.sql.spatial.suites;
 
-import static fluentq.sql.spatial.SpatialDialects.spatial;
+import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 
 import fluentq.sql.Connections;
 import fluentq.sql.MySQLTemplates;
@@ -19,6 +19,7 @@ public class MySQLSuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initMySQL();
-    Connections.initConfiguration(spatial(MySQLTemplates.builder().newLineToSingleSpace()));
+    Connections.initConfiguration(
+        buildWithOnlySpatialExtension(MySQLTemplates.builder().newLineToSingleSpace()));
   }
 }

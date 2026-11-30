@@ -267,36 +267,37 @@ tables, and register custom types. See the Javadocs for full details.
 
 The optional modules `fluentq-sql-json`, `fluentq-sql-spatial`,
 `fluentq-sql-vector` and `fluentq-sql-fulltext` extend the plain dialect
-templates. Each one registers a `fluentq.sql.SQLTemplatesExtension` through
-`java.util.ServiceLoader`, so adding the jar is enough: the extensions on the
-classpath combine on the same templates, for example JSON, PostGIS and pgvector
-on one `PostgreSQLTemplates`:
+templates. Each module uses `java.util.ServiceLoader` to register a
+`fluentq.sql.SQLTemplatesExtension`. This means you only need to add the jar.
+All extensions on the classpath work together on the same templates. For
+example, you can use JSON, PostGIS, and pgvector all together on one
+`PostgreSQLTemplates`:
 
 ```java
 SQLQueryFactory queryFactory =
     new SQLQueryFactory(new Configuration(new PostgreSQLTemplates()), dataSource);
 ```
 
-An extension applies to the dialect it was written for and to its subclasses,
-unless it excludes one: CockroachDB and SingleStore do not inherit the
-PostgreSQL and MySQL JSON, spatial and full-text support, and `TursoTemplates`
-does not inherit the SQLite support. Extensions are applied when the templates
-are passed to a `Configuration`, so `templates.getTemplate(operator)` on
-templates that never reached a `Configuration` does not see them.
+An extension works for the dialect it was made for and all its subclasses,
+unless it specifically excludes one. For example, CockroachDB and SingleStore do
+not inherit the PostgreSQL and MySQL JSON, spatial and full-text support.
+`TursoTemplates` is not a subclass of `SQLiteTemplates`, so it gets no SQLite
+support. Extensions are applied when templates are passed to a `Configuration`.
+This means `templates.getTemplate(operator)` will not see extensions if the
+templates were never passed to a `Configuration`.
 
 The builder controls the list explicitly:
 
 ```java
 PostgreSQLTemplates.builder()
-    .withoutExtensions()                  // ignore the extensions on the classpath
-    .with(new JsonTemplatesExtension())   // apply this one
+    .withoutDiscoveredExtensions()                  // ignore the extensions on the classpath
+    .withExtensions(new JsonTemplatesExtension())   // apply this one
     .build();
 ```
 
-Extensions passed to `with` win over the discovered ones, and patterns that a
-`SQLTemplates` subclass adds itself win over both. Two discovered extensions
-that contribute the same operator or type fail when the `Configuration` is
-created.
+Extensions passed to `withExtensions` win over discovered ones. Patterns added by
+a `SQLTemplates` subclass itself win over both. If two discovered extensions add
+the same operator or type, creating the `Configuration` fails.
 
 ## Querying
 

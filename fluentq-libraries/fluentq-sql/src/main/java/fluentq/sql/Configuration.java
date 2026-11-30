@@ -77,10 +77,18 @@ public class Configuration {
    *     provided here will be used by default by all the queries created by a Query Factory
    *     configured with this Configuration instance.
    */
-  @SuppressWarnings("unchecked")
   public Configuration(SQLTemplates templates, StatementOptions statementOptions) {
+    attach(templates);
+    if (statementOptions == null) {
+      throw new NullPointerException("Statement Options cannot be null");
+    }
+    this.statementOptions = statementOptions;
+  }
+
+  @SuppressWarnings("unchecked")
+  private void attach(SQLTemplates templates) {
+    templates.ensureExtensionsApplied();
     this.templates = templates;
-    templates.applyExtensions();
     for (Map.Entry<SchemaAndTable, SchemaAndTable> entry :
         templates.getTableOverrides().entrySet()) {
       registerTableOverride(entry.getKey(), entry.getValue());
@@ -117,11 +125,6 @@ public class Configuration {
     for (Type<?> customType : templates.getCustomTypes()) {
       javaTypeMapping.register(customType);
     }
-
-    if (statementOptions == null) {
-      throw new NullPointerException("Statement Options cannot be null");
-    }
-    this.statementOptions = statementOptions;
   }
 
   /**
@@ -153,11 +156,11 @@ public class Configuration {
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
-  public String asLiteral(@Nullable Path<?> path, Object o) {
+  String asLiteral(@Nullable Path<?> path, Object o) {
     if (o == null || o instanceof Null) {
       return "null";
     } else {
-      Type type = getColumnType(path, (Class) o.getClass());
+      Type type = getExtensionTypeOrJavaType(path, (Class) o.getClass());
       if (type != null) {
         return templates.serialize(type.getLiteral(o), type.getSQLTypes()[0]);
       } else {
@@ -173,8 +176,8 @@ public class Configuration {
 
   @Nullable
   @SuppressWarnings({"unchecked", "rawtypes"})
-  public String getParameterTemplate(@Nullable Path<?> path, Object value) {
-    Type type = getColumnType(path, (Class) value.getClass());
+  String getParameterTemplate(@Nullable Path<?> path, Object value) {
+    Type type = getExtensionTypeOrJavaType(path, (Class) value.getClass());
     return type.getParameterTemplate(value);
   }
 
@@ -333,15 +336,15 @@ public class Configuration {
         return type;
       }
     }
-    return getColumnType(path, clazz);
+    return getExtensionTypeOrJavaType(path, clazz);
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
-  private <T> Type<T> getColumnType(@Nullable Path<?> path, Class<T> clazz) {
+  private <T> Type<T> getExtensionTypeOrJavaType(@Nullable Path<?> path, Class<T> clazz) {
     if (path != null) {
-      for (ColumnType columnType : templates.getColumnTypes()) {
-        if (columnType.appliesTo(path, clazz)) {
-          return (Type) columnType.type();
+      for (ColumnTypeBinding binding : templates.getColumnTypeBindings()) {
+        if (binding.appliesTo(path, clazz)) {
+          return (Type) binding.getType();
         }
       }
     }
@@ -625,8 +628,7 @@ public class Configuration {
    * @param templates templates
    */
   public void setTemplates(SQLTemplates templates) {
-    templates.applyExtensions();
-    this.templates = templates;
+    attach(templates);
   }
 
   public Type<?> getType(String tableName, String columnName) {

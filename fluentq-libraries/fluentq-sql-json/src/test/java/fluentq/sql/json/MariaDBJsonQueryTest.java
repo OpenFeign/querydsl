@@ -13,7 +13,7 @@
  */
 package fluentq.sql.json;
 
-import static fluentq.sql.json.JsonDialects.json;
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
 
 import fluentq.sql.MariaDBTemplates;
 import fluentq.sql.SQLTemplates;
@@ -33,7 +33,7 @@ class MariaDBJsonQueryTest extends AbstractJsonQueryTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return json(MariaDBTemplates.builder());
+    return buildWithOnlyJsonExtension(MariaDBTemplates.builder());
   }
 
   @Override

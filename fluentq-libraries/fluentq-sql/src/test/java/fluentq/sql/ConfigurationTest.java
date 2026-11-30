@@ -179,7 +179,7 @@ public class ConfigurationTest {
   }
 
   @Test
-  public void literalsOfTableColumnTypesAreClassBased() {
+  public void asLiteralIgnoresTypeRegisteredForTableColumn() {
     var configuration = new Configuration(new H2Templates());
     configuration.register("SURVEY", "NAME", new XMLAsStringType());
 

@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.SQLTemplates;
 import fluentq.sql.SingleStoreTemplates;
@@ -41,7 +41,7 @@ class SingleStoreVectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(SingleStoreTemplates.builder());
+    return buildWithOnlyVectorExtension(SingleStoreTemplates.builder());
   }
 
   @Override

@@ -29,6 +29,6 @@ class MySQLFullTextTest extends AbstractMatchAgainstTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return FullTextDialects.mySQL();
+    return FullTextDialects.buildMySQLFullTextTemplates();
   }
 }

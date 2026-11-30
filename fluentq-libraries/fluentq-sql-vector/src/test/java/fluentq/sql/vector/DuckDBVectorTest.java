@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.DuckDBTemplates;
 import fluentq.sql.SQLTemplates;
@@ -35,7 +35,7 @@ class DuckDBVectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(DuckDBTemplates.builder());
+    return buildWithOnlyVectorExtension(DuckDBTemplates.builder());
   }
 
   @Override

@@ -24,11 +24,11 @@ class SQLDialectsTest {
 
   @Test
   void coversEveryDialect() throws Exception {
-    var classes =
+    var templatesClassDirectory =
         Path.of(SQLTemplates.class.getProtectionDomain().getCodeSource().getLocation().toURI())
             .resolve("fluentq/sql");
-    try (var files = Files.list(classes)) {
-      var dialects =
+    try (var files = Files.list(templatesClassDirectory)) {
+      var dialectClassNames =
           files
               .map(file -> file.getFileName().toString())
               .filter(name -> name.endsWith("Templates.class") && !name.contains("$"))
@@ -36,9 +36,9 @@ class SQLDialectsTest {
               .filter(name -> !name.equals(SQLTemplates.class.getName()))
               .collect(Collectors.toSet());
 
-      assertThat(SQLDialects.builders())
+      assertThat(SQLDialects.createAllDialectBuilders())
           .extracting(builder -> builder.build().getClass().getName())
-          .containsExactlyInAnyOrderElementsOf(dialects);
+          .containsExactlyInAnyOrderElementsOf(dialectClassNames);
     }
   }
 }

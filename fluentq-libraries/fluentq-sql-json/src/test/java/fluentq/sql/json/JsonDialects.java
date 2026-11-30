@@ -19,7 +19,10 @@ final class JsonDialects {
 
   private JsonDialects() {}
 
-  static SQLTemplates json(SQLTemplates.Builder builder) {
-    return builder.withoutExtensions().with(new JsonTemplatesExtension()).build();
+  static SQLTemplates buildWithOnlyJsonExtension(SQLTemplates.Builder builder) {
+    return builder
+        .withoutDiscoveredExtensions()
+        .withExtensions(new JsonTemplatesExtension())
+        .build();
   }
 }

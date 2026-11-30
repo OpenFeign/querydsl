@@ -55,15 +55,18 @@ public class ProductDaoImpl implements ProductDao {
   }
 
   @Override
-  public List<String> findSimilarNames(
-      float[] embedding, String category, Geometry<?> near, double maxDistance) {
+  public List<String> findProductNamesByEmbeddingSimilarity(
+      float[] embedding,
+      String category,
+      Geometry<?> supplierSearchPoint,
+      double maxSupplierDistance) {
     return queryFactory
         .select(product.name)
         .from(product)
         .innerJoin(product.supplierFk, supplier)
         .where(
             product.attributes.getText("category").eq(category),
-            supplier.location.distance(near).loe(maxDistance))
+            supplier.location.distance(supplierSearchPoint).loe(maxSupplierDistance))
         .orderBy(product.embedding.cosineDistance(embedding).asc())
         .fetch();
   }

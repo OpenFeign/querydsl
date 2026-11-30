@@ -63,32 +63,34 @@ public class SQLTemplatesExtensionTest {
 
     @Override
     public void register(Registry registry) {
-      registry.dialect(
+      registry.registerDialect(
           DiscoveredDialectTemplates.class, c -> c.add(TestOps.SHOUT, "discovered({0})"));
     }
   }
 
-  private static SQLTemplatesExtension extension(
-      Class<? extends SQLTemplates> dialect, Consumer<SQLTemplatesExtension.Contribution> body) {
-    return registry -> registry.dialect(dialect, body);
+  private static SQLTemplatesExtension createDialectExtension(
+      Class<? extends SQLTemplates> dialect,
+      Consumer<SQLTemplatesExtension.Contribution> contribution) {
+    return registry -> registry.registerDialect(dialect, contribution);
   }
 
-  private static String pattern(SQLTemplates templates, Operator operator) {
+  private static String getConfiguredTemplate(SQLTemplates templates, Operator operator) {
     var template = new Configuration(templates).getTemplates().getTemplate(operator);
     return template == null ? null : template.toString();
   }
 
   @Test
   void discoveredExtensionsApplyToPlainTemplates() {
-    assertThat(pattern(new DiscoveredDialectTemplates(), TestOps.SHOUT))
+    assertThat(getConfiguredTemplate(new DiscoveredDialectTemplates(), TestOps.SHOUT))
         .isEqualTo("discovered({0})");
   }
 
   @Test
-  void withoutExtensionsSkipsDiscoveredOnes() {
+  void withoutDiscoveredExtensionsSkipsDiscoveredOnes() {
     assertThat(
-            pattern(
-                DiscoveredDialectTemplates.builder().withoutExtensions().build(), TestOps.SHOUT))
+            getConfiguredTemplate(
+                DiscoveredDialectTemplates.builder().withoutDiscoveredExtensions().build(),
+                TestOps.SHOUT))
         .isNull();
   }
 
@@ -96,30 +98,32 @@ public class SQLTemplatesExtensionTest {
   void explicitExtensionWinsOverDiscoveredOne() {
     var templates =
         DiscoveredDialectTemplates.builder()
-            .with(
-                extension(
+            .withExtensions(
+                createDialectExtension(
                     DiscoveredDialectTemplates.class, c -> c.add(TestOps.SHOUT, "explicit({0})")))
             .build();
 
-    assertThat(pattern(templates, TestOps.SHOUT)).isEqualTo("explicit({0})");
+    assertThat(getConfiguredTemplate(templates, TestOps.SHOUT)).isEqualTo("explicit({0})");
   }
 
   @Test
   void templatesWithoutConfigurationDoNotSeeExtensions() {
     var templates =
         H2Templates.builder()
-            .with(extension(H2Templates.class, c -> c.add(TestOps.SHOUT, "shout({0})")))
+            .withExtensions(
+                createDialectExtension(H2Templates.class, c -> c.add(TestOps.SHOUT, "shout({0})")))
             .build();
 
     assertThat(templates.getTemplate(TestOps.SHOUT)).isNull();
-    assertThat(pattern(templates, TestOps.SHOUT)).isEqualTo("shout({0})");
+    assertThat(getConfiguredTemplate(templates, TestOps.SHOUT)).isEqualTo("shout({0})");
   }
 
   @Test
   void replacingTheTemplatesOfAConfigurationAppliesExtensions() {
     var templates =
         H2Templates.builder()
-            .with(extension(H2Templates.class, c -> c.add(TestOps.SHOUT, "shout({0})")))
+            .withExtensions(
+                createDialectExtension(H2Templates.class, c -> c.add(TestOps.SHOUT, "shout({0})")))
             .build();
     var configuration = new Configuration(SQLTemplates.DEFAULT);
     configuration.setTemplates(templates);
@@ -129,64 +133,90 @@ public class SQLTemplatesExtensionTest {
   }
 
   @Test
+  void replacingTheTemplatesOfAConfigurationRegistersExtensionCustomTypes() {
+    var templates =
+        H2Templates.builder()
+            .withExtensions(
+                createDialectExtension(
+                    H2Templates.class, c -> c.addCustomType(new TaggedLocaleType())))
+            .build();
+    var configuration = new Configuration(SQLTemplates.DEFAULT);
+    configuration.setTemplates(templates);
+
+    assertThat(configuration.asLiteral(Locale.ENGLISH)).isEqualTo("locale('en')");
+  }
+
+  @Test
   void nearestRegisteredSuperclassWins() {
     SQLTemplatesExtension extension =
         registry ->
             registry
-                .dialect(MySQLTemplates.class, c -> c.add(TestOps.SHOUT, "mysql({0})"))
-                .dialect(MariaDBTemplates.class, c -> c.add(TestOps.SHOUT, "mariadb({0})"))
-                .unsupported(SingleStoreTemplates.class);
+                .registerDialect(MySQLTemplates.class, c -> c.add(TestOps.SHOUT, "mysql({0})"))
+                .registerDialect(MariaDBTemplates.class, c -> c.add(TestOps.SHOUT, "mariadb({0})"))
+                .excludeDialect(SingleStoreTemplates.class);
 
-    assertThat(pattern(MySQLTemplates.builder().with(extension).build(), TestOps.SHOUT))
+    assertThat(
+            getConfiguredTemplate(
+                MySQLTemplates.builder().withExtensions(extension).build(), TestOps.SHOUT))
         .isEqualTo("mysql({0})");
-    assertThat(pattern(MariaDBTemplates.builder().with(extension).build(), TestOps.SHOUT))
+    assertThat(
+            getConfiguredTemplate(
+                MariaDBTemplates.builder().withExtensions(extension).build(), TestOps.SHOUT))
         .isEqualTo("mariadb({0})");
-    assertThat(pattern(SingleStoreTemplates.builder().with(extension).build(), TestOps.SHOUT))
+    assertThat(
+            getConfiguredTemplate(
+                SingleStoreTemplates.builder().withExtensions(extension).build(), TestOps.SHOUT))
         .isNull();
-    assertThat(pattern(H2Templates.builder().with(extension).build(), TestOps.SHOUT)).isNull();
+    assertThat(
+            getConfiguredTemplate(
+                H2Templates.builder().withExtensions(extension).build(), TestOps.SHOUT))
+        .isNull();
   }
 
   @Test
   void multipleExtensionsCombine() {
     var templates =
         H2Templates.builder()
-            .with(
-                extension(H2Templates.class, c -> c.add(TestOps.SHOUT, "shout({0})")),
-                extension(
+            .withExtensions(
+                createDialectExtension(H2Templates.class, c -> c.add(TestOps.SHOUT, "shout({0})")),
+                createDialectExtension(
                     H2Templates.class,
                     c -> c.add(TestOps.WHISPER, "whisper({0})").addCustomType(new LocaleType())))
             .build();
     var configuration = new Configuration(templates);
 
-    assertThat(pattern(templates, TestOps.SHOUT)).isEqualTo("shout({0})");
-    assertThat(pattern(templates, TestOps.WHISPER)).isEqualTo("whisper({0})");
+    assertThat(getConfiguredTemplate(templates, TestOps.SHOUT)).isEqualTo("shout({0})");
+    assertThat(getConfiguredTemplate(templates, TestOps.WHISPER)).isEqualTo("whisper({0})");
     assertThat(configuration.getTemplates().getCustomTypes())
         .extracting(type -> (Object) type.getReturnedClass())
         .containsExactly(Locale.class);
   }
 
   @Test
-  void twoExtensionsContributingTheSameOperatorFail() {
+  void twoExtensionsContributingTheSameOperatorFailEveryTime() {
     var templates =
         H2Templates.builder()
-            .with(
-                extension(H2Templates.class, c -> c.add(TestOps.SHOUT, "a({0})")),
-                extension(H2Templates.class, c -> c.add(TestOps.SHOUT, "b({0})")))
+            .withExtensions(
+                createDialectExtension(H2Templates.class, c -> c.add(TestOps.SHOUT, "a({0})")),
+                createDialectExtension(H2Templates.class, c -> c.add(TestOps.SHOUT, "b({0})")))
             .build();
 
     assertThatIllegalStateException()
         .isThrownBy(() -> new Configuration(templates))
         .withMessageContaining("SHOUT")
         .withMessageContaining(H2Templates.class.getName());
+    assertThatIllegalStateException()
+        .isThrownBy(() -> new Configuration(templates))
+        .withMessageContaining("SHOUT");
   }
 
   @Test
   void twoExtensionsContributingTheSameTypeFail() {
     var templates =
         H2Templates.builder()
-            .with(
-                extension(H2Templates.class, c -> c.addCustomType(new CurrencyType())),
-                extension(H2Templates.class, c -> c.addCustomType(new CurrencyType())))
+            .withExtensions(
+                createDialectExtension(H2Templates.class, c -> c.addCustomType(new CurrencyType())),
+                createDialectExtension(H2Templates.class, c -> c.addCustomType(new CurrencyType())))
             .build();
 
     assertThatIllegalStateException()
@@ -196,25 +226,25 @@ public class SQLTemplatesExtensionTest {
 
   @Test
   void lastRegistrationWinsWithinOneExtension() {
-    var last = new CurrencyType(Types.CHAR);
+    var lastCurrencyType = new CurrencyType(Types.CHAR);
     var templates =
         H2Templates.builder()
-            .with(
-                extension(
+            .withExtensions(
+                createDialectExtension(
                     H2Templates.class,
                     c ->
                         c.add(TestOps.SHOUT, "first({0})")
                             .add(TestOps.SHOUT, "last({0})")
                             .addCustomType(new CurrencyType())
-                            .addCustomType(last)))
+                            .addCustomType(lastCurrencyType)))
             .build();
 
-    assertThat(pattern(templates, TestOps.SHOUT)).isEqualTo("last({0})");
-    assertThat(templates.getCustomTypes()).containsExactly(last);
+    assertThat(getConfiguredTemplate(templates, TestOps.SHOUT)).isEqualTo("last({0})");
+    assertThat(templates.getCustomTypes()).containsExactly(lastCurrencyType);
   }
 
   @Test
-  void subclassPatternsWin() {
+  void subclassPatternsWinOverExtensionPatterns() {
     var templates = new SubclassDialectTemplates();
     var builder =
         new SQLTemplates.Builder() {
@@ -223,21 +253,26 @@ public class SQLTemplatesExtensionTest {
             return templates;
           }
         };
-    builder.with(extension(H2Templates.class, c -> c.add(TestOps.SHOUT, "extension({0})"))).build();
+    builder
+        .withExtensions(
+            createDialectExtension(H2Templates.class, c -> c.add(TestOps.SHOUT, "extension({0})")))
+        .build();
 
-    assertThat(pattern(templates, TestOps.SHOUT)).isEqualTo("subclass({0})");
+    assertThat(getConfiguredTemplate(templates, TestOps.SHOUT)).isEqualTo("subclass({0})");
   }
 
   @Test
   void tableOverridesReachTheConfiguration() {
-    var from = new SchemaAndTable("public", "geometry_columns");
-    var to = new SchemaAndTable("sys", "geometry_columns");
+    var originalTable = new SchemaAndTable("public", "geometry_columns");
+    var overriddenTable = new SchemaAndTable("sys", "geometry_columns");
     var templates =
         H2Templates.builder()
-            .with(extension(H2Templates.class, c -> c.addTableOverride(from, to)))
+            .withExtensions(
+                createDialectExtension(
+                    H2Templates.class, c -> c.addTableOverride(originalTable, overriddenTable)))
             .build();
 
-    assertThat(new Configuration(templates).getOverride(from)).isEqualTo(to);
+    assertThat(new Configuration(templates).getOverride(originalTable)).isEqualTo(overriddenTable);
   }
 
   @Test
@@ -246,11 +281,11 @@ public class SQLTemplatesExtensionTest {
     var configuration =
         new Configuration(
             H2Templates.builder()
-                .with(
-                    extension(
+                .withExtensions(
+                    createDialectExtension(
                         H2Templates.class,
                         c ->
-                            c.addColumnType(
+                            c.bindTypeToColumns(
                                 new UpperStringType(), path -> path.equals(survey.name))))
                 .build());
 
@@ -266,11 +301,11 @@ public class SQLTemplatesExtensionTest {
     var configuration =
         new Configuration(
             H2Templates.builder()
-                .with(
-                    extension(
+                .withExtensions(
+                    createDialectExtension(
                         H2Templates.class,
                         c ->
-                            c.addColumnType(
+                            c.bindTypeToColumns(
                                 new UpperStringType(), path -> path.equals(survey.name))))
                 .build());
     var query =
@@ -293,12 +328,12 @@ public class SQLTemplatesExtensionTest {
     var configuration =
         new Configuration(
             H2Templates.builder()
-                .with(
-                    extension(
+                .withExtensions(
+                    createDialectExtension(
                         H2Templates.class,
                         c ->
                             c.add(TestOps.SHOUT, "shout({0})")
-                                .addColumnType(
+                                .bindTypeToColumns(
                                     new UpperStringType(), path -> false, TestOps.SHOUT)))
                 .build());
 
@@ -311,6 +346,20 @@ public class SQLTemplatesExtensionTest {
             .getSQL();
 
     assertThat(sql).startsWith("select shout(upper(?))").endsWith("where SURVEY.NAME = ?");
+  }
+
+  @Test
+  void configuringSameTemplatesTwiceRegistersCustomTypesOnce() {
+    var templates =
+        H2Templates.builder()
+            .withExtensions(
+                createDialectExtension(
+                    H2Templates.class,
+                    c -> c.add(TestOps.SHOUT, "shout({0})").addCustomType(new LocaleType())))
+            .build();
+    new Configuration(templates);
+
+    assertThat(new Configuration(templates).getTemplates().getCustomTypes()).hasSize(1);
   }
 
   static class UpperStringType extends StringType {
@@ -330,17 +379,15 @@ public class SQLTemplatesExtensionTest {
     }
   }
 
-  @Test
-  void applyingTwiceIsIdempotent() {
-    var templates =
-        H2Templates.builder()
-            .with(
-                extension(
-                    H2Templates.class,
-                    c -> c.add(TestOps.SHOUT, "shout({0})").addCustomType(new LocaleType())))
-            .build();
-    new Configuration(templates);
+  static class TaggedLocaleType extends LocaleType {
 
-    assertThat(new Configuration(templates).getTemplates().getCustomTypes()).hasSize(1);
+    TaggedLocaleType() {
+      super(Types.OTHER);
+    }
+
+    @Override
+    public String getLiteral(Locale value) {
+      return "locale('" + value + "')";
+    }
   }
 }

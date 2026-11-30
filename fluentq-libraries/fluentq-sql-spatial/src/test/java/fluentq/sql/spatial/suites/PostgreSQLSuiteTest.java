@@ -1,6 +1,6 @@
 package fluentq.sql.spatial.suites;
 
-import static fluentq.sql.spatial.SpatialDialects.spatial;
+import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 
 import fluentq.sql.Connections;
 import fluentq.sql.PostgreSQLTemplates;
@@ -20,6 +20,7 @@ public class PostgreSQLSuiteTest extends AbstractSuite {
   public static void setUp() throws Exception {
     Connections.initPostgreSQL();
     Connections.initConfiguration(
-        spatial(PostgreSQLTemplates.builder().quote().newLineToSingleSpace()));
+        buildWithOnlySpatialExtension(
+            PostgreSQLTemplates.builder().quote().newLineToSingleSpace()));
   }
 }

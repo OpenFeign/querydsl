@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.SQLServer2012Templates;
 import fluentq.sql.SQLTemplates;
@@ -38,7 +38,7 @@ class SQLServerVectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(SQLServer2012Templates.builder());
+    return buildWithOnlyVectorExtension(SQLServer2012Templates.builder());
   }
 
   @Override

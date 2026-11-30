@@ -14,12 +14,14 @@
 package fluentq.sql.vector;
 
 import static fluentq.sql.vector.QMixedDocument.mixedDocument;
-import static fluentq.sql.vector.VectorDialects.configuration;
+import static fluentq.sql.vector.VectorDialects.createVectorOnlyConfiguration;
+import static fluentq.vector.VectorExpressions.createConstantVector;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLQuery;
 import fluentq.sql.dml.SQLInsertClause;
+import fluentq.sql.dml.SQLUpdateClause;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -31,18 +33,18 @@ import org.postgresql.util.PGobject;
 
 class VectorColumnsTest {
 
-  private static final float[] VECTOR = {1, 0, 0.5f};
+  private static final float[] SAMPLE_EMBEDDING = {1, 0, 0.5f};
 
   @Test
   void bindsTheVectorTypeForVectorColumnsOnly() throws SQLException {
-    var configuration = configuration(PostgreSQLTemplates.builder());
+    var configuration = createVectorOnlyConfiguration(PostgreSQLTemplates.builder());
     List<String> calls = new ArrayList<>();
-    var statement = recordingStatement(calls);
+    var statement = createCallRecordingStatement(calls);
 
-    configuration.set(statement, mixedDocument.embedding, 1, VECTOR);
-    configuration.set(statement, mixedDocument.scores, 2, VECTOR);
-    configuration.set(statement, mixedDocument.weights, 3, VECTOR);
-    configuration.set(statement, null, 4, VECTOR);
+    configuration.set(statement, mixedDocument.embedding, 1, SAMPLE_EMBEDDING);
+    configuration.set(statement, mixedDocument.scores, 2, SAMPLE_EMBEDDING);
+    configuration.set(statement, mixedDocument.weights, 3, SAMPLE_EMBEDDING);
+    configuration.set(statement, null, 4, SAMPLE_EMBEDDING);
 
     assertThat(calls)
         .containsExactly(
@@ -56,15 +58,15 @@ class VectorColumnsTest {
   }
 
   @Test
-  void rendersVectorLiteralsForVectorColumnsOnly() {
-    var configuration = configuration(PostgreSQLTemplates.builder());
+  void rendersVectorLiteralForVectorColumnOfMixedTable() {
+    var configuration = createVectorOnlyConfiguration(PostgreSQLTemplates.builder());
     configuration.setUseLiterals(true);
 
     var sql =
         new SQLQuery<Void>(configuration)
             .select(mixedDocument.id)
             .from(mixedDocument)
-            .orderBy(mixedDocument.embedding.cosineDistance(VECTOR).asc())
+            .orderBy(mixedDocument.embedding.cosineDistance(SAMPLE_EMBEDDING).asc())
             .getSQL()
             .getSQL();
 
@@ -72,13 +74,30 @@ class VectorColumnsTest {
   }
 
   @Test
-  void bindsTheVectorTypeForValuesInsertedWithoutColumns() {
-    var configuration = configuration(PostgreSQLTemplates.builder());
+  void rendersVectorLiteralForConstantVectorWrittenBeforeTheColumn() {
+    var configuration = createVectorOnlyConfiguration(PostgreSQLTemplates.builder());
+    configuration.setUseLiterals(true);
+
+    var sql =
+        new SQLUpdateClause((Connection) null, configuration, mixedDocument)
+            .set(
+                mixedDocument.score,
+                createConstantVector(SAMPLE_EMBEDDING).cosineDistance(mixedDocument.embedding))
+            .getSQL()
+            .get(0)
+            .getSQL();
+
+    assertThat(sql).endsWith("set score = ('[1.0,0.0,0.5]'::vector <=> embedding)");
+  }
+
+  @Test
+  void rendersVectorLiteralForValuesInsertedWithoutColumns() {
+    var configuration = createVectorOnlyConfiguration(PostgreSQLTemplates.builder());
     configuration.setUseLiterals(true);
 
     var sql =
         new SQLInsertClause((Connection) null, configuration, QDocument.document)
-            .values(1L, "title", VECTOR)
+            .values(1L, "title", SAMPLE_EMBEDDING)
             .getSQL()
             .get(0)
             .getSQL();
@@ -86,7 +105,7 @@ class VectorColumnsTest {
     assertThat(sql).endsWith("values (1, 'title', '[1.0,0.0,0.5]'::vector)");
   }
 
-  private static PreparedStatement recordingStatement(List<String> calls) {
+  private static PreparedStatement createCallRecordingStatement(List<String> calls) {
     var connection =
         (Connection)
             Proxy.newProxyInstance(

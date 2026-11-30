@@ -13,6 +13,17 @@
  */
 package fluentq.sql.vector;
 
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createCockroachDBOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createDB2OperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createDuckDBOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createMariaDBOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createMySQLOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createOracleOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createPGvectorOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createSQLServerOperatorTemplates;
+import static fluentq.sql.vector.VectorOperatorSqlPatterns.createSingleStoreOperatorTemplates;
+
+import fluentq.core.types.Operator;
 import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.DB2Templates;
 import fluentq.sql.DuckDBTemplates;
@@ -23,7 +34,10 @@ import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLServer2012Templates;
 import fluentq.sql.SQLTemplatesExtension;
 import fluentq.sql.SingleStoreTemplates;
+import fluentq.sql.types.Type;
 import fluentq.vector.VectorOps;
+import java.util.Map;
+import java.util.function.Consumer;
 
 /** Adds the vector distance patterns and binds the vector types of vector columns. */
 public final class VectorTemplatesExtension implements SQLTemplatesExtension {
@@ -31,56 +45,39 @@ public final class VectorTemplatesExtension implements SQLTemplatesExtension {
   @Override
   public void register(Registry registry) {
     registry
-        .dialect(
+        .registerDialect(
             PostgreSQLTemplates.class,
-            c ->
-                c.addColumnType(PGvectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createPGvectorOperatorTemplates()))
-        .dialect(
+            vector(PGvectorType.DEFAULT, createPGvectorOperatorTemplates()))
+        .registerDialect(
             CockroachDBTemplates.class,
-            c ->
-                c.addColumnType(PGvectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createCockroachDBOperatorTemplates()))
-        .dialect(
-            MySQLTemplates.class,
-            c ->
-                c.addColumnType(
-                        MySQLVectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createMySQLOperatorTemplates()))
-        .dialect(
+            vector(PGvectorType.DEFAULT, createCockroachDBOperatorTemplates()))
+        .registerDialect(
+            MySQLTemplates.class, vector(MySQLVectorType.DEFAULT, createMySQLOperatorTemplates()))
+        .registerDialect(
             MariaDBTemplates.class,
-            c ->
-                c.addColumnType(
-                        MariaDBVectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createMariaDBOperatorTemplates()))
-        .dialect(
+            vector(MariaDBVectorType.DEFAULT, createMariaDBOperatorTemplates()))
+        .registerDialect(
             SingleStoreTemplates.class,
-            c ->
-                c.addColumnType(
-                        SingleStoreVectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createSingleStoreOperatorTemplates()))
-        .dialect(
+            vector(SingleStoreVectorType.DEFAULT, createSingleStoreOperatorTemplates()))
+        .registerDialect(
             OracleTemplates.class,
-            c ->
-                c.addColumnType(
-                        OracleVectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createOracleOperatorTemplates()))
-        .dialect(
+            vector(OracleVectorType.DEFAULT, createOracleOperatorTemplates()))
+        .registerDialect(
             SQLServer2012Templates.class,
-            c ->
-                c.addColumnType(
-                        SQLServerVectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createSQLServerOperatorTemplates()))
-        .dialect(
-            DB2Templates.class,
-            c ->
-                c.addColumnType(DB2VectorType.DEFAULT, VectorColumns::isVector, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createDB2OperatorTemplates()))
-        .dialect(
+            vector(SQLServerVectorType.DEFAULT, createSQLServerOperatorTemplates()))
+        .registerDialect(
+            DB2Templates.class, vector(DB2VectorType.DEFAULT, createDB2OperatorTemplates()))
+        .registerDialect(
             DuckDBTemplates.class,
             c ->
-                c.addColumnType(
+                c.bindTypeToColumns(
                         DuckDBVectorType.DEFAULT, VectorColumns::isVectorPath, VectorOps.values())
-                    .add(VectorOperatorSqlPatterns.createDuckDBOperatorTemplates()));
+                    .add(createDuckDBOperatorTemplates()));
+  }
+
+  private static Consumer<Contribution> vector(Type<?> type, Map<Operator, String> patterns) {
+    return c ->
+        c.bindTypeToColumns(type, VectorColumns::isVectorByColumnTypeOrPath, VectorOps.values())
+            .add(patterns);
   }
 }

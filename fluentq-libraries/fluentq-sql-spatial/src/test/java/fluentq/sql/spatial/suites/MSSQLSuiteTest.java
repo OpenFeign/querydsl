@@ -1,6 +1,6 @@
 package fluentq.sql.spatial.suites;
 
-import static fluentq.sql.spatial.SpatialDialects.spatial;
+import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 
 import fluentq.sql.Connections;
 import fluentq.sql.SQLServer2008Templates;
@@ -19,6 +19,7 @@ public class MSSQLSuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initSQLServer();
-    Connections.initConfiguration(spatial(SQLServer2008Templates.builder().newLineToSingleSpace()));
+    Connections.initConfiguration(
+        buildWithOnlySpatialExtension(SQLServer2008Templates.builder().newLineToSingleSpace()));
   }
 }

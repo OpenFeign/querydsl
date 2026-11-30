@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.OracleTemplates;
 import fluentq.sql.SQLTemplates;
@@ -33,7 +33,7 @@ class OracleVectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(OracleTemplates.builder());
+    return buildWithOnlyVectorExtension(OracleTemplates.builder());
   }
 
   @Override

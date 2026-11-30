@@ -14,7 +14,7 @@
 package fluentq.sql.vector;
 
 import static fluentq.sql.vector.QMixedDocument.mixedDocument;
-import static fluentq.sql.vector.VectorDialects.configuration;
+import static fluentq.sql.vector.VectorDialects.createVectorOnlyConfiguration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.PostgreSQLTemplates;
@@ -32,11 +32,12 @@ class PostgreSQLMixedColumnsTest {
         statement.execute("create extension if not exists vector");
         statement.execute("drop table if exists mixed_document");
         statement.execute(
-            "create table mixed_document (id bigint primary key, embedding vector(3), scores"
-                + " real[], weights real[])");
+            "create table mixed_document (id bigint primary key, score double precision,"
+                + " embedding vector(3), scores real[], weights real[])");
       }
       var queryFactory =
-          new SQLQueryFactory(configuration(PostgreSQLTemplates.builder()), () -> connection);
+          new SQLQueryFactory(
+              createVectorOnlyConfiguration(PostgreSQLTemplates.builder()), () -> connection);
 
       queryFactory
           .insert(mixedDocument)

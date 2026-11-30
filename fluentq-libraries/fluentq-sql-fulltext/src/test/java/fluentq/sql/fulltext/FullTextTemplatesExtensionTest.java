@@ -13,7 +13,7 @@
  */
 package fluentq.sql.fulltext;
 
-import static fluentq.sql.SQLDialects.dialectsWith;
+import static fluentq.sql.SQLDialects.findDialectsContributedBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.Configuration;
@@ -30,7 +30,7 @@ class FullTextTemplatesExtensionTest {
   @Test
   void registersForTheSupportedDialectsOnly() {
     assertThat(
-            dialectsWith(
+            findDialectsContributedBy(
                 new FullTextTemplatesExtension(),
                 templates ->
                     Arrays.stream(FullTextOps.values())

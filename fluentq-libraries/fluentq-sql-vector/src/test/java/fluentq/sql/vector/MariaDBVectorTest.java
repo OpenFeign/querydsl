@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.MariaDBTemplates;
 import fluentq.sql.SQLTemplates;
@@ -36,7 +36,7 @@ class MariaDBVectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(MariaDBTemplates.builder());
+    return buildWithOnlyVectorExtension(MariaDBTemplates.builder());
   }
 
   @Override

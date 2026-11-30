@@ -1,6 +1,6 @@
 package fluentq.sql.spatial.suites;
 
-import static fluentq.sql.spatial.SpatialDialects.spatial;
+import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 
 import fluentq.sql.Connections;
 import fluentq.sql.MariaDBTemplates;
@@ -19,6 +19,7 @@ public class MariaDBSuiteTest extends AbstractSuite {
   @BeforeAll
   public static void setUp() throws Exception {
     Connections.initMariaDB();
-    Connections.initConfiguration(spatial(MariaDBTemplates.builder().newLineToSingleSpace()));
+    Connections.initConfiguration(
+        buildWithOnlySpatialExtension(MariaDBTemplates.builder().newLineToSingleSpace()));
   }
 }

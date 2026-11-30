@@ -30,6 +30,6 @@ class MariaDBFullTextTest extends AbstractMatchAgainstTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return FullTextDialects.mariaDB();
+    return FullTextDialects.buildMariaDBFullTextTemplates();
   }
 }

@@ -11,8 +11,11 @@ public interface ProductDao {
 
   List<Product> findAll(Predicate... where);
 
-  List<String> findSimilarNames(
-      float[] embedding, String category, Geometry<?> near, double maxDistance);
+  List<String> findProductNamesByEmbeddingSimilarity(
+      float[] embedding,
+      String category,
+      Geometry<?> supplierSearchPoint,
+      double maxSupplierDistance);
 
   Product save(Product p);
 

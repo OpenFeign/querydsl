@@ -13,7 +13,7 @@
  */
 package fluentq.sql.vector;
 
-import static fluentq.sql.vector.VectorDialects.vector;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLTemplates;
@@ -48,7 +48,7 @@ class PostgreSQLVectorTest extends AbstractSQLVectorTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return vector(PostgreSQLTemplates.builder());
+    return buildWithOnlyVectorExtension(PostgreSQLTemplates.builder());
   }
 
   @Override
