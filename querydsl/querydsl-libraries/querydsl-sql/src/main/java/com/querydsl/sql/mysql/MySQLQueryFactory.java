@@ -21,6 +21,7 @@ import com.querydsl.sql.Configuration;
 import com.querydsl.sql.MySQLTemplates;
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.SQLTemplates;
+import com.querydsl.sql.dml.SQLInsertClause;
 import java.sql.Connection;
 import java.util.function.Supplier;
 
@@ -31,7 +32,7 @@ import java.util.function.Supplier;
  */
 @Deprecated
 public class MySQLQueryFactory extends AbstractSQLQueryFactory<MySQLQuery<?>>
-    implements MySQLCompatibleQueryFactory {
+    implements MySQLCompatibleQueryFactory<SQLInsertClause> {
 
   public MySQLQueryFactory(Configuration configuration, Supplier<Connection> connection) {
     super(configuration, connection);
@@ -48,6 +49,10 @@ public class MySQLQueryFactory extends AbstractSQLQueryFactory<MySQLQuery<?>>
   @Override
   public MySQLQuery<?> query() {
     return new MySQLQuery<Void>(connection, configuration);
+  }
+
+  public MySQLReplaceClause replace(RelationalPath<?> entity) {
+    return new MySQLReplaceClause(getConnection(), configuration, entity);
   }
 
   @Override

@@ -17,10 +17,12 @@ import com.querydsl.core.DefaultQueryMetadata;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.r2dbc.AbstractR2DBCQuery;
 import com.querydsl.r2dbc.Configuration;
 import com.querydsl.r2dbc.R2DBCConnectionProvider;
 import com.querydsl.r2dbc.SQLServerTemplates;
 import com.querydsl.r2dbc.SQLTemplates;
+import com.querydsl.sql.mssql.SQLServerCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -32,7 +34,8 @@ import io.r2dbc.spi.Connection;
  * @author mc_fish
  */
 @Deprecated
-public class R2DBCSQLServerQuery<T> extends AbstractR2DBCSQLServerQuery<T, R2DBCSQLServerQuery<T>> {
+public class R2DBCSQLServerQuery<T> extends AbstractR2DBCQuery<T, R2DBCSQLServerQuery<T>>
+    implements SQLServerCommonQuery<R2DBCSQLServerQuery<T>> {
 
   public R2DBCSQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());

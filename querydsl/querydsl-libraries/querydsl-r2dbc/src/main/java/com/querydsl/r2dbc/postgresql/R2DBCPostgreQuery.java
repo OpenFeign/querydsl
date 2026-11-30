@@ -17,10 +17,12 @@ import com.querydsl.core.DefaultQueryMetadata;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.r2dbc.AbstractR2DBCQuery;
 import com.querydsl.r2dbc.Configuration;
 import com.querydsl.r2dbc.PostgreSQLTemplates;
 import com.querydsl.r2dbc.R2DBCConnectionProvider;
 import com.querydsl.r2dbc.SQLTemplates;
+import com.querydsl.sql.postgresql.PostgreSQLCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -31,7 +33,8 @@ import io.r2dbc.spi.Connection;
  * @param <T> the result type
  */
 @Deprecated
-public class R2DBCPostgreQuery<T> extends AbstractR2DBCPostgreQuery<T, R2DBCPostgreQuery<T>> {
+public class R2DBCPostgreQuery<T> extends AbstractR2DBCQuery<T, R2DBCPostgreQuery<T>>
+    implements PostgreSQLCommonQuery<R2DBCPostgreQuery<T>> {
 
   public R2DBCPostgreQuery(Connection conn) {
     this(conn, new Configuration(PostgreSQLTemplates.DEFAULT), new DefaultQueryMetadata());

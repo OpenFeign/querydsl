@@ -36,6 +36,7 @@ import com.querydsl.sql.ColumnMetadata;
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.SQLBindings;
 import com.querydsl.sql.dml.DefaultMapper;
+import com.querydsl.sql.dml.FlaggedClause;
 import com.querydsl.sql.dml.Mapper;
 import io.r2dbc.spi.Batch;
 import io.r2dbc.spi.Connection;
@@ -62,7 +63,7 @@ import reactor.core.publisher.Mono;
  */
 @Deprecated
 public abstract class AbstractR2DBCInsertClause<C extends AbstractR2DBCInsertClause<C>>
-    extends AbstractR2DBCClause<C> implements ReactiveInsertClause<C> {
+    extends AbstractR2DBCClause<C> implements ReactiveInsertClause<C>, FlaggedClause<C> {
 
   protected static final Logger logger =
       Logger.getLogger(AbstractR2DBCInsertClause.class.getName());

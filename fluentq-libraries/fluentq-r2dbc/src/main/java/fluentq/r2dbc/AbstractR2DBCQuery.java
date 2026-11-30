@@ -14,7 +14,6 @@
 package fluentq.r2dbc;
 
 import fluentq.core.DefaultQueryMetadata;
-import fluentq.core.QueryException;
 import fluentq.core.QueryFlag;
 import fluentq.core.QueryMetadata;
 import fluentq.core.support.QueryMixin;
@@ -29,6 +28,8 @@ import fluentq.core.types.dsl.Wildcard;
 import fluentq.r2dbc.binding.BindMarkers;
 import fluentq.r2dbc.binding.BindTarget;
 import fluentq.r2dbc.binding.StatementWrapper;
+import fluentq.sql.RowLockingQuery;
+import fluentq.sql.RowLockingSyntax;
 import fluentq.sql.StatementOptions;
 import io.r2dbc.spi.ColumnMetadata;
 import io.r2dbc.spi.Connection;
@@ -57,7 +58,7 @@ import reactor.core.publisher.Mono;
  * @author mc_fish
  */
 public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
-    extends ProjectableR2DBCQuery<T, Q> {
+    extends ProjectableR2DBCQuery<T, Q> implements RowLockingQuery<Q> {
 
   protected static final String PARENT_CONTEXT =
       AbstractR2DBCQuery.class.getName() + "#PARENT_CONTEXT";
@@ -127,55 +128,15 @@ public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
     return unsafeCount();
   }
 
-  /**
-   * If you use forUpdate() with a backend that uses page or row locks, rows examined by the query
-   * are write-locked until the end of the current transaction.
-   *
-   * <p>Not supported for SQLite and CUBRID
-   *
-   * @return the current object
-   */
-  public Q forUpdate() {
-    var forUpdateFlag = configuration.getTemplates().getForUpdateFlag();
-    return addFlag(forUpdateFlag);
-  }
-
-  /**
-   * FOR SHARE causes the rows retrieved by the SELECT statement to be locked as though for update.
-   *
-   * <p>Supported by MySQL, PostgreSQL, SQLServer.
-   *
-   * @return the current object
-   * @throws QueryException if the FOR SHARE is not supported.
-   */
-  public Q forShare() {
-    return forShare(false);
-  }
-
-  /**
-   * FOR SHARE causes the rows retrieved by the SELECT statement to be locked as though for update.
-   *
-   * <p>Supported by MySQL, PostgreSQL, SQLServer.
-   *
-   * @param fallbackToForUpdate if the FOR SHARE is not supported and this parameter is <code>true
-   *     </code>, the {@link #forUpdate()} functionality will be used.
-   * @return the current object
-   * @throws QueryException if the FOR SHARE is not supported and <i>fallbackToForUpdate</i> is set
-   *     to <code>false</code>.
-   */
-  public Q forShare(boolean fallbackToForUpdate) {
-    var sqlTemplates = configuration.getTemplates();
-
-    if (sqlTemplates.isForShareSupported()) {
-      var forShareFlag = sqlTemplates.getForShareFlag();
-      return addFlag(forShareFlag);
-    }
-
-    if (fallbackToForUpdate) {
-      return forUpdate();
-    }
-
-    throw new QueryException("Using forShare() is not supported");
+  @Override
+  public RowLockingSyntax getRowLockingSyntax() {
+    var templates = configuration.getTemplates();
+    return new RowLockingSyntax(
+        templates.getForUpdateFlag(),
+        templates.getForShareFlag(),
+        templates.isForShareSupported(),
+        templates.getNoWaitFlag(),
+        templates::quoteIdentifier);
   }
 
   @Override

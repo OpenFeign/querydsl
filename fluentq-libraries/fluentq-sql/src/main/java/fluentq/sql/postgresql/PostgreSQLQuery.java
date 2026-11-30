@@ -17,6 +17,7 @@ import fluentq.core.DefaultQueryMetadata;
 import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
+import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.Configuration;
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLTemplates;
@@ -30,7 +31,8 @@ import java.util.function.Supplier;
  *
  * @param <T> the result type
  */
-public class PostgreSQLQuery<T> extends AbstractPostgreSQLQuery<T, PostgreSQLQuery<T>> {
+public class PostgreSQLQuery<T> extends AbstractSQLQuery<T, PostgreSQLQuery<T>>
+    implements PostgreSQLCommonQuery<PostgreSQLQuery<T>> {
 
   public PostgreSQLQuery(Connection conn) {
     this(conn, new Configuration(PostgreSQLTemplates.DEFAULT), new DefaultQueryMetadata());

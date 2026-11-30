@@ -13,10 +13,8 @@
  */
 package fluentq.r2dbc.mysql;
 
-import fluentq.core.QueryFlag.Position;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
-import fluentq.core.types.ExpressionUtils;
 import fluentq.core.types.dsl.Expressions;
 import fluentq.r2dbc.AbstractR2DBCQueryFactory;
 import fluentq.r2dbc.Configuration;
@@ -25,13 +23,15 @@ import fluentq.r2dbc.R2DBCConnectionProvider;
 import fluentq.r2dbc.SQLTemplates;
 import fluentq.r2dbc.dml.R2DBCInsertClause;
 import fluentq.sql.RelationalPath;
+import fluentq.sql.mysql.MySQLCompatibleQueryFactory;
 
 /**
  * MySQL specific implementation of SQLQueryFactory
  *
  * @author mc_fish
  */
-public class R2DBCMySQLQueryFactory extends AbstractR2DBCQueryFactory<R2DBCMySQLQuery<?>> {
+public class R2DBCMySQLQueryFactory extends AbstractR2DBCQueryFactory<R2DBCMySQLQuery<?>>
+    implements MySQLCompatibleQueryFactory<R2DBCInsertClause> {
 
   public R2DBCMySQLQueryFactory(Configuration configuration, R2DBCConnectionProvider connection) {
     super(configuration, connection);
@@ -45,73 +45,10 @@ public class R2DBCMySQLQueryFactory extends AbstractR2DBCQueryFactory<R2DBCMySQL
     this(new Configuration(templates), connection);
   }
 
-  /**
-   * Create a INSERT IGNORE INTO clause
-   *
-   * @param entity table to insert to
-   * @return insert clause
-   */
-  public R2DBCInsertClause insertIgnore(RelationalPath<?> entity) {
-    var insert = insert(entity);
-    insert.addFlag(Position.START_OVERRIDE, "insert ignore into ");
-    return insert;
-  }
-
-  /**
-   * Create a INSERT ... ON DUPLICATE KEY UPDATE clause
-   *
-   * @param entity table to insert to
-   * @param clause clause
-   * @return insert clause
-   */
-  public R2DBCInsertClause insertOnDuplicateKeyUpdate(RelationalPath<?> entity, String clause) {
-    var insert = insert(entity);
-    insert.addFlag(Position.END, " on duplicate key update " + clause);
-    return insert;
-  }
-
-  /**
-   * Create a INSERT ... ON DUPLICATE KEY UPDATE clause
-   *
-   * @param entity table to insert to
-   * @param clause clause
-   * @return insert clause
-   */
-  public R2DBCInsertClause insertOnDuplicateKeyUpdate(
-      RelationalPath<?> entity, Expression<?> clause) {
-    var insert = insert(entity);
-    insert.addFlag(
-        Position.END,
-        ExpressionUtils.template(String.class, " on duplicate key update {0}", clause));
-    return insert;
-  }
-
-  /**
-   * Create a INSERT ... ON DUPLICATE KEY UPDATE clause
-   *
-   * @param entity table to insert to
-   * @param clauses clauses
-   * @return insert clause
-   */
-  public R2DBCInsertClause insertOnDuplicateKeyUpdate(
-      RelationalPath<?> entity, Expression<?>... clauses) {
-    var insert = insert(entity);
-    var flag = new StringBuilder(" on duplicate key update ");
-    for (var i = 0; i < clauses.length; i++) {
-      flag.append(i > 0 ? ", " : "").append("{").append(i).append("}");
-    }
-    insert.addFlag(Position.END, ExpressionUtils.template(String.class, flag.toString(), clauses));
-    return insert;
-  }
-
   @Override
   public R2DBCMySQLQuery<?> query() {
     return new R2DBCMySQLQuery<Void>(connection, configuration);
   }
-
-  //    public MyR2DBCReplaceClause replace(RelationalPath<?> entity) {
-  //        return new MyR2DBCReplaceClause(connection.getConnection(), configuration, entity);
-  //    }
 
   @Override
   public <T> R2DBCMySQLQuery<T> select(Expression<T> expr) {

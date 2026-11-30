@@ -1,67 +1,16 @@
-/*
- * Copyright 2015, The FluentQ Team (http://www.fluentq.com/team)
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- * http://www.apache.org/licenses/LICENSE-2.0
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 package fluentq.sql.mysql;
 
 import fluentq.core.JoinFlag;
 import fluentq.core.QueryFlag.Position;
-import fluentq.core.QueryMetadata;
-import fluentq.sql.AbstractSQLQuery;
-import fluentq.sql.Configuration;
-import fluentq.sql.SQLQuery;
+import fluentq.sql.FlaggedSQLQuery;
 import java.io.File;
-import java.sql.Connection;
-import java.util.function.Supplier;
 
 /**
- * {@code MySQLQuery} provides MySQL related extensions to SQLQuery.
+ * MySQL extensions, shared by the JDBC and the R2DBC queries
  *
- * @author tiwe
- * @see SQLQuery
- * @param <T> result type
- * @param <C> the concrete subtype
+ * @param <Q> concrete query type
  */
-public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
-    extends AbstractSQLQuery<T, C> {
-
-  protected static final String WITH_ROLLUP = "\nwith rollup ";
-
-  protected static final String STRAIGHT_JOIN = "straight_join ";
-
-  protected static final String SQL_SMALL_RESULT = "sql_small_result ";
-
-  protected static final String SQL_NO_CACHE = "sql_no_cache ";
-
-  protected static final String LOCK_IN_SHARE_MODE = "\nlock in share mode ";
-
-  protected static final String HIGH_PRIORITY = "high_priority ";
-
-  protected static final String SQL_CALC_FOUND_ROWS = "sql_calc_found_rows ";
-
-  protected static final String SQL_CACHE = "sql_cache ";
-
-  protected static final String SQL_BUFFER_RESULT = "sql_buffer_result ";
-
-  protected static final String SQL_BIG_RESULT = "sql_big_result ";
-
-  public AbstractMySQLQuery(Connection conn, Configuration configuration, QueryMetadata metadata) {
-    super(conn, configuration, metadata);
-  }
-
-  public AbstractMySQLQuery(
-      Supplier<Connection> connProvider, Configuration configuration, QueryMetadata metadata) {
-    super(connProvider, configuration, metadata);
-  }
+public interface MySQLCommonQuery<Q extends MySQLCommonQuery<Q>> extends FlaggedSQLQuery<Q> {
 
   /**
    * For SQL_BIG_RESULT, MySQL directly uses disk-based temporary tables if needed, and prefers
@@ -69,8 +18,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C bigResult() {
-    return addFlag(Position.AFTER_SELECT, SQL_BIG_RESULT);
+  default Q bigResult() {
+    return addFlag(Position.AFTER_SELECT, "sql_big_result ");
   }
 
   /**
@@ -81,8 +30,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C bufferResult() {
-    return addFlag(Position.AFTER_SELECT, SQL_BUFFER_RESULT);
+  default Q bufferResult() {
+    return addFlag(Position.AFTER_SELECT, "sql_buffer_result ");
   }
 
   /**
@@ -91,8 +40,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C cache() {
-    return addFlag(Position.AFTER_SELECT, SQL_CACHE);
+  default Q cache() {
+    return addFlag(Position.AFTER_SELECT, "sql_cache ");
   }
 
   /**
@@ -102,8 +51,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C calcFoundRows() {
-    return addFlag(Position.AFTER_SELECT, SQL_CALC_FOUND_ROWS);
+  default Q calcFoundRows() {
+    return addFlag(Position.AFTER_SELECT, "sql_calc_found_rows ");
   }
 
   /**
@@ -112,8 +61,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C highPriority() {
-    return addFlag(Position.AFTER_SELECT, HIGH_PRIORITY);
+  default Q highPriority() {
+    return addFlag(Position.AFTER_SELECT, "high_priority ");
   }
 
   /**
@@ -122,7 +71,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    * @param var variable name
    * @return the current object
    */
-  public C into(String var) {
+  default Q into(String var) {
     return addFlag(Position.END, "\ninto " + var);
   }
 
@@ -132,7 +81,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    * @param file file to write to
    * @return the current object
    */
-  public C intoDumpfile(File file) {
+  default Q intoDumpfile(File file) {
     return addFlag(Position.END, "\ninto dumpfile '" + file.getPath() + "'");
   }
 
@@ -143,7 +92,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    * @param file file to write to
    * @return the current object
    */
-  public C intoOutfile(File file) {
+  default Q intoOutfile(File file) {
     return addFlag(Position.END, "\ninto outfile '" + file.getPath() + "'");
   }
 
@@ -153,8 +102,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C lockInShareMode() {
-    return addFlag(Position.END, LOCK_IN_SHARE_MODE);
+  default Q lockInShareMode() {
+    return addFlag(Position.END, "\nlock in share mode ");
   }
 
   /**
@@ -163,8 +112,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C noCache() {
-    return addFlag(Position.AFTER_SELECT, SQL_NO_CACHE);
+  default Q noCache() {
+    return addFlag(Position.AFTER_SELECT, "sql_no_cache ");
   }
 
   /**
@@ -173,8 +122,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C smallResult() {
-    return addFlag(Position.AFTER_SELECT, SQL_SMALL_RESULT);
+  default Q smallResult() {
+    return addFlag(Position.AFTER_SELECT, "sql_small_result ");
   }
 
   /**
@@ -184,8 +133,8 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C straightJoin() {
-    return addFlag(Position.AFTER_SELECT, STRAIGHT_JOIN);
+  default Q straightJoin() {
+    return addFlag(Position.AFTER_SELECT, "straight_join ");
   }
 
   /**
@@ -196,7 +145,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    * @param indexes index names
    * @return the current object
    */
-  public C forceIndex(String... indexes) {
+  default Q forceIndex(String... indexes) {
     return addJoinFlag(" force index (" + String.join(", ", indexes) + ")", JoinFlag.Position.END);
   }
 
@@ -207,7 +156,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    * @param indexes index names
    * @return the current object
    */
-  public C ignoreIndex(String... indexes) {
+  default Q ignoreIndex(String... indexes) {
     return addJoinFlag(" ignore index (" + String.join(", ", indexes) + ")", JoinFlag.Position.END);
   }
 
@@ -218,7 +167,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    * @param indexes index names
    * @return the current object
    */
-  public C useIndex(String... indexes) {
+  default Q useIndex(String... indexes) {
     return addJoinFlag(" use index (" + String.join(", ", indexes) + ")", JoinFlag.Position.END);
   }
 
@@ -231,7 +180,7 @@ public abstract class AbstractMySQLQuery<T, C extends AbstractMySQLQuery<T, C>>
    *
    * @return the current object
    */
-  public C withRollup() {
-    return addFlag(Position.AFTER_GROUP_BY, WITH_ROLLUP);
+  default Q withRollup() {
+    return addFlag(Position.AFTER_GROUP_BY, "\nwith rollup ");
   }
 }

@@ -17,6 +17,7 @@ import fluentq.core.DefaultQueryMetadata;
 import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
+import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.Configuration;
 import fluentq.sql.MySQLTemplates;
 import fluentq.sql.SQLTemplates;
@@ -30,7 +31,8 @@ import java.util.function.Supplier;
  *
  * @param <T> the result type
  */
-public class MySQLQuery<T> extends AbstractMySQLQuery<T, MySQLQuery<T>> {
+public class MySQLQuery<T> extends AbstractSQLQuery<T, MySQLQuery<T>>
+    implements MySQLCommonQuery<MySQLQuery<T>> {
   public MySQLQuery(Connection conn) {
     this(conn, new Configuration(MySQLTemplates.DEFAULT), new DefaultQueryMetadata());
   }

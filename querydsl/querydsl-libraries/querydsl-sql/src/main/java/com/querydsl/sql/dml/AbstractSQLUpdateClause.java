@@ -19,13 +19,11 @@ import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.QueryModifiers;
-import com.querydsl.core.Tuple;
 import com.querydsl.core.dml.UpdateClause;
 import com.querydsl.core.types.ConstantImpl;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.Projections;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.SQLBindings;
@@ -53,7 +51,7 @@ import org.jetbrains.annotations.Range;
  */
 @Deprecated
 public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<C>>
-    extends AbstractSQLClause<C> implements UpdateClause<C> {
+    extends AbstractSQLClause<C> implements UpdateClause<C>, DmlClauseWithReturning {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLUpdateClause.class.getName());
 
@@ -199,7 +197,7 @@ public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<
     return stmts.values();
   }
 
-  /** Return the given projection for each updated row, where the dialect supports RETURNING */
+  @Override
   public <T> SQLReturning<T> returning(Expression<T> expr) {
     var projection = SQLReturning.projection(expr);
     return new SQLReturning<>(
@@ -217,10 +215,6 @@ public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<
                   }
                 }),
         () -> createBindings(metadata, serializeReturning(projection)));
-  }
-
-  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
-    return returning(Projections.tuple(exprs));
   }
 
   protected List<SQLSerializer> serializeReturning(Expression<?> projection) {

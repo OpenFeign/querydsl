@@ -3,6 +3,7 @@ import sys
 import os
 import subprocess
 import re
+import json
 import tempfile
 
 def print_help():
@@ -44,45 +45,6 @@ def translate_content(filename, content):
         content = content.replace('querydsl', 'fluentq')
         return content
 
-EXTENSION_CLASS_BY_MODULE = {
-    'json': 'fluentq.sql.json.JsonTemplatesExtension',
-    'spatial': 'fluentq.sql.spatial.SpatialTemplatesExtension',
-    'vector': 'fluentq.sql.vector.VectorTemplatesExtension',
-    'fulltext': 'fluentq.sql.fulltext.FullTextTemplatesExtension',
-}
-
-REMOVED_TEMPLATES_PATH_PATTERN = re.compile(
-    r'fluentq-libraries/fluentq-sql-(json|spatial|vector|fulltext)/src/main/java/fluentq/sql/\1/'
-    r'(\w+Templates|GeoDBWkbType)\.java')
-
-def find_manual_port_target(path):
-    match = REMOVED_TEMPLATES_PATH_PATTERN.fullmatch(path)
-    if not match or os.path.exists(path):
-        return None
-    if match.group(2).startswith('GeoDB'):
-        return 'nothing: GeoDB support was dropped on 8.x'
-    return EXTENSION_CLASS_BY_MODULE[match.group(1)]
-
-def split_manual_ports(patch_text):
-    blocks = re.split(r'^(?=diff --git )', patch_text, flags=re.MULTILINE)
-    kept_blocks, manual_ports = [], []
-    for block in blocks:
-        match = re.match(r'diff --git a/(\S+)', block)
-        target = find_manual_port_target(match.group(1)) if match else None
-        if target:
-            manual_ports.append((match.group(1), target, block))
-        else:
-            kept_blocks.append(block)
-    return ''.join(kept_blocks), manual_ports
-
-def report_manual_ports_and_exit(manual_ports):
-    if not manual_ports:
-        return
-    print("\nThese master templates no longer exist on 8.x; port their hunks by hand:")
-    for path, target, _ in manual_ports:
-        print(f"  port manually: {path}.rej -> {target}")
-    sys.exit(2)
-
 def translate_patch(patch_text):
     # Split the patch by the start of each file diff
     blocks = re.split(r'^(diff --git .*)', patch_text, flags=re.MULTILINE)
@@ -90,12 +52,12 @@ def translate_patch(patch_text):
     translated_blocks = []
     # The first element is metadata before the first diff block
     if blocks and not blocks[0].startswith('diff --git'):
-        translated_blocks.append(blocks[0])
+        translated_blocks.append(("", blocks[0]))
         blocks = blocks[1:]
-        
+
     for i in range(0, len(blocks), 2):
         if i + 1 >= len(blocks):
-            translated_blocks.append(blocks[i])
+            translated_blocks.append(("", blocks[i]))
             break
         header = blocks[i]
         body = blocks[i+1]
@@ -129,9 +91,48 @@ def translate_patch(patch_text):
                 translated_body_lines.append(line)
             body = '\n'.join(translated_body_lines) + '\n'
             
-        translated_blocks.append(header + body)
-        
-    return ''.join(translated_blocks)
+        translated_blocks.append((original_path, header + body))
+
+    return translated_blocks
+
+def load_split_map():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'split-map.json')
+    with open(path, 'r', encoding='utf-8') as f:
+        return json.load(f)
+
+def destination_path(original_path, entry):
+    if entry.get('porting') == 'move':
+        return entry['destination_files'][0]
+    return translate_paths_in_line(original_path)
+
+def redirect_moved_file(file_patch, entry):
+    original_path, text = file_patch
+    return original_path, text.replace(translate_paths_in_line(original_path), entry['destination_files'][0])
+
+def git_apply(file_patches, *flags):
+    if not any(path for path, _ in file_patches):
+        return True, None
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as temp:
+        temp.write(''.join(text for _, text in file_patches))
+    return subprocess.call(['git', 'apply', *flags, temp.name]) == 0, temp.name
+
+def report_split_files_needing_manual_port(file_patches, split_map):
+    needs_manual_port = False
+    for original_path, _ in file_patches:
+        entry = split_map[original_path]
+        translated_file_path = destination_path(original_path, entry)
+        rejected = os.path.exists(translated_file_path + '.rej')
+        if entry['porting'] == 'manual' or rejected:
+            needs_manual_port = True
+            print(f"PORT MANUALLY: {original_path}")
+        else:
+            print(f"CHECK: {original_path}")
+        for destination_file in entry['destination_files']:
+            print(f"    -> {destination_file}")
+        print(f"    {entry['porting_note']}")
+        if rejected:
+            print(f"    rejected hunks: {translated_file_path}.rej")
+    return needs_manual_port
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'):
@@ -157,34 +158,42 @@ def main():
             
     # 2. Translate patch
     print("Translating paths and package namespaces to fluentQ...")
-    translated_patch, manual_ports = split_manual_ports(translate_patch(patch_text))
-    for path, _, block in manual_ports:
-        with open(path + '.rej', 'w', encoding='utf-8') as f:
-            f.write(block)
-    if 'diff --git' not in translated_patch:
-        report_manual_ports_and_exit(manual_ports)
+    file_patches = translate_patch(patch_text)
+    split_map = load_split_map()
+    by_porting = {'manual': [], 'check': [], 'move': [], None: []}
+    for file_patch in file_patches:
+        by_porting[split_map.get(file_patch[0], {}).get('porting')].append(file_patch)
+    manual_file_patches = by_porting['manual']
+    split_file_blocks = by_porting['check'] + [
+        redirect_moved_file(file_patch, split_map[file_patch[0]]) for file_patch in by_porting['move']]
 
-    # 3. Write to temp file and apply
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as temp:
-        temp.write(translated_patch)
-        temp_path = temp.name
-        
+    # 3. Apply the unmapped files atomically, then the split files with --reject
     print(f"Applying translated patch to the working tree...")
-    try:
-        subprocess.check_call(['git', 'apply', temp_path])
-        print("Patch applied successfully!")
-    except subprocess.CalledProcessError as e:
-        print("Error: Failed to apply the translated patch.")
+    applied, temp_path = git_apply(by_porting[None])
+    if not applied:
+        print("Error: Failed to apply the translated patch, the working tree is untouched.")
         print("Please check the generated patch file at:")
         print(f"  {temp_path}")
         sys.exit(1)
-        
-    # Clean up temp file on success
-    try:
+    for original_path, _ in split_file_blocks:
+        stale_rej = destination_path(original_path, split_map[original_path]) + '.rej'
+        if os.path.exists(stale_rej):
+            os.remove(stale_rej)
+    git_apply(split_file_blocks, '--reject')
+
+    if manual_file_patches:
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.manual.patch', delete=False, encoding='utf-8') as manual:
+            manual.write(''.join(text for _, text in manual_file_patches))
+            print(f"Hunks for files that need a manual port on 8.x were not applied, see: {manual.name}")
+    if report_split_files_needing_manual_port(manual_file_patches + split_file_blocks, split_map):
+        print("\nPort the PORT MANUALLY entries by hand (see scripts/split-map.json),")
+        print("then run: python3 scripts/generate-compat-wrappers.py")
+        sys.exit(2)
+    print("Patch applied successfully!")
+
+    if temp_path:
         os.remove(temp_path)
-    except OSError:
-        pass
-        
+
     # 4. Regenerate compatibility wrappers
     print("Regenerating compatibility wrappers...")
     try:
@@ -194,7 +203,6 @@ def main():
         print("Error: Failed to regenerate compatibility wrappers.")
         sys.exit(1)
 
-    report_manual_ports_and_exit(manual_ports)
     print("\nWorkflow completed successfully!")
     print("You can verify the build by running:")
     print("  ./mvnw -Pquickbuild clean install")

@@ -13,6 +13,8 @@
  */
 package fluentq.r2dbc;
 
+import static fluentq.sql.SQLTemplates.RECURSIVE;
+
 import fluentq.core.JoinExpression;
 import fluentq.core.JoinFlag;
 import fluentq.core.QueryFlag;
@@ -284,7 +286,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       var recursive = false;
       for (QueryFlag flag : flags) {
         if (flag.getPosition() == Position.WITH) {
-          if (flag.getFlag() == SQLTemplates.RECURSIVE) {
+          if (flag.getFlag() == RECURSIVE || flag.getFlag() == SQLTemplates.RECURSIVE) {
             recursive = true;
             continue;
           }
@@ -739,7 +741,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       var recursive = false;
       for (QueryFlag flag : flags) {
         if (flag.getPosition() == Position.WITH) {
-          if (flag.getFlag() == SQLTemplates.RECURSIVE) {
+          if (flag.getFlag() == RECURSIVE || flag.getFlag() == SQLTemplates.RECURSIVE) {
             recursive = true;
             continue;
           }

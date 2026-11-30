@@ -18,13 +18,11 @@ import com.querydsl.core.JoinType;
 import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
-import com.querydsl.core.Tuple;
 import com.querydsl.core.dml.InsertClause;
 import com.querydsl.core.types.ConstantImpl;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ParamExpression;
 import com.querydsl.core.types.Path;
-import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.SubQueryExpression;
 import com.querydsl.core.util.CollectionUtils;
 import com.querydsl.core.util.ResultSetAdapter;
@@ -59,7 +57,8 @@ import org.jetbrains.annotations.Nullable;
  */
 @Deprecated
 public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<C>>
-    extends AbstractSQLClause<C> implements InsertClause<C> {
+    extends AbstractSQLClause<C>
+    implements InsertClause<C>, FlaggedClause<C>, DmlClauseWithReturning {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLInsertClause.class.getName());
 
@@ -283,7 +282,7 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
     }
   }
 
-  /** Return the given projection for each inserted row, where the dialect supports RETURNING */
+  @Override
   public <T> SQLReturning<T> returning(Expression<T> expr) {
     var projection = SQLReturning.projection(expr);
     return new SQLReturning<>(
@@ -301,10 +300,6 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
                   }
                 }),
         () -> createBindings(metadata, serializeReturning(projection)));
-  }
-
-  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
-    return returning(Projections.tuple(exprs));
   }
 
   protected List<SQLSerializer> serializeReturning(Expression<?> projection) {

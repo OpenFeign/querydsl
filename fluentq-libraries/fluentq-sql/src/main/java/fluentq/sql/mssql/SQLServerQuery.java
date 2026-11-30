@@ -17,6 +17,7 @@ import fluentq.core.DefaultQueryMetadata;
 import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
+import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.Configuration;
 import fluentq.sql.SQLServerTemplates;
 import fluentq.sql.SQLTemplates;
@@ -31,7 +32,8 @@ import java.util.function.Supplier;
  * @param <T> result type
  * @author tiwe
  */
-public class SQLServerQuery<T> extends AbstractSQLServerQuery<T, SQLServerQuery<T>> {
+public class SQLServerQuery<T> extends AbstractSQLQuery<T, SQLServerQuery<T>>
+    implements SQLServerCommonQuery<SQLServerQuery<T>> {
 
   public SQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());
