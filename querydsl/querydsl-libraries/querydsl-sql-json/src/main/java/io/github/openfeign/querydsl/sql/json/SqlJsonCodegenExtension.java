@@ -14,6 +14,7 @@
 package io.github.openfeign.querydsl.sql.json;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.google.auto.service.AutoService;
 import com.querydsl.codegen.AbstractModule;
 import com.querydsl.codegen.CodegenModule;
 import com.querydsl.codegen.Extension;
@@ -24,6 +25,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** {@code SqlJsonCodegenExtension} maps json and jsonb columns to {@link JsonPath} */
+@AutoService(Extension.class)
 @Deprecated
 public final class SqlJsonCodegenExtension implements Extension {
 

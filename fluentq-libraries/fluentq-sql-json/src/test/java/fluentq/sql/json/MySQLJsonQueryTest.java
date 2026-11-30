@@ -13,6 +13,10 @@
  */
 package fluentq.sql.json;
 
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
+
+import fluentq.sql.MySQLTemplates;
+import fluentq.sql.SQLTemplates;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -28,8 +32,8 @@ class MySQLJsonQueryTest extends AbstractJsonQueryTest {
   }
 
   @Override
-  protected MySQLJsonTemplates createTemplates() {
-    return new MySQLJsonTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyJsonExtension(MySQLTemplates.builder());
   }
 
   @Override

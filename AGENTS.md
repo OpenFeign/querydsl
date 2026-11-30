@@ -40,6 +40,10 @@ The dialect leaf queries extend `AbstractSQLQuery` / `AbstractR2DBCQuery` direct
 
 Every PR that moves more methods into these interfaces must update `scripts/split-map.json`.
 
+### SQL templates removed on 8.x
+
+On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered with `@AutoService`, which writes the `META-INF/services` file at compile time), so their dialect-specific templates (`PostGISTemplates`, `PostgreSQLJsonTemplates`, `PGvectorTemplates`, ...) no longer exist. `scripts/split-map.json` marks each of them `manual` and names the extension class whose `registry.registerDialect(...)` entry gets the change. Changes to the shared helpers (`JsonOperatorSqlPatterns`, `SpatialTemplatesSupport`, `VectorOperatorSqlPatterns`, `FullTextSqlPatterns`) and to the types still apply directly.
+
 ## Build and Verification Commands
 
 ### Essential Build Commands

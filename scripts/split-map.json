@@ -137,5 +137,155 @@
     "porting": "check",
     "destination_files": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLCompatibleQueryFactory.java"],
     "porting_note": "insertIgnore and insertOnDuplicateKeyUpdate come from MySQLCompatibleQueryFactory<R2DBCInsertClause>."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/PostgreSQLJsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the PostgreSQLTemplates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/MySQLJsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the MySQLTemplates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/MariaDBJsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the MariaDBTemplates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/OracleJsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the OracleTemplates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/SQLServerJsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the SQLServer2012Templates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/H2JsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the H2Templates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-json/src/main/java/io/github/openfeign/querydsl/sql/json/SQLiteJsonTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-json/src/main/java/fluentq/sql/json/JsonTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the SQLiteTemplates entry of JsonTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/PostGISTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the PostgreSQLTemplates entry of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/H2GISTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the H2Templates entry of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/MySQLSpatialTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the MySQLTemplates entry of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/MariaDBSpatialTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the MariaDBTemplates entry of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/OracleSpatialTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the OracleTemplates entry of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/SQLServer2008SpatialTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the shared SQL Server contribution of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/TeradataSpatialTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-spatial/src/main/java/fluentq/sql/spatial/SpatialTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns, types and table overrides into the TeradataTemplates entry of SpatialTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/GeoDBTemplates.java": {
+    "porting": "manual",
+    "destination_files": [],
+    "porting_note": "Deleted on 8.x. GeoDB support was dropped; there is nothing to port."
+  },
+  "querydsl-libraries/querydsl-sql-spatial/src/main/java/com/querydsl/sql/spatial/GeoDBWkbType.java": {
+    "porting": "manual",
+    "destination_files": [],
+    "porting_note": "Deleted on 8.x. GeoDB support was dropped; there is nothing to port."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/PGvectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the PostgreSQLTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/CockroachDBVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the CockroachDBTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/MySQLVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the MySQLTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/MariaDBVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the MariaDBTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/SingleStoreVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the SingleStoreTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/OracleVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the OracleTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/SQLServerVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the SQLServer2012Templates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/DB2VectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the DB2Templates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-vector/src/main/java/com/querydsl/sql/vector/DuckDBVectorTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-vector/src/main/java/fluentq/sql/vector/VectorTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the DuckDBTemplates entry of VectorTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-fulltext/src/main/java/com/querydsl/sql/fulltext/PostgreSQLFullTextTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-fulltext/src/main/java/fluentq/sql/fulltext/FullTextTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns and types into the PostgreSQLTemplates entry of FullTextTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-fulltext/src/main/java/com/querydsl/sql/fulltext/MySQLFullTextTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-fulltext/src/main/java/fluentq/sql/fulltext/FullTextTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns into the MySQLTemplates entry of FullTextTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-fulltext/src/main/java/com/querydsl/sql/fulltext/MariaDBFullTextTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-fulltext/src/main/java/fluentq/sql/fulltext/FullTextTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns into the MariaDBTemplates entry of FullTextTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-fulltext/src/main/java/com/querydsl/sql/fulltext/SQLServerFullTextTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-fulltext/src/main/java/fluentq/sql/fulltext/FullTextTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns into the SQLServer2012Templates entry of FullTextTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-sql-fulltext/src/main/java/com/querydsl/sql/fulltext/SQLiteFullTextTemplates.java": {
+    "porting": "manual",
+    "destination_files": ["fluentq-libraries/fluentq-sql-fulltext/src/main/java/fluentq/sql/fulltext/FullTextTemplatesExtension.java"],
+    "porting_note": "Deleted on 8.x. Port patterns into the SQLiteTemplates entry of FullTextTemplatesExtension."
   }
 }

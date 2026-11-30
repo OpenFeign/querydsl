@@ -13,6 +13,7 @@
  */
 package fluentq.sql.json;
 
+import com.google.auto.service.AutoService;
 import fluentq.codegen.AbstractModule;
 import fluentq.codegen.CodegenModule;
 import fluentq.codegen.Extension;
@@ -26,6 +27,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** {@code JsonSupport} provides support for j types in code generation */
+@AutoService(Extension.class)
 public final class JsonSupport implements Extension {
 
   private static void registerTypes(TypeMappings typeMappings) {

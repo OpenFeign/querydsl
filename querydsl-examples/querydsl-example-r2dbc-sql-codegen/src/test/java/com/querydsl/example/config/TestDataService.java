@@ -15,7 +15,7 @@ import com.querydsl.example.dto.Person;
 import com.querydsl.example.dto.Product;
 import com.querydsl.example.dto.ProductL10n;
 import com.querydsl.example.dto.Supplier;
-import com.querydsl.r2dbc.R2DBCQueryFactory;
+import fluentq.r2dbc.R2DBCQueryFactory;
 import io.r2dbc.spi.Statement;
 import java.time.LocalDate;
 import java.util.Set;

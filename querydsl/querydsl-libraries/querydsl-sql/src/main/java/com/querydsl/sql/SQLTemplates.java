@@ -94,6 +94,22 @@ public class SQLTemplates extends Templates {
 
     protected char escape = '\\';
 
+    private final List<SQLTemplatesExtension> explicitExtensions = new ArrayList<>();
+
+    private boolean useDiscoveredExtensions = true;
+
+    /** Adds extensions that win over the ones discovered on the classpath. */
+    public Builder withExtensions(SQLTemplatesExtension... extensions) {
+      explicitExtensions.addAll(Arrays.asList(extensions));
+      return this;
+    }
+
+    /** Ignores the extensions discovered on the classpath. */
+    public Builder withoutDiscoveredExtensions() {
+      useDiscoveredExtensions = false;
+      return this;
+    }
+
     public Builder printSchema() {
       printSchema = true;
       return this;
@@ -122,9 +138,17 @@ public class SQLTemplates extends Templates {
         templates.newLineToSingleSpace();
       }
       templates.setPrintSchema(printSchema);
+      templates.useDiscoveredExtensions = useDiscoveredExtensions;
+      templates.explicitExtensions = List.copyOf(explicitExtensions);
       return templates;
     }
   }
+
+  private boolean useDiscoveredExtensions = true;
+
+  private List<SQLTemplatesExtension> explicitExtensions = List.of();
+
+  private boolean extensionsApplied;
 
   private final Map<String, Integer> typeNameToCode = new HashMap<>();
 
@@ -133,6 +157,10 @@ public class SQLTemplates extends Templates {
   private final Map<SchemaAndTable, SchemaAndTable> tableOverrides = new HashMap<>();
 
   private final List<Type<?>> customTypes = new ArrayList<>();
+
+  private final List<ColumnTypeBinding> columnTypeBindings = new ArrayList<>();
+
+  private final Map<Operator, Path<?>> operatorConstantPaths = new HashMap<>();
 
   private final String quoteStr;
 
@@ -1130,6 +1158,48 @@ public class SQLTemplates extends Templates {
 
   protected void addCustomType(Type<?> type) {
     customTypes.add(type);
+  }
+
+  final synchronized void ensureExtensionsApplied() {
+    if (extensionsApplied) {
+      return;
+    }
+    var contributions =
+        SQLTemplatesExtensionResolver.collectContributions(
+            getClass(),
+            useDiscoveredExtensions
+                ? SQLTemplatesExtensionResolver.getDiscoveredExtensions()
+                : List.of(),
+            explicitExtensions);
+    contributions.patterns.forEach(
+        (operator, pattern) -> {
+          if (getTemplate(operator) == null) {
+            add(operator, pattern);
+          }
+        });
+    contributions.customTypes.forEach(
+        (javaClass, type) -> {
+          if (customTypes.stream().noneMatch(t -> t.getReturnedClass().equals(javaClass))) {
+            customTypes.add(type);
+          }
+        });
+    for (ColumnTypeBinding binding : contributions.columnTypeBindings.values()) {
+      columnTypeBindings.add(binding);
+      binding
+          .getOperators()
+          .forEach(operator -> operatorConstantPaths.put(operator, binding.getConstantPath()));
+    }
+    contributions.tableOverrides.forEach(tableOverrides::putIfAbsent);
+    extensionsApplied = true;
+  }
+
+  final List<ColumnTypeBinding> getColumnTypeBindings() {
+    return Collections.unmodifiableList(columnTypeBindings);
+  }
+
+  @Nullable
+  final Path<?> operatorConstantFor(Operator operator) {
+    return operatorConstantPaths.get(operator);
   }
 
   protected void setAsc(String asc) {

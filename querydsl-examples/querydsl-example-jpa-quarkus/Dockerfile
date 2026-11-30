@@ -17,6 +17,6 @@ WORKDIR /code
 
 # Build Querydsl from source only when prebuilt artifacts were not injected.
 RUN if [ "$REUSE_M2" != "true" ]; then \
-      ./mvnw -ntp -B install -Pquickbuild -pl :querydsl-jpa -am -Dtoolchain.skip -Dgcf.skip ; \
+      ./mvnw -ntp -B install -Pquickbuild -pl :fluentq-jpa -am -Dtoolchain.skip -Dgcf.skip ; \
     fi
 RUN ./mvnw -ntp -B verify -Dnative -Pexamples -pl :querydsl-example-jpa-quarkus -Dtoolchain.skip -Dgcf.skip

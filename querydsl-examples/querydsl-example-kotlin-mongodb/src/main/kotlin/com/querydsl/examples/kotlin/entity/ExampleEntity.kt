@@ -16,7 +16,7 @@
 
 package com.querydsl.examples.kotlin.entity
 
-import com.querydsl.core.annotations.QueryEntity
+import fluentq.core.annotations.QueryEntity
 import org.springframework.data.annotation.Id
 import org.springframework.data.mongodb.core.mapping.Document
 

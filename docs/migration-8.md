@@ -111,6 +111,34 @@ EclipseLink 6. Stay on 7.x for Jakarta Persistence 3.2 and Hibernate ORM 7. See
 * The protected `lockModes` map on `AbstractHibernateQuery` is replaced by a single `lockMode`
   field.
 
+### JSON, spatial, vector and full-text templates (SQL)
+
+We removed the dialect-specific templates of the optional SQL modules. Now, if you add the module
+to your classpath, the plain dialect templates get its operators and types. Several modules can
+work together on one configuration (see
+[SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)):
+
+| Removed | Use |
+|:--------|:----|
+| `PostgreSQLJsonTemplates`, `PostGISTemplates`, `PGvectorTemplates`, `PostgreSQLFullTextTemplates` | `PostgreSQLTemplates` |
+| `MySQLJsonTemplates`, `MySQLSpatialTemplates`, `MySQLVectorTemplates`, `MySQLFullTextTemplates` | `MySQLTemplates` |
+| `MariaDBJsonTemplates`, `MariaDBSpatialTemplates`, `MariaDBVectorTemplates`, `MariaDBFullTextTemplates` | `MariaDBTemplates` |
+| `OracleJsonTemplates`, `OracleSpatialTemplates`, `OracleVectorTemplates` | `OracleTemplates` |
+| `SQLServerJsonTemplates`, `SQLServerVectorTemplates`, `SQLServerFullTextTemplates` | `SQLServer2012Templates` |
+| `SQLServer2008SpatialTemplates` | `SQLServer2008Templates` or `SQLServer2012Templates` |
+| `H2JsonTemplates`, `H2GISTemplates` | `H2Templates` |
+| `SQLiteJsonTemplates`, `SQLiteFullTextTemplates` | `SQLiteTemplates` |
+| `TeradataSpatialTemplates` | `TeradataTemplates` |
+| `CockroachDBVectorTemplates` | `CockroachDBTemplates` |
+| `SingleStoreVectorTemplates` | `SingleStoreTemplates` |
+| `DB2VectorTemplates` | `DB2Templates` |
+| `DuckDBVectorTemplates` | `DuckDBTemplates` |
+| `GeoDBTemplates` | GeoDB is no longer supported; use H2GIS with `H2Templates` |
+
+The vector types (like `PGvectorType`) bind only vector columns. Other `float[]` columns stay as
+arrays. Regenerate the query types so `float[]` columns carry their type name. Teradata's
+`StringAsObjectType` binds only geometry columns.
+
 ### SQL and R2DBC dialect queries
 
 Dialect features are interfaces with default methods, shared by the JDBC and R2DBC queries:

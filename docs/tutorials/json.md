@@ -18,23 +18,25 @@ values are mapped to Jackson `JsonNode` and exposed as `JsonPath` in query types
 </dependency>
 ```
 
-Use the JSON templates for your database instead of the plain dialect templates.
-They render the JSON operators and register `JsonNodeType`, which reads and
-binds `JsonNode` values:
+With the jar on the classpath, the plain dialect templates render the JSON
+operators and register `JsonNodeType`, which reads and binds `JsonNode` values
+(see [SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)):
 
 | Database | SQL templates |
 |:---------|:--------------|
-| PostgreSQL `json` and `jsonb` | `PostgreSQLJsonTemplates` |
-| MySQL 8+ | `MySQLJsonTemplates` |
-| MariaDB 10.6+ | `MariaDBJsonTemplates` |
-| Oracle 21c+ | `OracleJsonTemplates` |
-| SQL Server 2025 | `SQLServerJsonTemplates` |
-| H2 2.x | `H2JsonTemplates` |
-| SQLite 3.38+ | `SQLiteJsonTemplates` |
+| PostgreSQL `json` and `jsonb` | `PostgreSQLTemplates` |
+| MySQL 8+ | `MySQLTemplates` |
+| MariaDB 10.6+ | `MariaDBTemplates` |
+| Oracle 21c+ | `OracleTemplates` |
+| SQL Server 2025 | `SQLServer2012Templates` |
+| H2 2.x | `H2Templates` |
+| SQLite 3.38+ | `SQLiteTemplates` |
+
+CockroachDB and SingleStore templates do not get the JSON operators yet.
 
 ```java
 SQLQueryFactory queryFactory =
-    new SQLQueryFactory(new Configuration(new PostgreSQLJsonTemplates()), dataSource);
+    new SQLQueryFactory(new Configuration(new PostgreSQLTemplates()), dataSource);
 
 List<String> cities = queryFactory
     .select(customer.profile.pathText("$.address.city"))

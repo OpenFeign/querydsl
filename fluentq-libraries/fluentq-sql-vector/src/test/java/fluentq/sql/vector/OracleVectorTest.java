@@ -13,6 +13,10 @@
  */
 package fluentq.sql.vector;
 
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
+
+import fluentq.sql.OracleTemplates;
+import fluentq.sql.SQLTemplates;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -28,8 +32,8 @@ class OracleVectorTest extends AbstractSQLVectorTest {
   }
 
   @Override
-  protected OracleVectorTemplates createTemplates() {
-    return new OracleVectorTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyVectorExtension(OracleTemplates.builder());
   }
 
   @Override

@@ -1,13 +1,13 @@
 package com.querydsl.example.sql.repository;
 
-import com.querydsl.core.types.Expression;
 import com.querydsl.example.sql.guice.ConnectionContext;
-import com.querydsl.sql.Configuration;
-import com.querydsl.sql.RelationalPath;
-import com.querydsl.sql.SQLQuery;
-import com.querydsl.sql.dml.SQLDeleteClause;
-import com.querydsl.sql.dml.SQLInsertClause;
-import com.querydsl.sql.dml.SQLUpdateClause;
+import fluentq.core.types.Expression;
+import fluentq.sql.Configuration;
+import fluentq.sql.RelationalPath;
+import fluentq.sql.SQLQuery;
+import fluentq.sql.dml.SQLDeleteClause;
+import fluentq.sql.dml.SQLInsertClause;
+import fluentq.sql.dml.SQLUpdateClause;
 import jakarta.inject.Inject;
 import java.sql.Connection;
 import javax.sql.DataSource;

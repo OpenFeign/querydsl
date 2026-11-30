@@ -1,6 +1,6 @@
 package com.querydsl.example.ksp
 
-import com.querydsl.core.annotations.QueryProjection
+import fluentq.core.annotations.QueryProjection
 import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.Id

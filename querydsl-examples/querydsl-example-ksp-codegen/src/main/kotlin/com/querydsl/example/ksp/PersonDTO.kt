@@ -1,6 +1,6 @@
 package com.querydsl.example.ksp
 
-import com.querydsl.core.annotations.QueryProjection
+import fluentq.core.annotations.QueryProjection
 
 data class PersonClassConstructorDTO @QueryProjection constructor(
     val id: Int,

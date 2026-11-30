@@ -13,6 +13,7 @@
  */
 package io.github.openfeign.querydsl.sql.json;
 
+import com.google.auto.service.AutoService;
 import com.querydsl.codegen.AbstractModule;
 import com.querydsl.codegen.CodegenModule;
 import com.querydsl.codegen.Extension;
@@ -26,6 +27,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** {@code JsonSupport} provides support for j types in code generation */
+@AutoService(Extension.class)
 @Deprecated
 public final class JsonSupport implements Extension {
 

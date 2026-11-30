@@ -1,12 +1,12 @@
 package com.querydsl.example.config;
 
-import com.querydsl.sql.H2Templates;
-import com.querydsl.sql.SQLQueryFactory;
-import com.querydsl.sql.spring.SpringConnectionProvider;
-import com.querydsl.sql.spring.SpringExceptionTranslator;
-import com.querydsl.sql.types.LocalDateTimeType;
-import com.querydsl.sql.types.LocalDateType;
-import io.github.openfeign.querydsl.sql.json.types.JSONType;
+import fluentq.sql.PostgreSQLTemplates;
+import fluentq.sql.SQLQueryFactory;
+import fluentq.sql.json.types.JSONType;
+import fluentq.sql.spring.SpringConnectionProvider;
+import fluentq.sql.spring.SpringExceptionTranslator;
+import fluentq.sql.types.LocalDateTimeType;
+import fluentq.sql.types.LocalDateType;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -45,9 +45,8 @@ public class JdbcConfiguration {
   }
 
   @Bean
-  public com.querydsl.sql.Configuration querydslConfiguration() {
-    var templates = H2Templates.builder().build();
-    var configuration = new com.querydsl.sql.Configuration(templates);
+  public fluentq.sql.Configuration querydslConfiguration() {
+    var configuration = new fluentq.sql.Configuration(new PostgreSQLTemplates());
     configuration.setExceptionTranslator(new SpringExceptionTranslator());
     configuration.register(new LocalDateTimeType());
     configuration.register(new LocalDateType());

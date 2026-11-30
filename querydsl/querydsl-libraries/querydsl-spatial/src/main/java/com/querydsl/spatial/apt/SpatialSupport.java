@@ -13,6 +13,7 @@
  */
 package com.querydsl.spatial.apt;
 
+import com.google.auto.service.AutoService;
 import com.querydsl.codegen.AbstractModule;
 import com.querydsl.codegen.CodegenModule;
 import com.querydsl.codegen.Extension;
@@ -29,6 +30,7 @@ import java.util.Set;
  *
  * @author tiwe
  */
+@AutoService(Extension.class)
 @Deprecated
 public final class SpatialSupport implements Extension {
 

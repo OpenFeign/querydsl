@@ -13,6 +13,7 @@
  */
 package fluentq.sql.vector;
 
+import com.google.auto.service.AutoService;
 import fluentq.codegen.AbstractModule;
 import fluentq.codegen.Extension;
 import fluentq.sql.Configuration;
@@ -20,6 +21,7 @@ import fluentq.sql.Configuration;
 /**
  * {@code SqlVectorCodegenExtension} maps vector columns to {@code float[]} in SQL code generation
  */
+@AutoService(Extension.class)
 public final class SqlVectorCodegenExtension implements Extension {
 
   @Override

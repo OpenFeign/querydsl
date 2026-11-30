@@ -19,7 +19,9 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 @Transactional
@@ -31,8 +33,16 @@ public class TestDataServiceImpl implements TestDataService {
   @Autowired ProductDao productDao;
   @Autowired SupplierDao supplierDao;
 
+  @Autowired DataSource dataSource;
+
   @Override
   public void addTestData() {
+    new JdbcTemplate(dataSource)
+        .execute(
+            "truncate supplier, product, product_l10n, person, customer, customer_payment_method,"
+                + " customer_order, customer_order_product, customer_order_delivery,"
+                + " customer_address restart identity");
+
     // suppliers
     var supplier = new Supplier();
     supplier.setCode("acme");

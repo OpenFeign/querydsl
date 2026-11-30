@@ -48,7 +48,7 @@ def translate_content(filename, content):
 def translate_patch(patch_text):
     # Split the patch by the start of each file diff
     blocks = re.split(r'^(diff --git .*)', patch_text, flags=re.MULTILINE)
-    
+
     translated_blocks = []
     # The first element is metadata before the first diff block
     if blocks and not blocks[0].startswith('diff --git'):
@@ -184,7 +184,7 @@ def main():
     if manual_file_patches:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.manual.patch', delete=False, encoding='utf-8') as manual:
             manual.write(''.join(text for _, text in manual_file_patches))
-            print(f"Hunks for classes split into mix-ins on 8.x were not applied, see: {manual.name}")
+            print(f"Hunks for files that need a manual port on 8.x were not applied, see: {manual.name}")
     if report_split_files_needing_manual_port(manual_file_patches + split_file_blocks, split_map):
         print("\nPort the PORT MANUALLY entries by hand (see scripts/split-map.json),")
         print("then run: python3 scripts/generate-compat-wrappers.py")
@@ -202,7 +202,7 @@ def main():
     except subprocess.CalledProcessError as e:
         print("Error: Failed to regenerate compatibility wrappers.")
         sys.exit(1)
-        
+
     print("\nWorkflow completed successfully!")
     print("You can verify the build by running:")
     print("  ./mvnw -Pquickbuild clean install")

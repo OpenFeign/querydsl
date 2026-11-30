@@ -312,6 +312,9 @@ public class MetaDataSerializer extends DefaultEntitySerializer {
         }
         columnMeta.append(".ofType(").append(type).append(")");
       }
+      if (metadata.hasTypeName()) {
+        columnMeta.append(".withTypeName(\"").append(metadata.getTypeName()).append("\")");
+      }
       if (metadata.hasSize()) {
         columnMeta.append(".withSize(").append(metadata.getSize()).append(")");
       }

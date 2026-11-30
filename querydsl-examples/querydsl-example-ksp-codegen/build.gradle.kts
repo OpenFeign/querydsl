@@ -19,13 +19,13 @@ repositories {
 
 dependencies {
         implementation("jakarta.persistence:jakarta.persistence-api:${jpaVersion}")
-        implementation("io.github.openfeign.querydsl:querydsl-core:${querydslVersion}")
-        implementation("io.github.openfeign.querydsl:querydsl-spatial:${querydslVersion}")
+        implementation("io.github.openfeign.fluentq:fluentq-core:${querydslVersion}")
+        implementation("io.github.openfeign.fluentq:fluentq-spatial:${querydslVersion}")
         implementation("org.hibernate.orm:hibernate-core:${hibernateVersion}")
-        ksp("io.github.openfeign.querydsl:querydsl-ksp-codegen:${querydslVersion}")
+        ksp("io.github.openfeign.fluentq:fluentq-ksp-codegen:${querydslVersion}")
         implementation("org.locationtech.jts:jts-core:1.19.0")
         implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.19.0")
-        testImplementation("io.github.openfeign.querydsl:querydsl-jpa:${querydslVersion}")
+        testImplementation("io.github.openfeign.fluentq:fluentq-jpa:${querydslVersion}")
         testImplementation("org.assertj:assertj-core:${assertjVersion}")
         testImplementation("org.hibernate.orm:hibernate-core:${hibernateVersion}")
         testImplementation("com.h2database:h2:${h2Version}")

@@ -13,6 +13,7 @@
  */
 package fluentq.vector.apt;
 
+import com.google.auto.service.AutoService;
 import fluentq.codegen.AbstractModule;
 import fluentq.codegen.CodegenModule;
 import fluentq.codegen.Extension;
@@ -27,6 +28,7 @@ import java.util.Set;
  * {@code FloatArrayVectorPathExtension} maps {@code float[]} properties to {@link VectorPath} in
  * code generation
  */
+@AutoService(Extension.class)
 public final class FloatArrayVectorPathExtension implements Extension {
 
   @Override

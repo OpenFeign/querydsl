@@ -14,10 +14,13 @@
 package fluentq.sql.vector;
 
 import static fluentq.sql.vector.QDocument.document;
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.sql.Configuration;
+import fluentq.sql.MySQLTemplates;
 import fluentq.sql.SQLQueryFactory;
+import fluentq.sql.SQLTemplates;
 import fluentq.sql.codegen.MetaDataExporter;
 import fluentq.sql.codegen.MetadataExporterConfigImpl;
 import fluentq.vector.VectorOps;
@@ -45,8 +48,8 @@ class MySQLVectorTest extends AbstractSQLVectorTest {
   }
 
   @Override
-  protected MySQLVectorTemplates createTemplates() {
-    return new MySQLVectorTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyVectorExtension(MySQLTemplates.builder());
   }
 
   @Override

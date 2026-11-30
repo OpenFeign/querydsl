@@ -411,7 +411,7 @@ jobs:
       - name: Prepare example prerequisites
         run: >
           ./mvnw -B -o install -Deasyjacoco.skip=true -Pquickbuild
-          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-kotlin-codegen,:querydsl-mongodb,:querydsl-r2dbc,:querydsl-sql-json -am
+          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-sql-json,:fluentq-sql-spring,:fluentq-jpa-spring,:fluentq-kotlin-codegen,:fluentq-mongodb,:fluentq-r2dbc,:fluentq-sql-json,:fluentq-sql-spatial,:fluentq-sql-vector -am
       - name: Build and test examples
         run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples
 
@@ -450,7 +450,7 @@ jobs:
       - name: Prepare KSP example prerequisites
         run: |
           ./mvnw -B -o -N org.codehaus.mojo:properties-maven-plugin:1.2.1:write-project-properties -Dproperties.outputFile=querydsl-examples/querydsl-example-ksp-codegen/gradle.properties
-          ./mvnw -B -o install -Deasyjacoco.skip=true -Pquickbuild -pl :querydsl-ksp-codegen,:querydsl-jpa -am
+          ./mvnw -B -o install -Deasyjacoco.skip=true -Pquickbuild -pl :fluentq-ksp-codegen,:fluentq-jpa,:fluentq-spatial -am
       - name: Build and test KSP example
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"

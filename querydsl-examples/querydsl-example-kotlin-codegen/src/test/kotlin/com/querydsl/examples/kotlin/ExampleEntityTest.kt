@@ -19,7 +19,7 @@ package com.querydsl.examples.kotlin
 import com.querydsl.examples.kotlin.entity.ExampleEntity
 import com.querydsl.examples.kotlin.entity.QExampleEntity
 import com.querydsl.examples.kotlin.entity.QExampleEntity.Companion.exampleEntity
-import com.querydsl.jpa.impl.JPAQuery
+import fluentq.jpa.impl.JPAQuery
 import org.junit.jupiter.api.Test
 
 class ExampleEntityTest {

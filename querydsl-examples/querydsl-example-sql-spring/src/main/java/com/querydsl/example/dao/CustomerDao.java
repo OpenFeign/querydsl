@@ -1,7 +1,7 @@
 package com.querydsl.example.dao;
 
-import com.querydsl.core.types.Predicate;
 import com.querydsl.example.dto.Customer;
+import fluentq.core.types.Predicate;
 import java.util.List;
 
 public interface CustomerDao {

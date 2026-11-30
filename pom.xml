@@ -107,6 +107,7 @@
     <derby.version>10.17.1.0</derby.version>
     <hsqldb.version>2.7.4</hsqldb.version>
     <h2.version>2.5.252</h2.version>
+    <auto-service.version>1.1.1</auto-service.version>
     <postgresql.version>42.7.15</postgresql.version>
     <oracle.version>23.26.4.0.0</oracle.version>
     <mysql.version>26.10.0</mysql.version>
@@ -332,6 +333,11 @@
         <groupId>org.reactivestreams</groupId>
         <artifactId>reactive-streams</artifactId>
         <version>1.0.4</version>
+      </dependency>
+      <dependency>
+        <groupId>com.google.auto.service</groupId>
+        <artifactId>auto-service-annotations</artifactId>
+        <version>${auto-service.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

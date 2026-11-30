@@ -46,8 +46,8 @@
 
     <!-- persistence -->
     <dependency>
-      <groupId>io.github.openfeign.querydsl</groupId>
-      <artifactId>querydsl-r2dbc</artifactId>
+      <groupId>io.github.openfeign.fluentq</groupId>
+      <artifactId>fluentq-r2dbc</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -77,16 +77,16 @@
     <finalName>querydsl-example-r2dbc-spring</finalName>
     <plugins>
       <plugin>
-        <groupId>io.github.openfeign.querydsl</groupId>
-        <artifactId>querydsl-maven-plugin</artifactId>
+        <groupId>io.github.openfeign.fluentq</groupId>
+        <artifactId>fluentq-maven-plugin</artifactId>
         <version>${project.version}</version>
         <configuration>
           <jdbcDriver>org.h2.Driver</jdbcDriver>
           <jdbcUrl>jdbc:h2:mem:testdb;INIT=runscript from 'file:${project.baseUri}/src/main/sql/001_schema.sql'</jdbcUrl>
           <jdbcUser>sa</jdbcUser>
           <customTypes>
-            <customType>com.querydsl.sql.types.LocalDateTimeType</customType>
-            <customType>com.querydsl.sql.types.LocalDateType</customType>
+            <customType>fluentq.sql.types.LocalDateTimeType</customType>
+            <customType>fluentq.sql.types.LocalDateType</customType>
           </customTypes>
           <packageName>com.querydsl.example.r2dbc</packageName>
           <targetFolder>${project.basedir}/target/generated-sources/java</targetFolder>

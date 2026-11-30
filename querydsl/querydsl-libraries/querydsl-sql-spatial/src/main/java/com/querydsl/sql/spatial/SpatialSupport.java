@@ -13,6 +13,7 @@
  */
 package com.querydsl.sql.spatial;
 
+import com.google.auto.service.AutoService;
 import com.querydsl.codegen.AbstractModule;
 import com.querydsl.codegen.Extension;
 import com.querydsl.sql.Configuration;
@@ -31,6 +32,7 @@ import org.geolatte.geom.Polygon;
  *
  * @author tiwe
  */
+@AutoService(Extension.class)
 @Deprecated
 public final class SpatialSupport implements Extension {
 

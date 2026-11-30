@@ -13,6 +13,10 @@
  */
 package fluentq.sql.json;
 
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
+
+import fluentq.sql.SQLTemplates;
+import fluentq.sql.SQLiteTemplates;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -29,8 +33,8 @@ class SQLiteJsonQueryTest extends AbstractJsonQueryTest {
   }
 
   @Override
-  protected SQLiteJsonTemplates createTemplates() {
-    return new SQLiteJsonTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyJsonExtension(SQLiteTemplates.builder());
   }
 
   @Override

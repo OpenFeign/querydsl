@@ -458,6 +458,9 @@ public class MetaDataExporter {
     if (columnDigits != null) {
       column = column.withDigits(columnDigits.intValue());
     }
+    if (clazz.equals(float[].class) && typeName != null) {
+      column = column.withTypeName(typeName.toLowerCase());
+    }
     property.getData().put("COLUMN", column);
 
     if (config.isColumnAnnotations()) {

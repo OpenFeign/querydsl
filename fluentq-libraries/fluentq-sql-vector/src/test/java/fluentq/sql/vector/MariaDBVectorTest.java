@@ -13,6 +13,10 @@
  */
 package fluentq.sql.vector;
 
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
+
+import fluentq.sql.MariaDBTemplates;
+import fluentq.sql.SQLTemplates;
 import fluentq.vector.VectorOps;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -31,8 +35,8 @@ class MariaDBVectorTest extends AbstractSQLVectorTest {
   }
 
   @Override
-  protected MariaDBVectorTemplates createTemplates() {
-    return new MariaDBVectorTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyVectorExtension(MariaDBTemplates.builder());
   }
 
   @Override

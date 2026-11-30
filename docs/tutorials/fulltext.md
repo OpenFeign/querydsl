@@ -13,17 +13,19 @@ full-text paths of each table:
 
 | Database | SQL templates | Paths | Functions |
 |:---------|:--------------|:------|:----------|
-| PostgreSQL | `PostgreSQLFullTextTemplates` | `TsVectorPath`, `ToTsVector` | `to_tsvector`, `to_tsquery`, `plainto_tsquery`, `phraseto_tsquery`, `websearch_to_tsquery`, `@@`, `ts_rank`, `ts_rank_cd`, `ts_headline` |
-| MySQL | `MySQLFullTextTemplates` | `FullTextIndex` | `MATCH ... AGAINST` in natural language mode, boolean mode or with query expansion |
-| MariaDB | `MariaDBFullTextTemplates` | `FullTextIndex` | same as MySQL |
-| SQL Server | `SQLServerFullTextTemplates` | `FullTextStringPath`, `SQLServerFullTextIndex` | `CONTAINS`, `FREETEXT`, `CONTAINSTABLE`, `FREETEXTTABLE` |
-| SQLite (FTS5) | `SQLiteFullTextTemplates` | `FullTextStringPath`, `Fts5Table` | `MATCH`, `bm25`, `highlight`, `snippet` |
+| PostgreSQL | `PostgreSQLTemplates` | `TsVectorPath`, `ToTsVector` | `to_tsvector`, `to_tsquery`, `plainto_tsquery`, `phraseto_tsquery`, `websearch_to_tsquery`, `@@`, `ts_rank`, `ts_rank_cd`, `ts_headline` |
+| MySQL | `MySQLTemplates` | `FullTextIndex` | `MATCH ... AGAINST` in natural language mode, boolean mode or with query expansion |
+| MariaDB | `MariaDBTemplates` | `FullTextIndex` | same as MySQL |
+| SQL Server | `SQLServer2012Templates` | `FullTextStringPath`, `SQLServerFullTextIndex` | `CONTAINS`, `FREETEXT`, `CONTAINSTABLE`, `FREETEXTTABLE` |
+| SQLite (FTS5) | `SQLiteTemplates` | `FullTextStringPath`, `Fts5Table` | `MATCH`, `bm25`, `highlight`, `snippet` |
 
-Oracle Text (`CONTAINS` with `SCORE`) is not supported.
+With the jar on the classpath, these plain dialect templates render the searches
+(see [SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)).
+Oracle Text (`CONTAINS` with `SCORE`) is not supported, and neither are
+CockroachDB, SingleStore or Turso.
 
 If you use a search with templates that do not support it, serialization fails
-with `IllegalArgumentException: No pattern found for ...`. This happens with the
-plain dialect templates too, such as `PostgreSQLTemplates`.
+with `IllegalArgumentException: No pattern found for ...`.
 
 ```xml
 <dependency>
@@ -35,12 +37,11 @@ plain dialect templates too, such as `PostgreSQLTemplates`.
 
 ```java
 SQLQueryFactory queryFactory =
-    new SQLQueryFactory(new Configuration(new PostgreSQLFullTextTemplates()), dataSource);
+    new SQLQueryFactory(new Configuration(new PostgreSQLTemplates()), dataSource);
 ```
 
-To combine full-text search with another extension, such as PostGIS, add the
-operators from `FullTextSqlPatterns` to your own `SQLTemplates` subclass. For
-PostgreSQL, also add the `TsVectorType` custom type.
+Full-text search combines with the other extensions on the classpath, such as
+PostGIS, on the same `PostgreSQLTemplates`.
 
 ## Search Text Is Always a Parameter
 

@@ -18,6 +18,7 @@ import com.querydsl.core.types.Path;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
 
 /** Provides metadata like the column name, JDBC type and constraints */
 @Deprecated
@@ -65,7 +66,7 @@ public final class ColumnMetadata implements Serializable {
    * @throws NullPointerException if the name is null
    */
   public static ColumnMetadata named(String name) {
-    return new ColumnMetadata(null, name, null, true, UNDEFINED, UNDEFINED);
+    return new ColumnMetadata(null, name, null, null, true, UNDEFINED, UNDEFINED);
   }
 
   private static final int UNDEFINED = -1;
@@ -76,6 +77,8 @@ public final class ColumnMetadata implements Serializable {
 
   private final Integer jdbcType;
 
+  @Nullable private final String typeName;
+
   private final boolean nullable;
 
   private final int size;
@@ -83,10 +86,17 @@ public final class ColumnMetadata implements Serializable {
   private final int decimalDigits;
 
   private ColumnMetadata(
-      Integer index, String name, Integer jdbcType, boolean nullable, int size, int decimalDigits) {
+      Integer index,
+      String name,
+      Integer jdbcType,
+      @Nullable String typeName,
+      boolean nullable,
+      int size,
+      int decimalDigits) {
     this.index = index;
     this.name = name;
     this.jdbcType = jdbcType;
+    this.typeName = typeName;
     this.nullable = nullable;
     this.size = size;
     this.decimalDigits = decimalDigits;
@@ -101,7 +111,7 @@ public final class ColumnMetadata implements Serializable {
   }
 
   public ColumnMetadata withIndex(int index) {
-    return new ColumnMetadata(index, name, jdbcType, nullable, size, decimalDigits);
+    return new ColumnMetadata(index, name, jdbcType, typeName, nullable, size, decimalDigits);
   }
 
   public int getJdbcType() {
@@ -113,7 +123,20 @@ public final class ColumnMetadata implements Serializable {
   }
 
   public ColumnMetadata ofType(int jdbcType) {
-    return new ColumnMetadata(index, name, jdbcType, nullable, size, decimalDigits);
+    return new ColumnMetadata(index, name, jdbcType, typeName, nullable, size, decimalDigits);
+  }
+
+  @Nullable
+  public String getTypeName() {
+    return typeName;
+  }
+
+  public boolean hasTypeName() {
+    return typeName != null;
+  }
+
+  public ColumnMetadata withTypeName(String typeName) {
+    return new ColumnMetadata(index, name, jdbcType, typeName, nullable, size, decimalDigits);
   }
 
   public boolean isNullable() {
@@ -121,7 +144,7 @@ public final class ColumnMetadata implements Serializable {
   }
 
   public ColumnMetadata notNull() {
-    return new ColumnMetadata(index, name, jdbcType, false, size, decimalDigits);
+    return new ColumnMetadata(index, name, jdbcType, typeName, false, size, decimalDigits);
   }
 
   /**
@@ -139,7 +162,7 @@ public final class ColumnMetadata implements Serializable {
   }
 
   public ColumnMetadata withSize(int size) {
-    return new ColumnMetadata(index, name, jdbcType, nullable, size, decimalDigits);
+    return new ColumnMetadata(index, name, jdbcType, typeName, nullable, size, decimalDigits);
   }
 
   /**
@@ -156,7 +179,7 @@ public final class ColumnMetadata implements Serializable {
   }
 
   public ColumnMetadata withDigits(int decimalDigits) {
-    return new ColumnMetadata(index, name, jdbcType, nullable, size, decimalDigits);
+    return new ColumnMetadata(index, name, jdbcType, typeName, nullable, size, decimalDigits);
   }
 
   @Override
@@ -166,6 +189,7 @@ public final class ColumnMetadata implements Serializable {
     } else if (o instanceof ColumnMetadata md) {
       return name.equals(md.name)
           && Objects.equals(jdbcType, md.jdbcType)
+          && Objects.equals(typeName, md.typeName)
           && nullable == md.nullable
           && size == md.size
           && decimalDigits == md.decimalDigits;

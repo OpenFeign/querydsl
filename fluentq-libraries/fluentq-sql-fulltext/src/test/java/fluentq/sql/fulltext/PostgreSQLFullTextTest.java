@@ -61,7 +61,7 @@ class PostgreSQLFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Override
   protected SQLTemplates createTemplates() {
-    return new PostgreSQLFullTextTemplates();
+    return FullTextDialects.buildPostgreSQLFullTextTemplates();
   }
 
   @Override

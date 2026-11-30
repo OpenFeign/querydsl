@@ -10,17 +10,17 @@ nav_order: 10
 The Vector modules add type-safe similarity search over embedding columns.
 Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 
-| Database | SQL templates | JPA (Hibernate) |
-|:---------|:--------------|:----------------|
-| PostgreSQL + [pgvector](https://github.com/pgvector/pgvector) | `PGvectorTemplates` | yes |
-| CockroachDB 24.2+ | `CockroachDBVectorTemplates` | yes |
-| Oracle 23ai | `OracleVectorTemplates` | yes |
-| Db2 12.1.2+ | `DB2VectorTemplates` | yes |
-| SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
-| MariaDB 11.7+ | `MariaDBVectorTemplates` | `l2Distance` and `cosineDistance` only |
-| SingleStore 8.5+ | `SingleStoreVectorTemplates` | no |
-| MySQL 9 | `MySQLVectorTemplates` | storage and `dimensionCount` only |
-| DuckDB (`FLOAT[n]` arrays) | `DuckDBVectorTemplates` | no |
+| Database | SQL templates | Vector type | JPA (Hibernate) |
+|:---------|:--------------|:------------|:----------------|
+| PostgreSQL + [pgvector](https://github.com/pgvector/pgvector) | `PostgreSQLTemplates` | `PGvectorType` | yes |
+| CockroachDB 24.2+ | `CockroachDBTemplates` | `PGvectorType` | yes |
+| Oracle 23ai | `OracleTemplates` | `OracleVectorType` | yes |
+| Db2 12.1.2+ | `DB2Templates` | `DB2VectorType` | yes |
+| SQL Server 2025 | `SQLServer2012Templates` | `SQLServerVectorType` | yes, except `l1Distance` |
+| MariaDB 11.7+ | `MariaDBTemplates` | `MariaDBVectorType` | `l2Distance` and `cosineDistance` only |
+| SingleStore 8.5+ | `SingleStoreTemplates` | `SingleStoreVectorType` | no |
+| MySQL 9 | `MySQLTemplates` | `MySQLVectorType` | storage and `dimensionCount` only |
+| DuckDB (`FLOAT[n]` arrays) | `DuckDBTemplates` | `DuckDBVectorType` | no |
 
 Lucene 10 indexes use `LuceneExpressions.knn` instead of these distance methods. See
 [Vector search]({{ site.baseurl }}/tutorials/lucene#vector-search) in the Lucene tutorial.
@@ -46,12 +46,13 @@ and sort by `negativeInnerProduct` to use one.
 CockroachDB uses the pgvector operators, except for `l1Distance`. CockroachDB
 has no `<+>` operator, so `l1Distance` renders as `l1_distance(..)`.
 
-MySQL 9 stores `VECTOR` columns, and `MySQLVectorTemplates` reads and writes
-them and renders `dimensionCount` as `VECTOR_DIM`. MySQL Community has no
-distance function: [`DISTANCE`](https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html)
-ships only with HeatWave. So with SQL, every distance, `innerProduct` and
-`l2Norm` fails with `No pattern found` when the query is serialized. With JPA,
-Hibernate renders `DISTANCE` and MySQL Community rejects it.
+MySQL 9 stores `VECTOR` columns. `MySQLVectorType` can read and write these
+columns. `MySQLTemplates` renders `dimensionCount` as `VECTOR_DIM`. The MySQL
+Community version does not have a distance function;
+[`DISTANCE`](https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html)
+ships only with HeatWave. Because of this, with SQL, every distance,
+`innerProduct` and `l2Norm` fails with `No pattern found` during serialization.
+With JPA, Hibernate renders `DISTANCE`, but MySQL Community does not accept it.
 
 You can use a `float[]` or another vector expression for each distance. Use
 `VectorExpressions.createConstantVector(float[])` to turn a value into an
@@ -71,12 +72,16 @@ using the operator form allows PostgreSQL to use HNSW and IVFFlat indexes.
 </dependency>
 ```
 
-Use the vector templates for your database instead of the plain dialect
-templates:
+If the jar is on the classpath, the plain dialect templates render the vector
+operations (see [SQL templates extensions]({{ site.baseurl }}/tutorials/sql#sql-templates-extensions)).
+The vector type of your database binds only vector columns. These are either a
+`VectorPath` or a column whose `ColumnMetadata` type name is `vector` (added by
+code generation). A `float[]` compared with a vector column takes the vector
+type too. Any other `float[]` stays an array.
 
 ```java
 SQLQueryFactory queryFactory =
-    new SQLQueryFactory(new Configuration(new PGvectorTemplates()), dataSource);
+    new SQLQueryFactory(new Configuration(new PostgreSQLTemplates()), dataSource);
 
 float[] question = embeddingModel.embed("how do I reset my password?");
 List<String> titles = queryFactory
@@ -87,11 +92,8 @@ List<String> titles = queryFactory
     .fetch();
 ```
 
-To use vectors with other extensions like PostGIS, add these things to your own
-`SQLTemplates` subclass:
-
-- The operators from `VectorOperatorSqlPatterns`
-- The `PGvectorType` custom type
+Vectors combine with the other extensions on the classpath, such as PostGIS and
+JSON, on the same `PostgreSQLTemplates`.
 
 The Db2 driver cannot send vector parameters, so `DB2VectorType` sends each
 vector as text wrapped in `VECTOR(?, n, FLOAT32)`. SingleStore rejects untyped
@@ -211,10 +213,7 @@ with paging, aggregates or a consistency level above `ONE`.
 ## `float[]` Is Reserved for Vectors
 
 With `fluentq-vector` on the processor path, other `float[]` properties lose
-`ArrayPath`. Under any of the vector templates, every `float[]` binds as a
-vector. To map a `real[]` column, register its type
-explicitly:
-
-```java
-configuration.register("table", "column", new ArrayType<>(float[].class, "real"));
-```
+`ArrayPath` and become `VectorPath` too. In SQL, code generation records the
+database type name of every `float[]` column in its `ColumnMetadata`, so a
+`real[]` column still binds as an array. On DuckDB, which stores vectors as
+`FLOAT[n]` arrays, every `VectorPath` binds as a vector.

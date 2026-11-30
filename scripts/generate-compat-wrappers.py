@@ -115,9 +115,7 @@ def generate_java_wrapper(module_name, rel_path, file_content, fluentq_filepath)
         compat_content = compat_content.replace("package fluentq.", f"package {legacy_prefix}.")
         compat_content = compat_content.replace("package fluentq\n", f"package {legacy_prefix}\n")
         compat_content = compat_content.replace("package fluentq\r\n", f"package {legacy_prefix}\r\n")
-        compat_content = compat_content.replace("fluentq.jpa.spring", "io.github.openfeign.querydsl.jpa.spring")
-        compat_content = compat_content.replace("fluentq.sql.json", "io.github.openfeign.querydsl.sql.json")
-        compat_content = compat_content.replace("fluentq.", "com.querydsl.")
+        compat_content = rewrite_to_legacy_packages(compat_content)
         compat_content = compat_content.replace("fluentq/jpa/spring", "io.github.openfeign.querydsl.jpa.spring")
         compat_content = compat_content.replace("fluentq/sql/json", "io.github.openfeign.querydsl.sql.json")
         compat_content = compat_content.replace("fluentq/", f"{legacy_prefix_slashes}/")
@@ -138,9 +136,7 @@ def generate_java_wrapper(module_name, rel_path, file_content, fluentq_filepath)
     compat_content = compat_content.replace("package fluentq.", f"package {legacy_prefix}.")
     compat_content = compat_content.replace("package fluentq\n", f"package {legacy_prefix}\n")
     compat_content = compat_content.replace("package fluentq\r\n", f"package {legacy_prefix}\r\n")
-    compat_content = compat_content.replace("fluentq.jpa.spring", "io.github.openfeign.querydsl.jpa.spring")
-    compat_content = compat_content.replace("fluentq.sql.json", "io.github.openfeign.querydsl.sql.json")
-    compat_content = compat_content.replace("fluentq.", "com.querydsl.")
+    compat_content = rewrite_to_legacy_packages(compat_content)
     compat_content = compat_content.replace("fluentq/jpa/spring", "io.github.openfeign.querydsl.jpa.spring")
     compat_content = compat_content.replace("fluentq/sql/json", "io.github.openfeign.querydsl.sql.json")
     compat_content = compat_content.replace("fluentq/", f"{legacy_prefix_slashes}/")
@@ -240,6 +236,35 @@ def generate_java_wrapper(module_name, rel_path, file_content, fluentq_filepath)
         
     return compat_content, None
 
+def rewrite_to_legacy_packages(text):
+    text = text.replace("fluentq.jpa.spring", "io.github.openfeign.querydsl.jpa.spring")
+    text = text.replace("fluentq.sql.json", "io.github.openfeign.querydsl.sql.json")
+    return text.replace("fluentq.", "com.querydsl.")
+
+def sync_legacy_service_files(fluentq_module, legacy_module):
+    services_path = "src/main/resources/META-INF/services"
+    legacy_dir = os.path.join(legacy_module, services_path)
+    fluentq_services_dir = os.path.join(fluentq_module, services_path)
+    fluentq_service_filenames = (
+        os.listdir(fluentq_services_dir) if os.path.isdir(fluentq_services_dir) else [])
+    fluentq_filename_by_legacy_name = {
+        rewrite_to_legacy_packages(filename): filename for filename in fluentq_service_filenames}
+    if os.path.isdir(legacy_dir):
+        for filename in os.listdir(legacy_dir):
+            if filename not in fluentq_filename_by_legacy_name:
+                os.remove(os.path.join(legacy_dir, filename))
+    for legacy_name, filename in fluentq_filename_by_legacy_name.items():
+        with open(os.path.join(fluentq_services_dir, filename), "r", encoding="utf-8") as f:
+            legacy_content = rewrite_to_legacy_packages(f.read().rstrip("\n") + "\n")
+        legacy_path = os.path.join(legacy_dir, legacy_name)
+        if os.path.isfile(legacy_path):
+            with open(legacy_path, "r", encoding="utf-8") as f:
+                if f.read().rstrip("\n") == legacy_content.rstrip("\n"):
+                    continue
+        os.makedirs(legacy_dir, exist_ok=True)
+        with open(legacy_path, "w", encoding="utf-8") as f:
+            f.write(legacy_content)
+
 def process_all_files():
     fluentq_libs = "fluentq-libraries"
     fluentq_tool = "fluentq-tooling"
@@ -273,7 +298,9 @@ def process_all_files():
                         shutil.rmtree(target_dir)
                     else:
                         os.remove(target_dir)
-            
+
+            sync_legacy_service_files(subpath, legacy_subpath)
+
             # Source directory in fluentq
             for sub_root in sub_roots:
                 src_dir = os.path.join(subpath, sub_root)

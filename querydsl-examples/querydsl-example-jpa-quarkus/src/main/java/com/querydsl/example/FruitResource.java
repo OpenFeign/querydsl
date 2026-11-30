@@ -1,6 +1,6 @@
 package com.querydsl.example;
 
-import com.querydsl.jpa.impl.JPAQueryFactory;
+import fluentq.jpa.impl.JPAQueryFactory;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;

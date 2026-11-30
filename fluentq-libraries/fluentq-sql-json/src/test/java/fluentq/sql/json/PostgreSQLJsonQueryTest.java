@@ -13,6 +13,10 @@
  */
 package fluentq.sql.json;
 
+import static fluentq.sql.json.JsonDialects.buildWithOnlyJsonExtension;
+
+import fluentq.sql.PostgreSQLTemplates;
+import fluentq.sql.SQLTemplates;
 import java.sql.Connection;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Tag;
@@ -26,8 +30,8 @@ class PostgreSQLJsonQueryTest extends AbstractJsonQueryTest {
   }
 
   @Override
-  protected PostgreSQLJsonTemplates createTemplates() {
-    return new PostgreSQLJsonTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyJsonExtension(PostgreSQLTemplates.builder());
   }
 
   @Override

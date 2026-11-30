@@ -13,11 +13,14 @@
  */
 package fluentq.sql.fulltext;
 
+import static fluentq.sql.fulltext.FullTextDialects.buildWithOnlyFullTextExtension;
+import static fluentq.sql.fulltext.FullTextDialects.buildWithoutExtensions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import fluentq.core.types.Expression;
 import fluentq.core.types.Predicate;
+import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.Configuration;
 import fluentq.sql.MySQLTemplates;
 import fluentq.sql.PostgreSQLTemplates;
@@ -27,6 +30,7 @@ import fluentq.sql.SQLQuery;
 import fluentq.sql.SQLServer2012Templates;
 import fluentq.sql.SQLTemplates;
 import fluentq.sql.SQLiteTemplates;
+import fluentq.sql.SingleStoreTemplates;
 import org.junit.jupiter.api.Test;
 
 class FullTextSerializationTest {
@@ -35,7 +39,7 @@ class FullTextSerializationTest {
 
   @Test
   void rendersPostgreSQLSearchesOnTsVectorPaths() {
-    SQLTemplates templates = PostgreSQLFullTextTemplates.DEFAULT;
+    SQLTemplates templates = FullTextDialects.buildPostgreSQLFullTextTemplates();
     var vector = article.searchVector;
 
     assertThat(whereSql(templates, vector.query("fox & dog")))
@@ -58,7 +62,7 @@ class FullTextSerializationTest {
 
   @Test
   void rendersPostgreSQLToTsVectorRankAndHeadline() {
-    SQLTemplates templates = PostgreSQLFullTextTemplates.DEFAULT;
+    SQLTemplates templates = FullTextDialects.buildPostgreSQLFullTextTemplates();
     var query = article.searchVector.websearchToTsQuery("english", "fox");
 
     assertThat(selectSql(templates, new ToTsVector(article.body))).isEqualTo("to_tsvector(a.body)");
@@ -102,7 +106,7 @@ class FullTextSerializationTest {
 
   @Test
   void rendersMySQLFullTextIndexSearches() {
-    SQLTemplates templates = MySQLFullTextTemplates.DEFAULT;
+    SQLTemplates templates = FullTextDialects.buildMySQLFullTextTemplates();
 
     assertThat(whereSql(templates, article.ftBody.inNaturalLanguageMode("fox")))
         .isEqualTo("match(a.body) against (? in natural language mode)");
@@ -112,13 +116,15 @@ class FullTextSerializationTest {
         .isEqualTo("match(a.title, a.body) against (? with query expansion)");
     assertThat(selectSql(templates, article.ftTitleBody.inBooleanMode("fox").relevance()))
         .isEqualTo("match(a.title, a.body) against (? in boolean mode)");
-    assertThat(selectSql(MariaDBFullTextTemplates.DEFAULT, article.ftBody.relevance("fox")))
+    assertThat(
+            selectSql(
+                FullTextDialects.buildMariaDBFullTextTemplates(), article.ftBody.relevance("fox")))
         .isEqualTo("match(a.body) against (? in natural language mode)");
   }
 
   @Test
   void rendersSQLServerColumnAndIndexPredicates() {
-    SQLTemplates templates = SQLServerFullTextTemplates.DEFAULT;
+    SQLTemplates templates = FullTextDialects.buildSQLServerFullTextTemplates();
 
     assertThat(whereSql(templates, article.body.contains("\"fox*\"")))
         .isEqualTo("contains(a.body, ?)");
@@ -134,7 +140,7 @@ class FullTextSerializationTest {
   void rendersSQLServerFullTextTables() {
     var containsTable = article.fullTextIndex.containsTable("fox", "ft");
     var bindings =
-        new SQLQuery<Void>(new Configuration(SQLServerFullTextTemplates.DEFAULT))
+        new SQLQuery<Void>(new Configuration(FullTextDialects.buildSQLServerFullTextTemplates()))
             .select(article.title, containsTable.rank())
             .from(article)
             .innerJoin(containsTable.function(), containsTable.alias())
@@ -157,7 +163,8 @@ class FullTextSerializationTest {
     var freetextTable =
         new SQLServerFullTextIndex(oddTable, article.body).freetextTable("fox", "ft");
     assertThat(
-            new SQLQuery<Void>(new Configuration(SQLServerFullTextTemplates.DEFAULT))
+            new SQLQuery<Void>(
+                    new Configuration(FullTextDialects.buildSQLServerFullTextTemplates()))
                 .select(freetextTable.rank())
                 .from(article)
                 .join(freetextTable.function(), freetextTable.alias())
@@ -173,7 +180,7 @@ class FullTextSerializationTest {
 
   @Test
   void rendersSQLiteFts5Functions() {
-    SQLTemplates templates = SQLiteFullTextTemplates.DEFAULT;
+    SQLTemplates templates = FullTextDialects.buildSQLiteFullTextTemplates();
 
     assertThat(whereSql(templates, article.fts5.match("fox OR dog")))
         .isEqualTo("a.fulltext_article match ?");
@@ -199,35 +206,60 @@ class FullTextSerializationTest {
     var columnContains = article.body.contains("fox");
 
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(MySQLFullTextTemplates.DEFAULT, postgresMatch))
+        .isThrownBy(() -> whereSql(FullTextDialects.buildMySQLFullTextTemplates(), postgresMatch))
         .withMessageContaining("No pattern found for TS_MATCH");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(new PostgreSQLTemplates(), postgresMatch))
+        .isThrownBy(
+            () -> whereSql(buildWithoutExtensions(PostgreSQLTemplates.builder()), postgresMatch))
         .withMessageContaining("No pattern found for TS_MATCH");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(PostgreSQLFullTextTemplates.DEFAULT, mysqlMatch))
+        .isThrownBy(
+            () ->
+                whereSql(
+                    buildWithOnlyFullTextExtension(CockroachDBTemplates.builder()), postgresMatch))
+        .withMessageContaining("No pattern found for TS_MATCH");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> whereSql(FullTextDialects.buildPostgreSQLFullTextTemplates(), mysqlMatch))
         .withMessageContaining("No pattern found for MATCH_AGAINST_BOOLEAN");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(new MySQLTemplates(), mysqlMatch))
+        .isThrownBy(() -> whereSql(buildWithoutExtensions(MySQLTemplates.builder()), mysqlMatch))
         .withMessageContaining("No pattern found for MATCH_AGAINST_BOOLEAN");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(new SQLServer2012Templates(), columnContains))
-        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
+        .isThrownBy(
+            () ->
+                whereSql(
+                    buildWithOnlyFullTextExtension(SingleStoreTemplates.builder()), mysqlMatch))
+        .withMessageContaining("No pattern found for MATCH_AGAINST_BOOLEAN");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(new SQLiteTemplates(), columnContains))
-        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
-    assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(MySQLFullTextTemplates.DEFAULT, columnContains))
+        .isThrownBy(
+            () ->
+                whereSql(buildWithoutExtensions(SQLServer2012Templates.builder()), columnContains))
         .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
     assertThatIllegalArgumentException()
         .isThrownBy(
-            () -> whereSql(SQLiteFullTextTemplates.DEFAULT, article.fullTextIndex.contains("x")))
+            () -> whereSql(buildWithoutExtensions(SQLiteTemplates.builder()), columnContains))
+        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> whereSql(FullTextDialects.buildMySQLFullTextTemplates(), columnContains))
+        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () ->
+                whereSql(
+                    FullTextDialects.buildSQLiteFullTextTemplates(),
+                    article.fullTextIndex.contains("x")))
         .withMessageContaining("No pattern found for CONTAINS");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(SQLiteFullTextTemplates.DEFAULT, article.body.freetext("x")))
+        .isThrownBy(
+            () ->
+                whereSql(
+                    FullTextDialects.buildSQLiteFullTextTemplates(), article.body.freetext("x")))
         .withMessageContaining("No pattern found for FREETEXT");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(PostgreSQLFullTextTemplates.DEFAULT, article.fts5.match("x")))
+        .isThrownBy(
+            () ->
+                whereSql(
+                    FullTextDialects.buildPostgreSQLFullTextTemplates(), article.fts5.match("x")))
         .withMessageContaining("No pattern found for FTS5_MATCH");
   }
 

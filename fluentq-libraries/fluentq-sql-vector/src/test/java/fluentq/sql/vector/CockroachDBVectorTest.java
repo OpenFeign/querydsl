@@ -13,6 +13,10 @@
  */
 package fluentq.sql.vector;
 
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
+
+import fluentq.sql.CockroachDBTemplates;
+import fluentq.sql.SQLTemplates;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -28,8 +32,8 @@ class CockroachDBVectorTest extends AbstractSQLVectorTest {
   }
 
   @Override
-  protected CockroachDBVectorTemplates createTemplates() {
-    return new CockroachDBVectorTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyVectorExtension(CockroachDBTemplates.builder());
   }
 
   @Override

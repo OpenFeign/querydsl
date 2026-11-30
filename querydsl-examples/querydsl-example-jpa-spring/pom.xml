@@ -28,8 +28,8 @@
       <artifactId>spring-boot-starter</artifactId>
     </dependency>
     <dependency>
-      <groupId>io.github.openfeign.querydsl</groupId>
-      <artifactId>querydsl-jpa-spring</artifactId>
+      <groupId>io.github.openfeign.fluentq</groupId>
+      <artifactId>fluentq-jpa-spring</artifactId>
       <version>${project.version}</version>
       <exclusions>
         <exclusion>

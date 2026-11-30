@@ -13,6 +13,10 @@
  */
 package fluentq.sql.vector;
 
+import static fluentq.sql.vector.VectorDialects.buildWithOnlyVectorExtension;
+
+import fluentq.sql.SQLServer2012Templates;
+import fluentq.sql.SQLTemplates;
 import fluentq.vector.VectorOps;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -33,8 +37,8 @@ class SQLServerVectorTest extends AbstractSQLVectorTest {
   }
 
   @Override
-  protected SQLServerVectorTemplates createTemplates() {
-    return new SQLServerVectorTemplates();
+  protected SQLTemplates createTemplates() {
+    return buildWithOnlyVectorExtension(SQLServer2012Templates.builder());
   }
 
   @Override
