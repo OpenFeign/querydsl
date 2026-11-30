@@ -17,6 +17,7 @@ package com.querydsl.sql;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.DERBY;
+import static com.querydsl.core.Target.DUCKDB;
 import static com.querydsl.core.Target.FIREBIRD;
 import static com.querydsl.core.Target.H2;
 import static com.querydsl.core.Target.HSQLDB;
@@ -24,6 +25,7 @@ import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
 import static com.querydsl.core.Target.ORACLE;
 import static com.querydsl.core.Target.POSTGRESQL;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLITE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TERADATA;
@@ -167,7 +169,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({MYSQL, MARIADB, ORACLE})
+  @ExcludeIn({MYSQL, MARIADB, ORACLE, SINGLESTORE})
   @SkipForQuoted
   public void alias_quotes() {
     expectedQuery = "select e.FIRSTNAME as \"First Name\" from EMPLOYEE e";
@@ -175,7 +177,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void alias_quotes_MySQL() {
     expectedQuery = "select e.FIRSTNAME as `First Name` from EMPLOYEE e";
@@ -895,7 +897,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   public void distinct_list() {
     var lengths1 = query().from(employee).distinct().select(employee.firstname.length()).fetch();
     var lengths2 = query().from(employee).distinct().select(employee.firstname.length()).fetch();
-    assertThat(lengths2).isEqualTo(lengths1);
+    assertThat(lengths2).containsExactlyInAnyOrderElementsOf(lengths1);
   }
 
   @Test
@@ -1839,7 +1841,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({FIREBIRD, ORACLE, POSTGRESQL, SQLITE, TERADATA, TURSO})
+  @ExcludeIn({FIREBIRD, ORACLE, POSTGRESQL, SQLITE, TERADATA, TURSO, DUCKDB})
   public void random2() {
     firstResult(MathExpressions.random(10));
   }
@@ -1966,13 +1968,13 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({SQLITE, TERADATA, TURSO})
+  @ExcludeIn({SQLITE, TERADATA, TURSO, DUCKDB})
   public void select_for_update() {
     assertThat(query().from(survey).forUpdate().select(survey.id).fetch()).hasSize(1);
   }
 
   @Test
-  @ExcludeIn({SQLITE, TERADATA, TURSO})
+  @ExcludeIn({SQLITE, TERADATA, TURSO, DUCKDB})
   public void select_for_update_Where() {
     assertThat(
             query().from(survey).forUpdate().where(survey.id.isNotNull()).select(survey.id).fetch())
@@ -1980,7 +1982,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({SQLITE, TERADATA, TURSO})
+  @ExcludeIn({SQLITE, TERADATA, TURSO, DUCKDB})
   public void select_for_update_UniqueResult() {
     query().from(survey).forUpdate().select(survey.id).fetchOne();
   }
@@ -2379,7 +2381,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, DUCKDB})
   public void with() {
     assertThat(
             query()
@@ -2393,7 +2395,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, DUCKDB})
   public void with2() {
     var employee3 = new QEmployee("e3");
     assertThat(
@@ -2411,7 +2413,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, DUCKDB})
   public void with3() {
     assertThat(
             query()
@@ -2424,7 +2426,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, DUCKDB})
   public void with_limit() {
     assertThat(
             query()
@@ -2439,7 +2441,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL})
+  @IncludeIn({HSQLDB, ORACLE, POSTGRESQL, DUCKDB})
   public void with_limitOffset() {
     assertThat(
             query()
@@ -2455,7 +2457,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({ORACLE, POSTGRESQL})
+  @IncludeIn({ORACLE, POSTGRESQL, DUCKDB})
   public void with_recursive() {
     assertThat(
             query()
@@ -2469,7 +2471,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({ORACLE, POSTGRESQL})
+  @IncludeIn({ORACLE, POSTGRESQL, DUCKDB})
   public void with_recursive2() {
     assertThat(
             query()
@@ -2568,7 +2570,7 @@ public abstract class SelectBase extends AbstractBaseTest {
         .isEqualTo(Integer.valueOf(200007));
   }
 
-  @ExcludeIn(TURSO) // Turso gap, see #1812
+  @ExcludeIn({TURSO, DUCKDB}) // Turso gap (#1812); duckdb_jdbc ignores setFetchSize
   @Test
   public void statementOptions() {
 
@@ -2634,7 +2636,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({DB2, DERBY, SQLSERVER})
+  @ExcludeIn({DB2, DERBY, SQLSERVER, SINGLESTORE})
   public void groupConcat() {
     HashSet<String> expected =
         Sets.newHashSet("Mike,Mary", "Joe,Peter,Steve,Jim", "Jennifer,Helen,Daisy,Barbara");
@@ -2649,7 +2651,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({DB2, DERBY, SQLSERVER})
+  @ExcludeIn({DB2, DERBY, SQLSERVER, SINGLESTORE})
   public void groupConcat2() {
     HashSet<String> expected =
         Sets.newHashSet("Mike-Mary", "Joe-Peter-Steve-Jim", "Jennifer-Helen-Daisy-Barbara");

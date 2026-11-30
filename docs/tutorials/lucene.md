@@ -2,7 +2,7 @@
 layout: default
 title: Querying Lucene
 parent: Tutorials
-nav_order: 11
+nav_order: 12
 ---
 
 # Querying Lucene

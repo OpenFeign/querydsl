@@ -16,6 +16,7 @@ package com.querydsl.sql;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.DERBY;
+import static com.querydsl.core.Target.DUCKDB;
 import static com.querydsl.core.Target.H2;
 import static com.querydsl.core.Target.POSTGRESQL;
 import static com.querydsl.core.Target.SQLITE;
@@ -141,7 +142,7 @@ public abstract class MergeBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({CUBRID, DB2, DERBY, POSTGRESQL, SQLSERVER, TERADATA, SQLITE, TURSO})
+  @ExcludeIn({CUBRID, DB2, DERBY, POSTGRESQL, SQLSERVER, TERADATA, SQLITE, TURSO, DUCKDB})
   public void merge_with_keys_Null_Id() throws SQLException {
     var rs =
         merge(survey)

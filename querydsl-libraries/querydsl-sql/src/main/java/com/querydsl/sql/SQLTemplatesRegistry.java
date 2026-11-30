@@ -46,6 +46,8 @@ public class SQLTemplatesRegistry {
       return DerbyTemplates.builder();
     } else if (name.startsWith("firebird")) {
       return FirebirdTemplates.builder();
+    } else if (name.equals("duckdb")) {
+      return DuckDBTemplates.builder();
     } else if (name.equals("h2")) {
       return H2Templates.builder();
     } else if (name.equals("hsql")) {
@@ -59,6 +61,8 @@ public class SQLTemplatesRegistry {
       return OracleTemplates.builder();
     } else if (name.equals("postgresql")) {
       return PostgreSQLTemplates.builder();
+    } else if (name.equals("singlestore")) {
+      return SingleStoreTemplates.builder();
     } else if (name.equals("sqlite")) {
       return SQLiteTemplates.builder();
     } else if (name.equals("turso")) {
