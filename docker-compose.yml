@@ -41,7 +41,7 @@ services:
       retries: 30
 
   postgresql:
-    image: postgis/postgis:16-3.6-alpine
+    image: postgis/postgis:16-3.7-alpine
     platform: linux/amd64
     ports:
       - "5432:5432"
