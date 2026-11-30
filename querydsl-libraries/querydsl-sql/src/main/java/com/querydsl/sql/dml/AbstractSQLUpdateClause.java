@@ -19,14 +19,17 @@ import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.QueryModifiers;
+import com.querydsl.core.Tuple;
 import com.querydsl.core.dml.UpdateClause;
 import com.querydsl.core.types.ConstantImpl;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.Projections;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.SQLBindings;
+import com.querydsl.sql.SQLSerializer;
 import com.querydsl.sql.types.Null;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -193,6 +196,51 @@ public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<
     }
 
     return stmts.values();
+  }
+
+  /** Return the given projection for each updated row, where the dialect supports RETURNING */
+  public <T> SQLReturning<T> returning(Expression<T> expr) {
+    var projection = SQLReturning.projection(expr);
+    return new SQLReturning<>(
+        () ->
+            executeReturning(
+                metadata,
+                entity,
+                () -> serializeReturning(projection),
+                projection,
+                () -> {
+                  if (batches.isEmpty()) {
+                    listeners.notifyUpdate(entity, metadata, updates);
+                  } else {
+                    listeners.notifyUpdates(entity, batches);
+                  }
+                }),
+        () -> createBindings(metadata, serializeReturning(projection)));
+  }
+
+  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
+    return returning(Projections.tuple(exprs));
+  }
+
+  protected List<SQLSerializer> serializeReturning(Expression<?> projection) {
+    List<SQLSerializer> rv = new ArrayList<>();
+    if (batches.isEmpty()) {
+      rv.add(serializeReturning(metadata, updates, projection));
+    } else {
+      for (SQLUpdateBatch batch : batches) {
+        rv.add(serializeReturning(batch.getMetadata(), batch.getUpdates(), projection));
+      }
+    }
+    return rv;
+  }
+
+  private SQLSerializer serializeReturning(
+      QueryMetadata metadata, Map<Path<?>, Expression<?>> updates, Expression<?> projection) {
+    var returningMetadata = metadata.clone();
+    returningMetadata.setProjection(projection);
+    var serializer = createSerializer();
+    serializer.serializeUpdate(returningMetadata, entity, updates);
+    return serializer;
   }
 
   @Override

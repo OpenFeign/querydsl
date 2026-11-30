@@ -688,6 +688,56 @@ queryFactory.delete(survey)
     .execute();
 ```
 
+### Returning Modified Rows
+
+`returning(...)` on an insert, update or delete clause turns it into a
+statement that yields the affected rows. A single expression gives typed
+values, several expressions give `Tuple` rows, and `Projections` give
+constructor or bean results:
+
+```java
+List<Integer> ids = queryFactory.insert(survey)
+    .set(survey.id, 3)
+    .set(survey.name, "Hello")
+    .returning(survey.id)
+    .fetch();
+
+Tuple row = queryFactory.update(survey)
+    .set(survey.name, "S")
+    .where(survey.id.eq(3))
+    .returning(survey.id, survey.name.upper())
+    .fetchOne();
+
+List<IdName> deleted = queryFactory.delete(survey)
+    .where(survey.name.eq("S"))
+    .returning(Projections.constructor(IdName.class, survey.id, survey.name))
+    .fetch();
+```
+
+`fetch()`, `fetchOne()` and `fetchFirst()` each execute the statement, and
+`getSQL()` shows the SQL without running it. Dialects render the projection
+in their own syntax:
+
+| Dialect | INSERT | UPDATE | DELETE | Rendered as |
+|---|---|---|---|---|
+| PostgreSQL | yes | yes | yes | `... returning cols` |
+| SQLite 3.35+ | yes | yes | yes | `... returning cols` |
+| MariaDB 10.5+ | yes | no | yes | `... returning cols` |
+| Firebird | yes | yes | yes | `... returning cols` |
+| SQL Server | yes | yes | yes | `output inserted.cols` / `output deleted.cols` |
+| H2, DB2 | yes | yes | yes | `select cols from final table (...)` / `old table (...)` for DELETE |
+
+Other dialects, including MySQL, Oracle, HSQLDB, Derby and Turso, throw an
+`UnsupportedOperationException` when the statement is serialized. Use
+`SQLTemplates.isReturningSupported(DMLType)` to check the dialect up front.
+
+Batches cannot return result sets through JDBC `executeBatch`, so a batched
+clause with `returning(...)` runs one statement per batch item and
+concatenates the rows. For inserts, `setBatchToBulk(true)` renders a single
+multi-row `INSERT ... VALUES` statement where the dialect supports it. SQL
+Server rejects `OUTPUT` without `INTO` on tables that have triggers.
+`returning(...)` is not available on R2DBC clauses.
+
 ## Batch Support in DML Clauses
 
 Querydsl SQL supports JDBC batch updates through the DML APIs. Bundle

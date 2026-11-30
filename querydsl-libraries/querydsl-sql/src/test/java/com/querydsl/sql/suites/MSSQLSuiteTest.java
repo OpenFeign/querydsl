@@ -9,6 +9,7 @@ import com.querydsl.sql.LateralJoinBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
 import com.querydsl.sql.MergeUsingBase;
+import com.querydsl.sql.ReturningBase;
 import com.querydsl.sql.SQLServer2008Templates;
 import com.querydsl.sql.SelectBase;
 import com.querydsl.sql.SelectWindowFunctionsBase;
@@ -47,6 +48,9 @@ public class MSSQLSuiteTest extends AbstractSuite {
 
   @Nested
   class MergeUsing extends MergeUsingBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

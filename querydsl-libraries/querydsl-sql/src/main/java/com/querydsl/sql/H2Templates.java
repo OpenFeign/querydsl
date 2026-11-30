@@ -46,6 +46,8 @@ public class H2Templates extends SQLTemplates {
   public H2Templates(char escape, boolean quote) {
     super(Keywords.H2, "\"", escape, quote, false);
     setNativeMerge(true);
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
+    setReturningViaDataChangeTable(true);
     setMaxLimit(2 ^ 31);
     setLimitRequired(true);
     setCountDistinctMultipleColumns(true);

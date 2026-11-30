@@ -105,6 +105,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
 
   protected boolean useLiterals = false;
 
+  @Nullable private String returningQualifier;
+
   @Nullable private SQLOnConflict<?> onConflict;
 
   public SQLSerializer(Configuration conf) {
@@ -489,7 +491,9 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
 
   public void serializeDelete(QueryMetadata metadata, RelationalPath<?> entity) {
     this.entity = entity;
+    serializeReturningStart(DMLType.DELETE, metadata);
     templates.serializeDelete(metadata, entity, this);
+    serializeReturningEnd(DMLType.DELETE, metadata);
   }
 
   protected void serializeForDelete(QueryMetadata metadata, RelationalPath<?> entity) {
@@ -505,6 +509,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     dmlWithSchema = true;
     handle(entity);
     dmlWithSchema = originalDmlWithSchema;
+    serializeReturningInline(DMLType.DELETE, metadata);
 
     if (metadata.getWhere() != null) {
       serializeForWhere(metadata);
@@ -704,14 +709,18 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       @Nullable SubQueryExpression<?> subQuery) {
     this.entity = entity;
     checkOnConflictSupported();
+    serializeReturningStart(DMLType.INSERT, metadata);
     templates.serializeInsert(metadata, entity, columns, values, subQuery, this);
+    serializeReturningEnd(DMLType.INSERT, metadata);
   }
 
   public void serializeInsert(
       QueryMetadata metadata, RelationalPath<?> entity, List<SQLInsertBatch> batches) {
     this.entity = entity;
     checkOnConflictSupported();
+    serializeReturningStart(DMLType.INSERT, metadata);
     templates.serializeInsert(metadata, entity, batches, this);
+    serializeReturningEnd(DMLType.INSERT, metadata);
   }
 
   protected void serializeForInsert(
@@ -829,6 +838,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       skipParent = false;
       append(")");
     }
+    serializeReturningInline(DMLType.INSERT, metadata);
 
     if (subQuery != null) {
       append("\n");
@@ -857,7 +867,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
 
   public void serializeUpdate(
       QueryMetadata metadata, RelationalPath<?> entity, Map<Path<?>, Expression<?>> updates) {
+    this.entity = entity;
+    serializeReturningStart(DMLType.UPDATE, metadata);
     templates.serializeUpdate(metadata, entity, updates, this);
+    serializeReturningEnd(DMLType.UPDATE, metadata);
   }
 
   protected void serializeForUpdate(
@@ -892,11 +905,55 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       first = false;
     }
     skipParent = false;
+    serializeReturningInline(DMLType.UPDATE, metadata);
 
     serialize(Position.BEFORE_FILTERS, metadata.getFlags());
     if (metadata.getWhere() != null) {
       serializeForWhere(metadata);
     }
+  }
+
+  protected void serializeReturningStart(DMLType type, QueryMetadata metadata) {
+    var returning = getReturning(metadata);
+    if (!returning.isEmpty()) {
+      if (!templates.isReturningSupported(type)) {
+        throw new UnsupportedOperationException(
+            templates.getClass().getSimpleName() + " does not support RETURNING for " + type);
+      }
+      templates.serializeReturningStart(type, returning, this);
+    }
+  }
+
+  protected void serializeReturningInline(DMLType type, QueryMetadata metadata) {
+    var returning = getReturning(metadata);
+    if (!returning.isEmpty()) {
+      templates.serializeReturningInline(type, returning, this);
+    }
+  }
+
+  protected void serializeReturningEnd(DMLType type, QueryMetadata metadata) {
+    var returning = getReturning(metadata);
+    if (!returning.isEmpty()) {
+      templates.serializeReturningEnd(type, returning, this);
+    }
+  }
+
+  private List<? extends Expression<?>> getReturning(QueryMetadata metadata) {
+    var projection = metadata.getProjection();
+    if (projection instanceof FactoryExpression<?> factory) {
+      return factory.getArgs();
+    }
+    return projection != null ? Collections.singletonList(projection) : Collections.emptyList();
+  }
+
+  public void serializeReturningList(
+      List<? extends Expression<?>> returning, @Nullable String qualifier) {
+    var oldSkipParent = skipParent;
+    skipParent = true;
+    returningQualifier = qualifier;
+    handle(COMMA, returning);
+    returningQualifier = null;
+    skipParent = oldSkipParent;
   }
 
   protected void serializeSources(List<JoinExpression> joins) {
@@ -1115,7 +1172,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         appendTableName(schemaAndTable.getTable(), precededByDot);
         return null;
       } else if (entity.equals(path.getMetadata().getParent()) && skipParent) {
-        appendAsColumnName(path, false);
+        if (returningQualifier != null) {
+          append(returningQualifier).append(".");
+        }
+        appendAsColumnName(path, returningQualifier != null);
         return null;
       }
     }

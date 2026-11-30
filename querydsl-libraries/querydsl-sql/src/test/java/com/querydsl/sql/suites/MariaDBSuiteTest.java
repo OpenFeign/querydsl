@@ -8,6 +8,7 @@ import com.querydsl.sql.KeywordQuotingBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MariaDBTemplates;
 import com.querydsl.sql.MergeBase;
+import com.querydsl.sql.ReturningBase;
 import com.querydsl.sql.SelectBase;
 import com.querydsl.sql.SelectMySQLBase;
 import com.querydsl.sql.SubqueriesBase;
@@ -38,6 +39,9 @@ public class MariaDBSuiteTest extends AbstractSuite {
 
   @Nested
   class Merge extends MergeBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

@@ -64,6 +64,8 @@ public class DB2Templates extends SQLTemplates {
   public DB2Templates(char escape, boolean quote) {
     super(Keywords.DB2, "\"", escape, quote, false);
     setDummyTable("sysibm.sysdummy1");
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
+    setReturningViaDataChangeTable(true);
     setAutoIncrement(" generated always as identity");
     setFunctionJoinsWrapped(true);
     setDefaultValues("\nvalues (default)");
