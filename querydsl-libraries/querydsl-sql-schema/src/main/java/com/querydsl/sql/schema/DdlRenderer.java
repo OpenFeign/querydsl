@@ -229,11 +229,15 @@ final class DdlRenderer {
             .append(" (")
             .append(columns(foreignKey.getTarget(), foreignKey.getTargetColumns()))
             .append(')');
-    if (foreignKey.getOnDelete() != null) {
-      sql.append(" on delete ").append(dialect.foreignKeyAction(foreignKey.getOnDelete()));
+    var onDelete =
+        foreignKey.getOnDelete() != null ? dialect.foreignKeyAction(foreignKey.getOnDelete()) : "";
+    if (!onDelete.isEmpty()) {
+      sql.append(" on delete ").append(onDelete);
     }
-    if (foreignKey.getOnUpdate() != null) {
-      sql.append(" on update ").append(dialect.onUpdateAction(foreignKey.getOnUpdate()));
+    var onUpdate =
+        foreignKey.getOnUpdate() != null ? dialect.onUpdateAction(foreignKey.getOnUpdate()) : "";
+    if (!onUpdate.isEmpty()) {
+      sql.append(" on update ").append(onUpdate);
     }
     return sql.toString();
   }

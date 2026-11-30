@@ -111,6 +111,7 @@ public final class SpatialColumnTypes {
         case "MYSQL" -> srid > 0 ? name + " srid " + srid : name;
         case "MARIADB" -> srid > 0 ? name + " ref_system_id=" + srid : name;
         case "SQLSERVER" -> "geometry";
+        case "ORACLE" -> "sdo_geometry";
         case "H2" -> {
           if (srid > 0) {
             yield "geometry(" + name + ", " + srid + ")";

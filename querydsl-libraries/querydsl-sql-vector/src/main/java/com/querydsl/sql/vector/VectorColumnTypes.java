@@ -60,6 +60,7 @@ public final class VectorColumnTypes {
       return switch (dialect.name()) {
         case "POSTGRESQL", "MYSQL", "MARIADB", "SQLSERVER" -> "vector(" + dimensions + ")";
         case "DUCKDB" -> "float[" + dimensions + "]";
+        case "ORACLE" -> "vector(" + dimensions + ", float32)";
         default -> throw new UnsupportedDdlException(dialect, "vector columns");
       };
     }

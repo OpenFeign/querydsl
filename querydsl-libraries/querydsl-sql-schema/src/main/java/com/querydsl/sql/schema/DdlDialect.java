@@ -39,8 +39,11 @@ public interface DdlDialect {
 
   DdlDialect SQLSERVER = new SQLServerDdlDialect();
 
+  DdlDialect ORACLE = new OracleDdlDialect();
+
   static List<DdlDialect> values() {
-    return List.of(POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB, DERBY, SQLITE, TURSO, DUCKDB, SQLSERVER);
+    return List.of(
+        POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB, DERBY, SQLITE, TURSO, DUCKDB, SQLSERVER, ORACLE);
   }
 
   static DdlDialect named(String name) {
@@ -68,6 +71,7 @@ public interface DdlDialect {
 
   String identityColumn(String typeName);
 
+  /** The on-delete action, or an empty string when it is the database default to omit. */
   default String foreignKeyAction(ForeignKeyAction action) {
     return action.sql();
   }

@@ -44,19 +44,27 @@ public class CheckConstraintReader implements TableMetadataReader {
       DatabaseMetaData md, String catalog, String schema, String table, EntityType entityType)
       throws SQLException {
     var product = md.getDatabaseProductName().toLowerCase(Locale.ROOT);
-    if (PRODUCTS.stream().noneMatch(product::contains)) {
+    var owner = schema != null ? schema : catalog;
+    String sql;
+    if (product.contains("oracle")) {
+      sql =
+          "select constraint_name, search_condition_vc from all_constraints"
+              + " where constraint_type = 'C' and table_name = ?"
+              + (owner != null ? " and owner = ?" : "")
+              + " order by constraint_name";
+    } else if (PRODUCTS.stream().anyMatch(product::contains)) {
+      sql =
+          "select cc.constraint_name, cc.check_clause"
+              + " from information_schema.table_constraints tc"
+              + " join information_schema.check_constraints cc"
+              + " on cc.constraint_name = tc.constraint_name"
+              + " and cc.constraint_schema = tc.constraint_schema"
+              + " where tc.constraint_type = 'CHECK' and tc.table_name = ?"
+              + (owner != null ? " and tc.table_schema = ?" : "")
+              + " order by cc.constraint_name";
+    } else {
       return;
     }
-    var owner = schema != null ? schema : catalog;
-    var sql =
-        "select cc.constraint_name, cc.check_clause"
-            + " from information_schema.table_constraints tc"
-            + " join information_schema.check_constraints cc"
-            + " on cc.constraint_name = tc.constraint_name"
-            + " and cc.constraint_schema = tc.constraint_schema"
-            + " where tc.constraint_type = 'CHECK' and tc.table_name = ?"
-            + (owner != null ? " and tc.table_schema = ?" : "")
-            + " order by cc.constraint_name";
     Map<String, String> checks = new LinkedHashMap<>();
     try (var statement = md.getConnection().prepareStatement(sql)) {
       statement.setString(1, table);

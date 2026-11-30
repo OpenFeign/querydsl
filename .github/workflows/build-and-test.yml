@@ -19,7 +19,7 @@ env:
   MVNW_VERBOSE: true
   # Modules that contain database-tagged tests, grouped by the databases they cover.
   SQL_MODULES: ":querydsl-jpa,:querydsl-r2dbc,:querydsl-sql,:querydsl-sql-spatial,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json,:querydsl-sql-fulltext,:querydsl-sql-schema"
-  ORACLE_MODULES: ":querydsl-jpa,:querydsl-sql,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json"
+  ORACLE_MODULES: ":querydsl-jpa,:querydsl-sql,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json,:querydsl-sql-schema"
 
 jobs:
   warm-up:

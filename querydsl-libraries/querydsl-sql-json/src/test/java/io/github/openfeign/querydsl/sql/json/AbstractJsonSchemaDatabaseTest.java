@@ -59,8 +59,7 @@ abstract class AbstractJsonSchemaDatabaseTest {
           assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
               .isEqualTo(reportedJsonbType());
         }
-        statement.execute(
-            "insert into ddl_json_record (id, data, raw) values (1, '{\"gift\": true}', '[1, 2]')");
+        statement.execute("insert into ddl_json_record (id, data) values (1, '{\"gift\": true}')");
         try (var rows = statement.executeQuery("select count(*) from ddl_json_record")) {
           assertThat(rows.next()).isTrue();
           assertThat(rows.getInt(1)).isOne();

@@ -231,7 +231,8 @@ public class SchemaTableSerializer implements Serializer {
   private Column declare(
       Property property, ColumnMetadata column, String packageName, Set<String> imports) {
     var typeName = (String) property.getData().get(TYPE_NAME);
-    var columnDef = (String) property.getData().get(COLUMN_DEF);
+    var rawDefault = (String) property.getData().get(COLUMN_DEF);
+    var columnDef = rawDefault != null ? rawDefault.trim() : null;
     var identity = Boolean.TRUE.equals(property.getData().get(IS_AUTOINCREMENT));
     var sizeOverride = (Integer) property.getData().get(COLUMN_SIZE);
     var size = sizeOverride != null ? sizeOverride : column.hasSize() ? column.getSize() : 0;
@@ -296,6 +297,14 @@ public class SchemaTableSerializer implements Serializer {
     }
     if (type.endsWith("text") || type.equals("clob")) {
       return string("text(" + name, imports);
+    }
+    if (type.equals("number") && digits == 0 && size > 0 && size <= 19) {
+      if (size <= 5) {
+        return number("Short", "smallint(" + name, imports);
+      }
+      return size <= 10
+          ? number("Integer", "integer(" + name, imports)
+          : number("Long", "bigint(" + name, imports);
     }
     switch (jdbcType(column)) {
       case TINYINT, SMALLINT:

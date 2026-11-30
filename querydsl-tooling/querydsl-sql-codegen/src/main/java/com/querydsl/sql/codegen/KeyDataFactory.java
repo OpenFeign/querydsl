@@ -142,8 +142,14 @@ public class KeyDataFactory {
                   parentSchemaName,
                   parentTableName,
                   createType(parentSchemaName, parentTableName));
-          data.setUpdateRule(foreignKeys.getShort(FK_UPDATE_RULE));
-          data.setDeleteRule(foreignKeys.getShort(FK_DELETE_RULE));
+          var updateRule = foreignKeys.getShort(FK_UPDATE_RULE);
+          if (!foreignKeys.wasNull()) {
+            data.setUpdateRule(updateRule);
+          }
+          var deleteRule = foreignKeys.getShort(FK_DELETE_RULE);
+          if (!foreignKeys.wasNull()) {
+            data.setDeleteRule(deleteRule);
+          }
           foreignKeyData.put(name, data);
         }
         data.add(foreignColumn, parentColumnName);
