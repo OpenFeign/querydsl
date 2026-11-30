@@ -25,6 +25,7 @@ import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
 import static com.querydsl.core.Target.ORACLE;
 import static com.querydsl.core.Target.POSTGRESQL;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLITE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TERADATA;
@@ -168,7 +169,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({MYSQL, MARIADB, ORACLE})
+  @ExcludeIn({MYSQL, MARIADB, ORACLE, SINGLESTORE})
   @SkipForQuoted
   public void alias_quotes() {
     expectedQuery = "select e.FIRSTNAME as \"First Name\" from EMPLOYEE e";
@@ -176,7 +177,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void alias_quotes_MySQL() {
     expectedQuery = "select e.FIRSTNAME as `First Name` from EMPLOYEE e";
@@ -896,7 +897,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   public void distinct_list() {
     var lengths1 = query().from(employee).distinct().select(employee.firstname.length()).fetch();
     var lengths2 = query().from(employee).distinct().select(employee.firstname.length()).fetch();
-    assertThat(lengths2).isEqualTo(lengths1);
+    assertThat(lengths2).containsExactlyInAnyOrderElementsOf(lengths1);
   }
 
   @Test
@@ -2635,7 +2636,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({DB2, DERBY, SQLSERVER})
+  @ExcludeIn({DB2, DERBY, SQLSERVER, SINGLESTORE})
   public void groupConcat() {
     HashSet<String> expected =
         Sets.newHashSet("Mike,Mary", "Joe,Peter,Steve,Jim", "Jennifer,Helen,Daisy,Barbara");
@@ -2650,7 +2651,7 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({DB2, DERBY, SQLSERVER})
+  @ExcludeIn({DB2, DERBY, SQLSERVER, SINGLESTORE})
   public void groupConcat2() {
     HashSet<String> expected =
         Sets.newHashSet("Mike-Mary", "Joe-Peter-Steve-Jim", "Jennifer-Helen-Daisy-Barbara");

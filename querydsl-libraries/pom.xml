@@ -34,6 +34,7 @@
     <module>querydsl-jpa-spring</module>
     <!-- NoSQL -->
     <module>querydsl-mongodb</module>
+    <module>querydsl-cassandra</module>
 
     <!-- Languages -->
     <module>querydsl-scala</module>
