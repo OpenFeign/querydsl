@@ -1,11 +1,13 @@
 package fluentq.sql.suites;
 
+import fluentq.sql.ArraysBase;
 import fluentq.sql.BeanPopulationBase;
 import fluentq.sql.Connections;
 import fluentq.sql.DeleteBase;
 import fluentq.sql.HSQLDBTemplates;
 import fluentq.sql.InsertBase;
 import fluentq.sql.KeywordQuotingBase;
+import fluentq.sql.LateralJoinBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MergeBase;
 import fluentq.sql.SelectBase;
@@ -21,6 +23,9 @@ import org.junit.jupiter.api.Tag;
 public class HsqldbSuiteTest extends AbstractSuite {
 
   @Nested
+  class Arrays extends ArraysBase {}
+
+  @Nested
   class BeanPopulation extends BeanPopulationBase {}
 
   @Nested
@@ -31,6 +36,9 @@ public class HsqldbSuiteTest extends AbstractSuite {
 
   @Nested
   class KeywordQuoting extends KeywordQuotingBase {}
+
+  @Nested
+  class LateralJoin extends LateralJoinBase {}
 
   @Nested
   class LikeEscape extends LikeEscapeBase {}

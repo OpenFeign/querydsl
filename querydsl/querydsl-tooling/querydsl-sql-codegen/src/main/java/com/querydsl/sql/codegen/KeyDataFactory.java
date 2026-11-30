@@ -21,8 +21,10 @@ import com.querydsl.sql.codegen.support.InverseForeignKeyData;
 import com.querydsl.sql.codegen.support.PrimaryKeyData;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -51,11 +53,15 @@ public class KeyDataFactory {
 
   private static final int PK_NAME = 6;
 
+  private static final Logger logger = Logger.getLogger(KeyDataFactory.class.getName());
+
   private final NamingStrategy namingStrategy;
 
   private final String packageName, prefix, suffix;
 
   private final boolean schemaToPackage;
+
+  private boolean foreignKeysUnsupportedLogged;
 
   public KeyDataFactory(
       NamingStrategy namingStrategy,
@@ -101,6 +107,9 @@ public class KeyDataFactory {
         data.add(parentColumnName, foreignColumn);
       }
       return inverseForeignKeyData;
+    } catch (SQLFeatureNotSupportedException e) {
+      warnForeignKeysUnsupported(e);
+      return new TreeMap<>();
     }
   }
 
@@ -135,6 +144,16 @@ public class KeyDataFactory {
         data.add(foreignColumn, parentColumnName);
       }
       return foreignKeyData;
+    } catch (SQLFeatureNotSupportedException e) {
+      warnForeignKeysUnsupported(e);
+      return new TreeMap<>();
+    }
+  }
+
+  private void warnForeignKeysUnsupported(SQLFeatureNotSupportedException e) {
+    if (!foreignKeysUnsupportedLogged) {
+      foreignKeysUnsupportedLogged = true;
+      logger.warning("Driver does not support foreign key metadata, skipping: " + e.getMessage());
     }
   }
 

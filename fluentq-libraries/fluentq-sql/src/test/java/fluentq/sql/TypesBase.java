@@ -1,5 +1,6 @@
 package fluentq.sql;
 
+import static fluentq.core.Target.COCKROACHDB;
 import static fluentq.core.Target.CUBRID;
 import static fluentq.core.Target.POSTGRESQL;
 import static fluentq.core.Target.TERADATA;
@@ -52,7 +53,7 @@ public abstract class TypesBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({CUBRID, POSTGRESQL, TERADATA, TURSO})
+  @ExcludeIn({CUBRID, POSTGRESQL, COCKROACHDB, TERADATA, TURSO})
   public void dump_types() throws SQLException {
     var conn = Connections.getConnection();
     var md = conn.getMetaData();

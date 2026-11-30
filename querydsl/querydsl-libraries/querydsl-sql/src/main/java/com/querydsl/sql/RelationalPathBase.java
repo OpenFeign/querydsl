@@ -106,6 +106,10 @@ public class RelationalPathBase<T> extends BeanPath<T> implements RelationalPath
     return path;
   }
 
+  protected <A, E> SQLArrayPath<A, E> createSQLArray(String property, Class<? extends A> type) {
+    return add(new SQLArrayPath<A, E>(type, forProperty(property)));
+  }
+
   @Override
   public NumberExpression<Long> count() {
     if (count == null) {

@@ -39,9 +39,13 @@ fluent API.
 | [SQL (JDBC)]({{ site.baseurl }}/tutorials/sql) | `{{ site.group_id }}:fluentq-sql` |
 | [R2DBC (Reactive SQL)]({{ site.baseurl }}/tutorials/r2dbc) | `{{ site.group_id }}:fluentq-r2dbc` |
 | [MongoDB]({{ site.baseurl }}/tutorials/mongodb) | `{{ site.group_id }}:fluentq-mongodb` |
+| [Lucene]({{ site.baseurl }}/tutorials/lucene) | `{{ site.group_id }}:fluentq-lucene` |
+| [Cassandra]({{ site.baseurl }}/tutorials/cassandra) | `{{ site.group_id }}:fluentq-cassandra` |
 | [Collections]({{ site.baseurl }}/tutorials/collections) | `{{ site.group_id }}:fluentq-collections` |
 | [Spatial]({{ site.baseurl }}/tutorials/spatial) | `{{ site.group_id }}:fluentq-sql-spatial` |
 | [Vector]({{ site.baseurl }}/tutorials/vector) | `{{ site.group_id }}:fluentq-sql-vector`, `{{ site.group_id }}:fluentq-vector` |
+| [JSON]({{ site.baseurl }}/tutorials/json) | `{{ site.group_id }}:fluentq-sql-json` |
+| [Full-Text Search]({{ site.baseurl }}/tutorials/fulltext) | `{{ site.group_id }}:fluentq-sql-fulltext` |
 | [Kotlin Extensions]({{ site.baseurl }}/tutorials/kotlin) | `{{ site.group_id }}:fluentq-kotlin` |
 | [Scala Extensions]({{ site.baseurl }}/tutorials/scala) | `{{ site.group_id }}:fluentq-scala` |
 

@@ -19,6 +19,7 @@ import com.querydsl.codegen.Serializer;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.RelationalPathBase;
 import com.querydsl.sql.SQLTemplates;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -47,6 +48,9 @@ public class SQLCodegenModule extends CodegenModule {
 
   public static final String COLUMN_COMPARATOR = "columnComparator";
 
+  /** A {@code List<TableMetadataReader>} */
+  public static final String TABLE_METADATA_READERS = "tableMetadataReaders";
+
   static final String JAVADOC_SUFFIX = CodegenModule.JAVADOC_SUFFIX;
 
   @Override
@@ -67,6 +71,7 @@ public class SQLCodegenModule extends CodegenModule {
     bind(SCHEMA_TO_PACKAGE, false);
     bindInstance(ENTITYPATH_TYPE, RelationalPathBase.class);
     bind(COLUMN_COMPARATOR, null);
+    bind(TABLE_METADATA_READERS, List.<TableMetadataReader>of());
   }
 
   public String getPrefix() {

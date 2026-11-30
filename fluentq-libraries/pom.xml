@@ -24,6 +24,7 @@
     <module>fluentq-sql</module>
     <module>fluentq-sql-spatial</module>
     <module>fluentq-sql-vector</module>
+    <module>fluentq-sql-fulltext</module>
     <module>fluentq-sql-spring</module>
     <module>fluentq-sql-json</module>
     <!-- Reactive SQL -->
@@ -34,6 +35,8 @@
     <module>fluentq-jpa-spring</module>
     <!-- NoSQL -->
     <module>fluentq-mongodb</module>
+    <module>fluentq-lucene</module>
+    <module>fluentq-cassandra</module>
 
     <!-- Languages -->
     <module>fluentq-scala</module>
@@ -126,6 +129,7 @@
                     <exclude>cubrid:cubrid-jdbc:*:*:compile</exclude>
                     <exclude>org.firebirdsql.jdbc:jaybird:*:*:compile</exclude>
                     <exclude>org.xerial:sqlite-jdbc:*:*:compile</exclude>
+                    <exclude>org.duckdb:duckdb_jdbc:*:*:compile</exclude>
                     <!-- hibernate-entitymanager is a legacy artefact and should not be used anymore -->
                     <exclude>org.hibernate:hibernate-entitymanager</exclude>
                     <!-- We favor JUL over Slf4j -->

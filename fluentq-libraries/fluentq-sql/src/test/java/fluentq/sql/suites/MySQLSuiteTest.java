@@ -5,6 +5,7 @@ import fluentq.sql.Connections;
 import fluentq.sql.DeleteBase;
 import fluentq.sql.InsertBase;
 import fluentq.sql.KeywordQuotingBase;
+import fluentq.sql.LateralJoinBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MergeBase;
 import fluentq.sql.MySQLTemplates;
@@ -32,6 +33,9 @@ public class MySQLSuiteTest extends AbstractSuite {
 
   @Nested
   class KeywordQuoting extends KeywordQuotingBase {}
+
+  @Nested
+  class LateralJoin extends LateralJoinBase {}
 
   @Nested
   class LikeEscape extends LikeEscapeBase {}

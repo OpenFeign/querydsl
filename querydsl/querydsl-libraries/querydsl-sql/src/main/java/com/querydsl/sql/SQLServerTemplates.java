@@ -13,6 +13,8 @@
  */
 package com.querydsl.sql;
 
+import com.querydsl.core.JoinExpression;
+import com.querydsl.core.JoinType;
 import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
@@ -20,9 +22,12 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.dsl.Expressions;
+import java.math.BigDecimal;
 import java.sql.Types;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code SQLServerTemplates} is an SQL dialect for Microsoft SQL Server
@@ -64,6 +69,8 @@ public class SQLServerTemplates extends SQLTemplates {
   protected SQLServerTemplates(Set<String> keywords, char escape, boolean quote) {
     super(keywords, "\"", escape, quote, false);
     setDummyTable("");
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
+    setReturning("\noutput ");
     setNullsFirst(null);
     setNullsLast(null);
     setDefaultValues("\ndefault values");
@@ -200,6 +207,33 @@ public class SQLServerTemplates extends SQLTemplates {
   }
 
   @Override
+  public void serializeLateralJoin(JoinExpression join, SQLSerializer context) {
+    if (join.getCondition() != null) {
+      throw new IllegalArgumentException(
+          "SQL Server APPLY takes no join condition, filter inside the lateral subquery instead");
+    }
+    var apply =
+        switch (join.getType()) {
+          case LEFTJOIN -> "outer apply";
+          case RIGHTJOIN, FULLJOIN ->
+              throw new IllegalArgumentException(
+                  "LATERAL applies only to inner, left and cross joins");
+          default -> "cross apply";
+        };
+    context.append(getJoinSymbol(JoinType.JOIN).replace("join", apply));
+    context.handleJoinTarget(join);
+  }
+
+  @Override
+  public String getTableSample(TableSampleMethod method, BigDecimal percent, @Nullable Long seed) {
+    if (method != TableSampleMethod.SYSTEM) {
+      throw new UnsupportedOperationException("SQL Server supports only TABLESAMPLE SYSTEM");
+    }
+    var clause = " tablesample system (" + percent.toPlainString() + " percent)";
+    return seed == null ? clause : clause + " repeatable (" + seed + ")";
+  }
+
+  @Override
   protected String escapeForLike(String str) {
     final var rv = new StringBuilder(str.length() + 3);
     for (char ch : str.toCharArray()) {
@@ -240,4 +274,15 @@ public class SQLServerTemplates extends SQLTemplates {
   protected void serializeModifiers(QueryMetadata metadata, SQLSerializer context) {
     // do nothing
   }
+
+  @Override
+  public void serializeReturningInline(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {
+    context.append(getReturning());
+    context.serializeReturningList(returning, type == DMLType.DELETE ? "deleted" : "inserted");
+  }
+
+  @Override
+  public void serializeReturningEnd(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {}
 }

@@ -8,6 +8,7 @@ import fluentq.sql.KeywordQuotingBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MariaDBTemplates;
 import fluentq.sql.MergeBase;
+import fluentq.sql.ReturningBase;
 import fluentq.sql.SelectBase;
 import fluentq.sql.SelectMySQLBase;
 import fluentq.sql.SubqueriesBase;
@@ -38,6 +39,9 @@ public class MariaDBSuiteTest extends AbstractSuite {
 
   @Nested
   class Merge extends MergeBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

@@ -6,12 +6,15 @@ import fluentq.sql.DB2Templates;
 import fluentq.sql.DeleteBase;
 import fluentq.sql.InsertBase;
 import fluentq.sql.KeywordQuotingBase;
+import fluentq.sql.LateralJoinBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MergeBase;
 import fluentq.sql.MergeUsingBase;
+import fluentq.sql.ReturningBase;
 import fluentq.sql.SelectBase;
 import fluentq.sql.SelectWindowFunctionsBase;
 import fluentq.sql.SubqueriesBase;
+import fluentq.sql.TableSampleBase;
 import fluentq.sql.TypesBase;
 import fluentq.sql.UnionBase;
 import fluentq.sql.UpdateBase;
@@ -35,6 +38,9 @@ public class DB2SuiteTest extends AbstractSuite {
   class KeywordQuoting extends KeywordQuotingBase {}
 
   @Nested
+  class LateralJoin extends LateralJoinBase {}
+
+  @Nested
   class LikeEscape extends LikeEscapeBase {}
 
   @Nested
@@ -44,6 +50,9 @@ public class DB2SuiteTest extends AbstractSuite {
   class MergeUsing extends MergeUsingBase {}
 
   @Nested
+  class Returning extends ReturningBase {}
+
+  @Nested
   class Select extends SelectBase {}
 
   @Nested
@@ -51,6 +60,9 @@ public class DB2SuiteTest extends AbstractSuite {
 
   @Nested
   class Subqueries extends SubqueriesBase {}
+
+  @Nested
+  class TableSample extends TableSampleBase {}
 
   @Nested
   class Types extends TypesBase {}

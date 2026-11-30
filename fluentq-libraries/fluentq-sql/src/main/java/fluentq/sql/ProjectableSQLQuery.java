@@ -34,6 +34,7 @@ import fluentq.core.types.SubQueryExpression;
 import fluentq.core.types.Visitor;
 import fluentq.core.types.dsl.Expressions;
 import fluentq.core.types.dsl.Wildcard;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -54,6 +55,8 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
     extends FetchableSubQueryBase<T, Q> implements SQLCommonQuery<Q>, FetchableQuery<T, Q> {
 
   private static final Path<?> defaultQueryAlias = ExpressionUtils.path(Object.class, "query");
+
+  private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
 
   protected final Configuration configuration;
 
@@ -306,6 +309,55 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
   @Override
   public <E> Q rightJoin(ForeignKey<E> key, RelationalPath<E> entity) {
     return queryMixin.rightJoin(entity).on(key.on(entity));
+  }
+
+  public Q crossJoin(Expression<?> target) {
+    return queryMixin.from(target);
+  }
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  public Q crossJoin(SubQueryExpression<?> target, Path<?> alias) {
+    return queryMixin.from(ExpressionUtils.as((Expression) target, alias));
+  }
+
+  public <E> Q crossJoin(RelationalFunctionCall<E> target, Path<E> alias) {
+    return queryMixin.from(ExpressionUtils.as(target, alias));
+  }
+
+  /**
+   * Mark the last join as {@code LATERAL}, or as {@code CROSS APPLY} / {@code OUTER APPLY} on SQL
+   * Server. Inner and left lateral joins without a condition join on {@code 1 = 1}.
+   */
+  @SuppressWarnings("unchecked")
+  public Q lateral() {
+    if (queryMixin.getMetadata().getJoins().size() < 2) {
+      throw new IllegalStateException("lateral() must follow a join");
+    }
+    queryMixin.addJoinFlag(LateralJoinFlag.INSTANCE);
+    return (Q) this;
+  }
+
+  /** Sample {@code percent} (0 to 100) of the table of the last {@code from} or join. */
+  public Q tableSample(TableSampleMethod method, Number percent) {
+    return addTableSample(method, percent, null);
+  }
+
+  public Q tableSample(TableSampleMethod method, Number percent, long seed) {
+    return addTableSample(method, percent, seed);
+  }
+
+  @SuppressWarnings("unchecked")
+  private Q addTableSample(TableSampleMethod method, Number percent, @Nullable Long seed) {
+    var joins = queryMixin.getMetadata().getJoins();
+    if (joins.isEmpty() || !(joins.get(joins.size() - 1).getTarget() instanceof RelationalPath)) {
+      throw new IllegalStateException("tableSample() must follow a table in from() or a join");
+    }
+    var value = new BigDecimal(percent.toString());
+    if (value.signum() < 0 || value.compareTo(ONE_HUNDRED) > 0) {
+      throw new IllegalArgumentException("Sample percentage must be between 0 and 100: " + percent);
+    }
+    queryMixin.addJoinFlag(new TableSampleFlag(method, value, seed));
+    return (Q) this;
   }
 
   @SuppressWarnings("unchecked")

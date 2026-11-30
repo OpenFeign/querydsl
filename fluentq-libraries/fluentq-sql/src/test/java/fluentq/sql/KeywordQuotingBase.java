@@ -15,6 +15,7 @@
  */
 package fluentq.sql;
 
+import static fluentq.core.Target.COCKROACHDB;
 import static fluentq.core.Target.CUBRID;
 import static fluentq.core.Target.MARIADB;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -92,13 +93,14 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
   // The bundled CUBRID 9.3.9 JDBC driver reports a malformed keyword list (e.g. "TATISTICS",
   // "DATA_TYPE___") and MariaDB Connector/J 3.5 drops commas ("OFFSETON"), so completeness against
   // the curated keyword file cannot be asserted.
-  @ExcludeIn({CUBRID, MARIADB})
+  @ExcludeIn({COCKROACHDB, CUBRID, MARIADB})
   public void validateKeywordsCompleteness() throws SQLException {
     var keywords =
         switch (target) {
           case CUBRID -> Keywords.CUBRID;
           case DB2 -> Keywords.DB2;
           case DERBY -> Keywords.DERBY;
+          case DUCKDB -> Keywords.DUCKDB;
           case FIREBIRD -> Keywords.FIREBIRD;
           case H2 -> Keywords.H2;
           case HSQLDB -> Keywords.HSQLDB;
@@ -108,6 +110,8 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
           case MYSQL -> Keywords.MYSQL;
           case ORACLE -> Keywords.ORACLE;
           case POSTGRESQL -> Keywords.POSTGRESQL;
+          case COCKROACHDB -> Keywords.COCKROACHDB;
+          case SINGLESTORE -> Keywords.SINGLESTORE;
           case SQLITE -> Keywords.SQLITE;
           case TURSO -> Keywords.TURSO;
           case SQLSERVER -> Keywords.SQLSERVER2012;

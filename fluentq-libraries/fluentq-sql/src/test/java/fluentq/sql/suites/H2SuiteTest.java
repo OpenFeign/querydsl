@@ -1,5 +1,6 @@
 package fluentq.sql.suites;
 
+import fluentq.sql.ArraysBase;
 import fluentq.sql.BeanPopulationBase;
 import fluentq.sql.Connections;
 import fluentq.sql.DeleteBase;
@@ -9,6 +10,7 @@ import fluentq.sql.KeywordQuotingBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MergeBase;
 import fluentq.sql.MergeUsingBase;
+import fluentq.sql.ReturningBase;
 import fluentq.sql.SelectBase;
 import fluentq.sql.SubqueriesBase;
 import fluentq.sql.TypesBase;
@@ -20,6 +22,9 @@ import org.junit.jupiter.api.Tag;
 
 @Tag("fluentq.core.testutil.H2")
 public class H2SuiteTest extends AbstractSuite {
+
+  @Nested
+  class Arrays extends ArraysBase {}
 
   @Nested
   class BeanPopulation extends BeanPopulationBase {}
@@ -41,6 +46,9 @@ public class H2SuiteTest extends AbstractSuite {
 
   @Nested
   class MergeUsing extends MergeUsingBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

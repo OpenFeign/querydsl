@@ -18,6 +18,7 @@ import static fluentq.core.Target.H2;
 import static fluentq.core.Target.MARIADB;
 import static fluentq.core.Target.MYSQL;
 import static fluentq.core.Target.ORACLE;
+import static fluentq.core.Target.SINGLESTORE;
 import static fluentq.core.Target.SQLSERVER;
 import static fluentq.core.Target.TURSO;
 import static fluentq.sql.Constants.survey;
@@ -86,7 +87,7 @@ public abstract class DeleteBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({CUBRID, H2, MYSQL, MARIADB, ORACLE, SQLSERVER})
+  @IncludeIn({CUBRID, H2, MYSQL, MARIADB, ORACLE, SQLSERVER, SINGLESTORE})
   public void delete_limit() {
     insert(survey).values(2, "A", "B").execute();
     insert(survey).values(3, "B", "C").execute();

@@ -108,6 +108,8 @@ public class MetaDataExporter {
 
   private TypeMappings typeMappings;
 
+  private List<TableMetadataReader> tableMetadataReaders;
+
   public MetaDataExporter(MetadataExporterConfig config) {
     this.config = config;
   }
@@ -208,6 +210,7 @@ public class MetaDataExporter {
     serializer = module.get(Serializer.class);
     beanSerializer = module.get(Serializer.class, SQLCodegenModule.BEAN_SERIALIZER);
     namingStrategy = module.get(NamingStrategy.class);
+    tableMetadataReaders = module.get(List.class, SQLCodegenModule.TABLE_METADATA_READERS);
 
     var templates = sqlTemplatesRegistry.getTemplates(md);
     if (templates != null) {
@@ -538,6 +541,10 @@ public class MetaDataExporter {
       while (columns.next()) {
         handleColumn(classModel, tableName, columns);
       }
+    }
+
+    for (TableMetadataReader reader : tableMetadataReaders) {
+      reader.read(md, catalog, schema, tableName, classModel);
     }
 
     // serialize model

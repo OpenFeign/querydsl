@@ -13,9 +13,11 @@
  */
 package fluentq.sql;
 
+import static fluentq.core.Target.COCKROACHDB;
 import static fluentq.core.Target.CUBRID;
 import static fluentq.core.Target.DB2;
 import static fluentq.core.Target.DERBY;
+import static fluentq.core.Target.DUCKDB;
 import static fluentq.core.Target.H2;
 import static fluentq.core.Target.POSTGRESQL;
 import static fluentq.core.Target.SQLITE;
@@ -141,7 +143,18 @@ public abstract class MergeBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({CUBRID, DB2, DERBY, POSTGRESQL, SQLSERVER, TERADATA, SQLITE, TURSO})
+  @ExcludeIn({
+    CUBRID,
+    DB2,
+    DERBY,
+    POSTGRESQL,
+    COCKROACHDB,
+    SQLSERVER,
+    TERADATA,
+    SQLITE,
+    TURSO,
+    DUCKDB
+  })
   public void merge_with_keys_Null_Id() throws SQLException {
     var rs =
         merge(survey)

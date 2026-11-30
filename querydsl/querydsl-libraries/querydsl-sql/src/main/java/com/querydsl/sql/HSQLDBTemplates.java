@@ -51,6 +51,7 @@ public class HSQLDBTemplates extends SQLTemplates {
     setDefaultValues("\ndefault values");
     setFunctionJoinsWrapped(true);
     setUnionsWrapped(false);
+    setLateralSupported(true);
 
     setPrecedence(Precedence.ARITH_HIGH, Ops.CONCAT);
     setPrecedence(Precedence.ARITH_LOW + 1, Ops.NOT);
@@ -115,6 +116,15 @@ public class HSQLDBTemplates extends SQLTemplates {
     add(Ops.DateTimeOps.DATE, "convert({0}, date)");
 
     add(SQLOps.GROUP_CONCAT2, "group_concat({0} separator '{1s}')");
+
+    add(Ops.ARRAY_SIZE, "cardinality({0})");
+    add(SQLArrayOps.ARRAY_ELEMENT, "{0}[{1}]");
+    add(SQLArrayOps.ARRAY_ANY, "any(select * from unnest({0}))");
+    add(SQLArrayOps.ARRAY_ALL, "all(select * from unnest({0}))");
+    add(SQLArrayOps.ARRAY_CONCAT, "({0} || {1})");
+    add(SQLArrayOps.ARRAY_AGG, "array_agg({0})");
+    add(SQLArrayOps.ARRAY_AGG_ORDERED, "array_agg({0} order by {1})");
+    add(SQLArrayOps.UNNEST, "unnest({0}) as {1}({1})");
 
     addTypeNameToCode("character", Types.CHAR, true);
     addTypeNameToCode("float", Types.DOUBLE, true);

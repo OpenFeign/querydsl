@@ -85,12 +85,14 @@ public abstract class AbstractJPAVectorTest {
 
   @Test
   void orderByL2Distance() {
+    assumeSupported(VectorOps.L2_DISTANCE);
     assertThat(fetchTitlesOrderedAscendingBy(document.embedding.l2Distance(QUERY_EMBEDDING)))
         .containsExactly("x-axis", "near x-axis", "y-axis", "diagonal");
   }
 
   @Test
   void orderByCosineDistance() {
+    assumeSupported(VectorOps.COSINE_DISTANCE);
     assertThat(fetchTitlesOrderedAscendingBy(document.embedding.cosineDistance(QUERY_EMBEDDING)))
         .containsExactly("x-axis", "near x-axis", "diagonal", "y-axis");
   }
@@ -105,6 +107,7 @@ public abstract class AbstractJPAVectorTest {
 
   @Test
   void filterByCosineDistance() {
+    assumeSupported(VectorOps.COSINE_DISTANCE);
     var titles =
         queryFactory
             .select(document.title)
@@ -118,6 +121,7 @@ public abstract class AbstractJPAVectorTest {
 
   @Test
   void selectVectorMetricsOfSingleDocument() {
+    assumeSupported(VectorOps.L2_DISTANCE);
     var embeddingPath = document.embedding;
     var metricsTuple =
         queryFactory

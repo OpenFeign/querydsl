@@ -79,6 +79,12 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>com.singlestore</groupId>
+      <artifactId>singlestore-jdbc-client</artifactId>
+      <version>${singlestore.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <version>${postgresql.version}</version>
@@ -158,6 +164,13 @@
       <groupId>tech.turso</groupId>
       <artifactId>turso</artifactId>
       <version>${turso.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.duckdb</groupId>
+      <artifactId>duckdb_jdbc</artifactId>
+      <version>${duckdb.version}</version>
       <scope>test</scope>
     </dependency>
 

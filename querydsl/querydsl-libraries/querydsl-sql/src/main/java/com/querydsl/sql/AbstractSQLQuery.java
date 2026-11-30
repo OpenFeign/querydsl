@@ -150,7 +150,7 @@ public abstract class AbstractSQLQuery<T, Q extends AbstractSQLQuery<T, Q>>
    * If you use forUpdate() with a backend that uses page or row locks, rows examined by the query
    * are write-locked until the end of the current transaction.
    *
-   * <p>Not supported for SQLite and CUBRID
+   * <p>Not supported for SQLite, CUBRID and DuckDB
    *
    * @return the current object
    */

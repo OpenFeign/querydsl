@@ -13,9 +13,11 @@
  */
 package fluentq.sql;
 
+import static fluentq.core.Target.COCKROACHDB;
 import static fluentq.core.Target.CUBRID;
 import static fluentq.core.Target.DB2;
 import static fluentq.core.Target.DERBY;
+import static fluentq.core.Target.DUCKDB;
 import static fluentq.core.Target.FIREBIRD;
 import static fluentq.core.Target.H2;
 import static fluentq.core.Target.HSQLDB;
@@ -23,6 +25,7 @@ import static fluentq.core.Target.MARIADB;
 import static fluentq.core.Target.MYSQL;
 import static fluentq.core.Target.ORACLE;
 import static fluentq.core.Target.POSTGRESQL;
+import static fluentq.core.Target.SINGLESTORE;
 import static fluentq.core.Target.SQLITE;
 import static fluentq.core.Target.SQLSERVER;
 import static fluentq.core.Target.TURSO;
@@ -337,7 +340,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void insert_with_special_options() {
     var clause = insert(survey).columns(survey.id, survey.name).values(3, "Hello");
@@ -467,6 +470,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
+  @ExcludeIn(SINGLESTORE)
   public void like_with_escape() {
     var insert = insert(survey);
     insert.set(survey.id, 5).set(survey.name, "aaa").addBatch();
@@ -484,7 +488,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void replace() {
     var clause = mysqlReplace(survey);
@@ -506,7 +510,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({H2, POSTGRESQL})
+  @IncludeIn({H2, POSTGRESQL, COCKROACHDB, DUCKDB})
   @SkipForQuoted
   public void uuids() {
     delete(QUuids.uuids).execute();
@@ -517,7 +521,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({ORACLE})
+  @ExcludeIn({COCKROACHDB, ORACLE})
   public void xml() {
     delete(QXmlTest.xmlTest).execute();
     var xmlTest = QXmlTest.xmlTest;

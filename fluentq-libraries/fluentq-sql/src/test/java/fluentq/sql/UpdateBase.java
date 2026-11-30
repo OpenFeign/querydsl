@@ -20,6 +20,7 @@ import static fluentq.core.Target.H2;
 import static fluentq.core.Target.MARIADB;
 import static fluentq.core.Target.MYSQL;
 import static fluentq.core.Target.ORACLE;
+import static fluentq.core.Target.SINGLESTORE;
 import static fluentq.core.Target.SQLSERVER;
 import static fluentq.core.Target.TERADATA;
 import static fluentq.core.Target.TURSO;
@@ -229,7 +230,7 @@ public abstract class UpdateBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn(TERADATA)
+  @ExcludeIn({TERADATA, SINGLESTORE})
   public void update_with_templateExpression_in_batch() {
     assertThat(
             update(survey)

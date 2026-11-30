@@ -27,10 +27,13 @@ import com.querydsl.core.types.dsl.DateExpression;
 import com.querydsl.core.types.dsl.DateTimeExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberExpression;
+import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.NumberTemplate;
 import com.querydsl.core.types.dsl.SimpleExpression;
+import com.querydsl.core.types.dsl.SimplePath;
 import com.querydsl.core.types.dsl.SimpleTemplate;
 import com.querydsl.core.types.dsl.StringExpression;
+import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.core.types.dsl.StringTemplate;
 import com.querydsl.core.types.dsl.Wildcard;
 import java.util.Arrays;
@@ -110,6 +113,28 @@ public final class SQLExpressions {
 
   /** Wildcard count expression */
   public static final Expression<Long> countAll = Wildcard.count;
+
+  /** The value proposed for insertion inside {@code ON CONFLICT DO UPDATE}: excluded.column */
+  public static <T> SimplePath<T> excluded(Path<T> column) {
+    return Expressions.path(column.getType(), excludedRow(column), ColumnMetadata.getName(column));
+  }
+
+  public static <T extends Number & Comparable<?>> NumberPath<T> excluded(NumberPath<T> column) {
+    return Expressions.numberPath(
+        column.getType(), excludedRow(column), ColumnMetadata.getName(column));
+  }
+
+  public static StringPath excluded(StringPath column) {
+    return Expressions.stringPath(excludedRow(column), ColumnMetadata.getName(column));
+  }
+
+  private static RelationalPath<Object> excludedRow(Path<?> column) {
+    if (!(column.getMetadata().getParent() instanceof RelationalPath<?> table)) {
+      throw new IllegalArgumentException(column + " is not a table column");
+    }
+    return new RelationalPathBase<>(
+        Object.class, "excluded", table.getSchemaName(), table.getTableName());
+  }
 
   /**
    * Create an assignment expression

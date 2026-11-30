@@ -46,6 +46,8 @@ public class H2Templates extends SQLTemplates {
   public H2Templates(char escape, boolean quote) {
     super(Keywords.H2, "\"", escape, quote, false);
     setNativeMerge(true);
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
+    setReturningViaDataChangeTable(true);
     setMaxLimit(2 ^ 31);
     setLimitRequired(true);
     setCountDistinctMultipleColumns(true);
@@ -65,6 +67,16 @@ public class H2Templates extends SQLTemplates {
     add(Ops.MathOps.COTH, "(cosh({0}) / sinh({0}))");
 
     add(Ops.DateTimeOps.DATE, "convert({0}, date)");
+
+    add(Ops.ARRAY_SIZE, "cardinality({0})");
+    add(SQLArrayOps.ARRAY_ELEMENT, "{0}[{1}]");
+    add(SQLArrayOps.ARRAY_ANY, "any({0})");
+    add(SQLArrayOps.ARRAY_ALL, "all({0})");
+    add(SQLArrayOps.ARRAY_APPEND, "array_append({0}, {1})");
+    add(SQLArrayOps.ARRAY_CONCAT, "array_cat({0}, {1})");
+    add(SQLArrayOps.ARRAY_AGG, "array_agg({0})");
+    add(SQLArrayOps.ARRAY_AGG_ORDERED, "array_agg({0} order by {1})");
+    add(SQLArrayOps.UNNEST, "unnest({0}) as {1}({1})");
 
     addTypeNameToCode("result_set", -10);
     addTypeNameToCode("identity", Types.BIGINT);

@@ -20,9 +20,11 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.Path;
 import com.querydsl.sql.dml.SQLInsertBatch;
+import java.math.BigDecimal;
 import java.sql.Types;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code OracleTemplates} is an SQL dialect for Oracle
@@ -77,6 +79,9 @@ public class OracleTemplates extends SQLTemplates {
     setWithRecursive("with ");
     setCountViaAnalytics(true);
     setListMaxSize(1000);
+    setLateralSupported(true);
+    setTableSampleSupported(true);
+    setTableSampleBeforeAlias(true);
 
     setPrecedence(Precedence.COMPARISON, Ops.EQ, Ops.EQ_IGNORE_CASE, Ops.NE);
     setPrecedence(
@@ -173,6 +178,16 @@ public class OracleTemplates extends SQLTemplates {
       case Types.VARCHAR -> "varchar(4000 char)";
       default -> super.getCastTypeNameForCode(code);
     };
+  }
+
+  @Override
+  public String getTableSample(TableSampleMethod method, BigDecimal percent, @Nullable Long seed) {
+    if (percent.compareTo(BigDecimal.valueOf(100)) >= 0) {
+      return "";
+    }
+    var block = method == TableSampleMethod.SYSTEM ? " block" : "";
+    var clause = " sample" + block + " (" + percent.toPlainString() + ")";
+    return seed == null ? clause : clause + " seed (" + seed + ")";
   }
 
   @Override
