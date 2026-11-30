@@ -13,9 +13,11 @@
  */
 package com.querydsl.sql;
 
+import static com.querydsl.core.Target.COCKROACHDB;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.DERBY;
+import static com.querydsl.core.Target.DUCKDB;
 import static com.querydsl.core.Target.FIREBIRD;
 import static com.querydsl.core.Target.H2;
 import static com.querydsl.core.Target.HSQLDB;
@@ -23,6 +25,7 @@ import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
 import static com.querydsl.core.Target.ORACLE;
 import static com.querydsl.core.Target.POSTGRESQL;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLITE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TURSO;
@@ -337,7 +340,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void insert_with_special_options() {
     var clause = insert(survey).columns(survey.id, survey.name).values(3, "Hello");
@@ -467,6 +470,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
+  @ExcludeIn(SINGLESTORE)
   public void like_with_escape() {
     var insert = insert(survey);
     insert.set(survey.id, 5).set(survey.name, "aaa").addBatch();
@@ -484,7 +488,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void replace() {
     var clause = mysqlReplace(survey);
@@ -506,7 +510,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({H2, POSTGRESQL})
+  @IncludeIn({H2, POSTGRESQL, COCKROACHDB, DUCKDB})
   @SkipForQuoted
   public void uuids() {
     delete(QUuids.uuids).execute();
@@ -517,7 +521,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({ORACLE})
+  @ExcludeIn({COCKROACHDB, ORACLE})
   public void xml() {
     delete(QXmlTest.xmlTest).execute();
     var xmlTest = QXmlTest.xmlTest;

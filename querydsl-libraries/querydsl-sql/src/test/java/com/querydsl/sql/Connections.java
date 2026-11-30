@@ -61,6 +61,13 @@ public final class Connections {
       values (?,?,?,?,?,?,?)\
       """;
 
+  private static final String INSERT_INTO_QUOTED_EMPLOYEE =
+      """
+      insert into "EMPLOYEE" \
+      ("ID", "FIRSTNAME", "LASTNAME", "SALARY", "DATEFIELD", "TIMEFIELD", "SUPERIOR_ID") \
+      values (?,?,?,?,?,?,?)\
+      """;
+
   private static final String INSERT_INTO_TEST_VALUES = "insert into TEST values(?)";
 
   private static ThreadLocal<Statement> stmtHolder = new ThreadLocal<>();
@@ -72,9 +79,11 @@ public final class Connections {
       hsqlInited,
       mysqlInited,
       mariadbInited,
+      singleStoreInited,
       cubridInited,
       oracleInited,
       postgresqlInited,
+      cockroachdbInited,
       sqliteInited,
       tursoInited,
       teradataInited,
@@ -117,6 +126,11 @@ public final class Connections {
     return DriverManager.getConnection(url, "", "");
   }
 
+  private static Connection getDuckDB() throws SQLException, ClassNotFoundException {
+    Class.forName("org.duckdb.DuckDBDriver");
+    return DriverManager.getConnection("jdbc:duckdb:;autoinstall_known_extensions=false");
+  }
+
   private static Connection getFirebird() throws SQLException, ClassNotFoundException {
     Class.forName("org.firebirdsql.jdbc.FBDriver");
     var url = "jdbc:firebirdsql:localhost/3050:/var/lib/firebird/data/querydsl.fdb";
@@ -146,6 +160,16 @@ public final class Connections {
         "jdbc:mariadb://localhost:3307/querydsl", "querydsl", "querydsl");
   }
 
+  private static Connection getSingleStore() throws SQLException {
+    try (var c =
+            DriverManager.getConnection("jdbc:singlestore://localhost:3308/", "root", "querydsl");
+        var stmt = c.createStatement()) {
+      stmt.execute("create database if not exists querydsl");
+    }
+    return DriverManager.getConnection(
+        "jdbc:singlestore://localhost:3308/querydsl", "root", "querydsl");
+  }
+
   private static Connection getOracle() throws SQLException, ClassNotFoundException {
     Class.forName("oracle.jdbc.driver.OracleDriver");
     var url = "jdbc:oracle:thin:@localhost:1521/FREEPDB1";
@@ -156,6 +180,12 @@ public final class Connections {
     Class.forName("org.postgresql.Driver");
     var url = "jdbc:postgresql://localhost:5432/querydsl";
     return DriverManager.getConnection(url, "querydsl", "querydsl");
+  }
+
+  public static Connection getCockroachDB() throws ClassNotFoundException, SQLException {
+    Class.forName("org.postgresql.Driver");
+    var url = "jdbc:postgresql://localhost:26257/querydsl?sslmode=disable";
+    return DriverManager.getConnection(url, "root", "");
   }
 
   private static Connection getSQLServer() throws ClassNotFoundException, SQLException {
@@ -464,6 +494,69 @@ public final class Connections {
     derbyInited = true;
   }
 
+  public static void initDuckDB() throws SQLException, ClassNotFoundException {
+    targetHolder.set(Target.DUCKDB);
+    var c = getDuckDB();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+
+    // qtest
+    stmt.execute("create sequence QTEST_SEQ");
+    stmt.execute(
+        "create table QTEST (ID int default nextval('QTEST_SEQ') primary key, C1 int NULL)");
+
+    // uuids
+    stmt.execute("create table UUIDS (FIELD uuid)");
+
+    // survey
+    stmt.execute("create sequence SURVEY_SEQ start 2");
+    stmt.execute(
+        """
+        create table SURVEY(ID int default nextval('SURVEY_SEQ'), \
+        NAME varchar(30), NAME2 varchar(30))\
+        """);
+    stmt.execute("insert into SURVEY values (1, 'Hello World', 'Hello')");
+
+    // test
+    stmt.execute(CREATE_TABLE_TEST);
+    try (var pstmt = c.prepareStatement(INSERT_INTO_TEST_VALUES)) {
+      for (var i = 0; i < TEST_ROW_COUNT; i++) {
+        pstmt.setString(1, "name" + i);
+        pstmt.addBatch();
+      }
+      pstmt.executeBatch();
+    }
+
+    // employee
+    stmt.execute("create sequence EMPLOYEE_SEQ start 100");
+    stmt.execute(
+        """
+        create table EMPLOYEE ( \
+        ID INT DEFAULT nextval('EMPLOYEE_SEQ'), \
+        FIRSTNAME VARCHAR(50), \
+        LASTNAME VARCHAR(50), \
+        SALARY DOUBLE, \
+        DATEFIELD DATE, \
+        TIMEFIELD TIME, \
+        SUPERIOR_ID INT, \
+        CONSTRAINT PK_EMPLOYEE PRIMARY KEY(ID), \
+        CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID) \
+        )\
+        """);
+    addEmployees(INSERT_INTO_EMPLOYEE);
+
+    // date_test and time_test
+    stmt.execute(CREATE_TABLE_TIMETEST);
+    stmt.execute(CREATE_TABLE_DATETEST);
+
+    // numbers
+    stmt.execute("create table NUMBER_TEST(col1 integer)");
+
+    // xml
+    stmt.execute("create table XML_TEST(COL varchar(128))");
+  }
+
   public static void initFirebird() throws SQLException, ClassNotFoundException {
     targetHolder.set(Target.FIREBIRD);
     SQLTemplates templates = new FirebirdTemplates();
@@ -763,7 +856,7 @@ public final class Connections {
       return;
     }
 
-    createMySQLCompatibleTables(c, stmt);
+    createMySQLCompatibleTables(c, stmt, false);
     mysqlInited = true;
   }
 
@@ -778,11 +871,34 @@ public final class Connections {
       return;
     }
 
-    createMySQLCompatibleTables(c, stmt);
+    createMySQLCompatibleTables(c, stmt, false);
     mariadbInited = true;
   }
 
-  private static void createMySQLCompatibleTables(Connection c, Statement stmt)
+  public static void initSingleStore() throws SQLException {
+    targetHolder.set(Target.SINGLESTORE);
+    var c = getSingleStore();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+
+    if (singleStoreInited) {
+      syncAutoIncrement(stmt);
+      return;
+    }
+
+    createMySQLCompatibleTables(c, stmt, true);
+    syncAutoIncrement(stmt);
+    singleStoreInited = true;
+  }
+
+  // SingleStore does not move the auto_increment counter past explicitly inserted ids
+  private static void syncAutoIncrement(Statement stmt) throws SQLException {
+    stmt.execute("aggregator sync auto_increment on querydsl.SURVEY all");
+    stmt.execute("aggregator sync auto_increment on querydsl.EMPLOYEE all");
+  }
+
+  private static void createMySQLCompatibleTables(Connection c, Statement stmt, boolean singleStore)
       throws SQLException {
     // The shared MySQL database accumulates tables from other suites under two naming conventions:
     // Hibernate keeps the entity case (Child2) while EclipseLink upper-cases it (CHILD2). On a
@@ -798,22 +914,26 @@ public final class Connections {
         leftovers.add(rs.getString(1));
       }
     }
-    stmt.execute("SET FOREIGN_KEY_CHECKS = 0");
+    if (!singleStore) {
+      stmt.execute("SET FOREIGN_KEY_CHECKS = 0");
+    }
     for (String table : leftovers) {
       stmt.execute("drop table if exists `" + table + "`");
     }
-    stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
+    if (!singleStore) {
+      stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
 
-    // shapes
-    stmt.execute("drop table if exists SHAPES");
-    stmt.execute("create table SHAPES (ID int not null primary key, GEOMETRY geometry)");
-    for (Map.Entry<Integer, String> entry : getSpatialData().entrySet()) {
-      stmt.execute(
-          "insert into SHAPES values("
-              + entry.getKey()
-              + ", ST_GeomFromText('"
-              + entry.getValue()
-              + "'))");
+      // shapes
+      stmt.execute("drop table if exists SHAPES");
+      stmt.execute("create table SHAPES (ID int not null primary key, GEOMETRY geometry)");
+      for (Map.Entry<Integer, String> entry : getSpatialData().entrySet()) {
+        stmt.execute(
+            "insert into SHAPES values("
+                + entry.getKey()
+                + ", ST_GeomFromText('"
+                + entry.getValue()
+                + "'))");
+      }
     }
 
     // survey
@@ -849,10 +969,11 @@ public final class Connections {
         SALARY DECIMAL, \
         DATEFIELD DATE, \
         TIMEFIELD TIME, \
-        SUPERIOR_ID INT, \
-        CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID) \
-        )\
-        """);
+        SUPERIOR_ID INT\
+        """
+            + (singleStore
+                ? ")"
+                : ", CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID))"));
 
     addEmployees(INSERT_INTO_EMPLOYEE);
 
@@ -993,7 +1114,21 @@ public final class Connections {
     dropType(stmt, "u_street_type");
     stmt.execute("create type u_street_type as (street VARCHAR(100), number VARCHAR(30))");
 
-    // arrays
+    createPostgreSQLFamilyTables(templates, c, stmt);
+
+    dropTable(templates, "EMPLOYEE");
+    createEmployeeTable(templates);
+    addEmployees(INSERT_INTO_QUOTED_EMPLOYEE);
+
+    // xml
+    dropTable(templates, "XML_TEST");
+    stmt.execute("create table \"XML_TEST\"(\"COL\" XML)");
+
+    postgresqlInited = true;
+  }
+
+  private static void createPostgreSQLFamilyTables(
+      SQLTemplates templates, Connection connection, Statement stmt) throws SQLException {
     dropTable(templates, "ARRAYTEST");
     stmt.execute(
         """
@@ -1003,19 +1138,11 @@ public final class Connections {
         "MYARRAY" varchar(8)[])\
         """);
 
-    // uuids
     dropTable(templates, "UUIDS");
     stmt.execute("create table \"UUIDS\" (\"FIELD\" uuid)");
 
-    // survey
     dropTable(templates, "SURVEY");
-    try {
-      stmt.execute("drop sequence SURVEY_SEQ");
-    } catch (SQLException e) {
-      if (!e.getMessage().contains("does not exist")) {
-        throw e;
-      }
-    }
+    stmt.execute("drop sequence if exists SURVEY_SEQ");
     stmt.execute("create sequence SURVEY_SEQ");
     stmt.execute(
         """
@@ -1025,11 +1152,10 @@ public final class Connections {
         """);
     stmt.execute("insert into \"SURVEY\" values (1, 'Hello World', 'Hello')");
 
-    // test
     dropTable(templates, "TEST");
     stmt.execute(quote(CREATE_TABLE_TEST, "TEST", "NAME"));
     var sql = quote(INSERT_INTO_TEST_VALUES, "TEST");
-    try (var pstmt = c.prepareStatement(sql)) {
+    try (var pstmt = connection.prepareStatement(sql)) {
       for (var i = 0; i < TEST_ROW_COUNT; i++) {
         pstmt.setString(1, "name" + i);
         pstmt.addBatch();
@@ -1037,32 +1163,47 @@ public final class Connections {
       pstmt.executeBatch();
     }
 
-    // employee
-    // stmt.execute("drop table employee if exists");
-    dropTable(templates, "EMPLOYEE");
-    createEmployeeTable(templates);
-    addEmployees(
-        """
-        insert into "EMPLOYEE" \
-        ("ID", "FIRSTNAME", "LASTNAME", "SALARY", "DATEFIELD", "TIMEFIELD", "SUPERIOR_ID") \
-        values (?,?,?,?,?,?,?)\
-        """);
-
-    // date_test and time_test
     dropTable(templates, "TIME_TEST");
     dropTable(templates, "DATE_TEST");
     stmt.execute(quote(CREATE_TABLE_TIMETEST, "TIME_TEST"));
     stmt.execute(quote(CREATE_TABLE_DATETEST, "DATE_TEST"));
 
-    // numbers
     dropTable(templates, "NUMBER_TEST");
     stmt.execute("create table \"NUMBER_TEST\"(\"COL1\" boolean)");
+  }
 
-    // xml
-    dropTable(templates, "XML_TEST");
-    stmt.execute("create table \"XML_TEST\"(\"COL\" XML)");
+  public static void initCockroachDB() throws SQLException, ClassNotFoundException {
+    targetHolder.set(Target.COCKROACHDB);
+    SQLTemplates templates = new CockroachDBTemplates(true);
+    var c = getCockroachDB();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+    stmt.execute("set default_int_size = 4");
 
-    postgresqlInited = true;
+    if (cockroachdbInited) {
+      return;
+    }
+
+    createPostgreSQLFamilyTables(templates, c, stmt);
+
+    dropTable(templates, "EMPLOYEE");
+    stmt.execute(
+        """
+        create table "EMPLOYEE" (
+        "ID" int4 not null,
+        "FIRSTNAME" varchar(50),
+        "LASTNAME" varchar(50),
+        "SALARY" decimal,
+        "DATEFIELD" date,
+        "TIMEFIELD" time,
+        "SUPERIOR_ID" int4,
+        constraint "PK_EMPLOYEE" primary key ("ID"),
+        constraint "FK_SUPERIOR" foreign key ("SUPERIOR_ID") references "EMPLOYEE" ("ID"))\
+        """);
+    addEmployees(INSERT_INTO_QUOTED_EMPLOYEE);
+
+    cockroachdbInited = true;
   }
 
   public static void initSQLite() throws SQLException, ClassNotFoundException {

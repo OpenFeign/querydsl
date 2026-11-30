@@ -65,6 +65,11 @@
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-cassandra-codegen</artifactId>
+        <version>7.9-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-maven-plugin</artifactId>
         <version>7.9-SNAPSHOT</version>
         <type>maven-plugin</type>
@@ -132,6 +137,16 @@
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-mongodb</artifactId>
+        <version>7.9-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-lucene</artifactId>
+        <version>7.9-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-cassandra</artifactId>
         <version>7.9-SNAPSHOT</version>
       </dependency>
       <dependency>

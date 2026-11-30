@@ -329,7 +329,7 @@ public class Templates {
   }
 
   public final int getPrecedence(Operator op) {
-    return precedence.get(op);
+    return precedence.getOrDefault(op, -1);
   }
 
   protected void setPrecedence(int p, Operator... ops) {

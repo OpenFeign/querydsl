@@ -15,6 +15,7 @@ package com.querydsl.sql;
 
 import com.querydsl.core.types.Ops;
 import java.sql.Types;
+import java.util.Set;
 
 /**
  * {@code PostgreSQLTemplates} is an SQL dialect for PostgreSQL
@@ -46,7 +47,11 @@ public class PostgreSQLTemplates extends SQLTemplates {
   }
 
   public PostgreSQLTemplates(char escape, boolean quote) {
-    super(Keywords.POSTGRESQL, "\"", escape, quote, false);
+    this(Keywords.POSTGRESQL, escape, quote);
+  }
+
+  protected PostgreSQLTemplates(Set<String> keywords, char escape, boolean quote) {
+    super(keywords, "\"", escape, quote, false);
     setDummyTable(null);
     setCountDistinctMultipleColumns(true);
     setCountViaAnalytics(true);
@@ -54,6 +59,8 @@ public class PostgreSQLTemplates extends SQLTemplates {
     setSupportsUnquotedReservedWordsAsIdentifier(true);
 
     setForShareSupported(true);
+    setOnConflictSupported(true);
+    setOnConflictOnConstraintSupported(true);
 
     setPrecedence(Precedence.COMPARISON - 3, Ops.IS_NULL, Ops.IS_NOT_NULL);
     setPrecedence(Precedence.COMPARISON - 2, Ops.CONCAT, Ops.MATCHES);
