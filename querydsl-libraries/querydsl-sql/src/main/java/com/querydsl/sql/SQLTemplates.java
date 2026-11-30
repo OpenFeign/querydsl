@@ -81,8 +81,8 @@ public class SQLTemplates extends Templates {
               Ops.STARTS_WITH_IC,
               Ops.STRING_CONTAINS,
               Ops.STRING_CONTAINS_IC));
-  private static final Pattern PATTERN = Pattern.compile(".*[^A-Za-z0-9_].*");
-  private static final Pattern REGEX = Pattern.compile("^[^A-Za-z_].*");
+  private static final Pattern PATTERN = Pattern.compile(".*[^A-Za-z0-9_].*", Pattern.DOTALL);
+  private static final Pattern REGEX = Pattern.compile("^[^A-Za-z_].*", Pattern.DOTALL);
 
   private final Set<String> reservedWords;
 

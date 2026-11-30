@@ -99,6 +99,17 @@ public class SQLTemplatesTest {
   }
 
   @Test
+  public void quoteIdentifiersWithLineBreaks() {
+    var templates = PostgreSQLTemplates.DEFAULT;
+    assertThat(templates.quoteIdentifier("a\nb\nc")).isEqualTo("\"a\nb\nc\"");
+    assertThat(templates.quoteIdentifier("a\r\nb")).isEqualTo("\"a\r\nb\"");
+    assertThat(templates.quoteIdentifier("a\nb")).isEqualTo("\"a\nb\"");
+    assertThat(templates.quoteIdentifier("\n1\n")).isEqualTo("\"\n1\n\"");
+    assertThat(templates.quoteIdentifier("employee_1")).isEqualTo("employee_1");
+    assertThat(templates.quoteIdentifier("select")).isEqualTo("\"select\"");
+  }
+
+  @Test
   public void quoting_performance() {
     // 385 -> 63
     SQLTemplates templates = new H2Templates();
