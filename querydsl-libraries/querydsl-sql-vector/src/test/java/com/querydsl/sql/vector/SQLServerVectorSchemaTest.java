@@ -31,12 +31,12 @@ class SQLServerVectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.SQLSERVER;
   }
 
   @Override
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.unindexed;
   }
 }

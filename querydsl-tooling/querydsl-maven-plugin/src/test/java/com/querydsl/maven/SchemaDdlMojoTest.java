@@ -27,7 +27,7 @@ class SchemaDdlMojoTest {
 
   private final File outputFile = new File("target/schema-ddl/schema.sql");
 
-  private SchemaDdlMojo mojo(String dialect) {
+  private SchemaDdlMojo createMojo(String dialect) {
     var project = new MavenProject();
     project.getBuild().setOutputDirectory("target/test-classes");
     var mojo = new SchemaDdlMojo();
@@ -39,7 +39,7 @@ class SchemaDdlMojoTest {
 
   @Test
   void scansPackagesForTables() throws Exception {
-    var mojo = mojo("postgresql");
+    var mojo = createMojo("postgresql");
     mojo.setPackages(List.of("com.querydsl.maven.schema"));
 
     mojo.execute();
@@ -65,7 +65,7 @@ class SchemaDdlMojoTest {
 
   @Test
   void explicitClassesAndCustomDelimiter() throws Exception {
-    var mojo = mojo("mysql");
+    var mojo = createMojo("mysql");
     mojo.setClasses(List.of("com.querydsl.maven.schema.QDdlAuthor"));
     mojo.setDelimiter("\n/");
 
@@ -85,7 +85,7 @@ class SchemaDdlMojoTest {
 
   @Test
   void unknownDialectFails() {
-    var mojo = mojo("dbase");
+    var mojo = createMojo("dbase");
     mojo.setPackages(List.of("com.querydsl.maven.schema"));
 
     assertThatThrownBy(mojo::execute)
@@ -95,7 +95,7 @@ class SchemaDdlMojoTest {
 
   @Test
   void noTablesFails() {
-    var mojo = mojo("postgresql");
+    var mojo = createMojo("postgresql");
     mojo.setPackages(List.of("com.querydsl.maven.nothing"));
 
     assertThatThrownBy(mojo::execute)
@@ -105,7 +105,7 @@ class SchemaDdlMojoTest {
 
   @Test
   void unknownClassFails() {
-    var mojo = mojo("postgresql");
+    var mojo = createMojo("postgresql");
     mojo.setClasses(List.of("com.querydsl.maven.schema.Missing"));
 
     assertThatThrownBy(mojo::execute)
@@ -114,8 +114,8 @@ class SchemaDdlMojoTest {
   }
 
   @Test
-  void skip() throws Exception {
-    var mojo = mojo("dbase");
+  void skipIgnoresInvalidDialect() throws Exception {
+    var mojo = createMojo("dbase");
     mojo.setSkip(true);
 
     mojo.execute();

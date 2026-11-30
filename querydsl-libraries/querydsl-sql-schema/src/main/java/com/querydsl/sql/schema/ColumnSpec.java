@@ -24,7 +24,7 @@ public final class ColumnSpec {
 
   private final String name;
 
-  private String property;
+  private String propertyName;
 
   private boolean notNull;
 
@@ -38,12 +38,12 @@ public final class ColumnSpec {
 
   ColumnSpec(String name) {
     this.name = name;
-    this.property = name;
+    this.propertyName = name;
   }
 
   /** Name of the query path, when it differs from the column name. */
-  public ColumnSpec property(String property) {
-    this.property = property;
+  public ColumnSpec propertyName(String propertyName) {
+    this.propertyName = propertyName;
     return this;
   }
 
@@ -64,40 +64,39 @@ public final class ColumnSpec {
   }
 
   public ColumnSpec defaultValue(Serializable value) {
-    defaultValue = DefaultValue.literal(value);
+    defaultValue = new DefaultValue.Literal(value);
     return this;
   }
 
   public ColumnSpec defaultExpression(Expression<?> expression) {
-    defaultValue = DefaultValue.expression(expression);
+    defaultValue = new DefaultValue.Expr(expression);
     return this;
   }
 
   public ColumnSpec defaultSql(String sql) {
-    defaultValue = DefaultValue.sql(sql);
+    defaultValue = new DefaultValue.Sql(sql);
     return this;
   }
 
   /** Spell the column type verbatim for one dialect. */
-  public ColumnSpec typeName(DdlDialect dialect, String typeName) {
-    typeOverrides.put(dialect.name(), typeName);
+  public ColumnSpec overrideTypeName(DdlDialect dialect, String typeName) {
+    typeOverrides.put(dialect.getName(), typeName);
     return this;
   }
 
-  String getProperty() {
-    return property;
+  String getPropertyName() {
+    return propertyName;
   }
 
   boolean isNotNull() {
     return notNull || identity;
   }
 
-  ColumnDefinition toDefinition(ColumnType<?> type) {
+  DeclaredColumn toDeclaration(ColumnType<?> type) {
     if (identity && defaultValue != null) {
       throw new IllegalArgumentException(
           "Column " + name + " cannot be an identity and have a default");
     }
-    return new ColumnDefinition(
-        name, property, type, notNull, identity, unique, defaultValue, typeOverrides);
+    return new DeclaredColumn(type, identity, unique, defaultValue, typeOverrides);
   }
 }

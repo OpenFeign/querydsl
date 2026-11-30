@@ -17,48 +17,51 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /** The DDL facts a {@link Table} declares beyond the column metadata of a Q-class. */
-public final class TableDefinition implements Serializable {
+public final class TableDeclaration implements Serializable {
 
   @Serial private static final long serialVersionUID = -5306880569446224577L;
 
-  private final List<ColumnDefinition> columns = new ArrayList<>();
+  private final Map<String, DeclaredColumn> columns = new LinkedHashMap<>();
 
   @Nullable private String primaryKeyName;
 
-  private final List<ForeignKeyDefinition> foreignKeys = new ArrayList<>();
+  private final List<DeclaredForeignKey> foreignKeys = new ArrayList<>();
 
-  private final List<IndexDefinition> indexes = new ArrayList<>();
+  private final List<DeclaredIndex> indexes = new ArrayList<>();
 
-  private final List<CheckDefinition> checks = new ArrayList<>();
+  private final List<DeclaredCheck> checks = new ArrayList<>();
 
-  TableDefinition() {}
+  TableDeclaration() {}
 
-  void addColumn(ColumnDefinition column) {
-    columns.add(column);
+  void addColumn(String columnName, DeclaredColumn column) {
+    columns.put(columnName, column);
   }
 
   void setPrimaryKeyName(@Nullable String name) {
     primaryKeyName = name;
   }
 
-  void addForeignKey(ForeignKeyDefinition foreignKey) {
+  void addForeignKey(DeclaredForeignKey foreignKey) {
     foreignKeys.add(foreignKey);
   }
 
-  void addIndex(IndexDefinition index) {
+  void addIndex(DeclaredIndex index) {
     indexes.add(index);
   }
 
-  void addCheck(CheckDefinition check) {
+  void addCheck(DeclaredCheck check) {
     checks.add(check);
   }
 
-  public List<ColumnDefinition> getColumns() {
-    return Collections.unmodifiableList(columns);
+  /** Declared columns keyed by column name, in declaration order. */
+  public Map<String, DeclaredColumn> getColumns() {
+    return Collections.unmodifiableMap(columns);
   }
 
   @Nullable
@@ -66,15 +69,15 @@ public final class TableDefinition implements Serializable {
     return primaryKeyName;
   }
 
-  public List<ForeignKeyDefinition> getForeignKeys() {
+  public List<DeclaredForeignKey> getForeignKeys() {
     return Collections.unmodifiableList(foreignKeys);
   }
 
-  public List<IndexDefinition> getIndexes() {
+  public List<DeclaredIndex> getIndexes() {
     return Collections.unmodifiableList(indexes);
   }
 
-  public List<CheckDefinition> getChecks() {
+  public List<DeclaredCheck> getChecks() {
     return Collections.unmodifiableList(checks);
   }
 }

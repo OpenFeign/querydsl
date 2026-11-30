@@ -34,17 +34,17 @@ class SQLServerSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.SQLSERVER;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return "dbo";
   }
 
   @Override
-  protected void verify(Map<String, String> pulled) {
+  protected void verifyPulledDeclarations(Map<String, String> pulled) {
     assertThat(pulled.get("QRtCustomer.java")).contains("bigint(\"id\", c -> c.identity());");
     assertThat(pulled.get("QRtOrder.java"))
         .contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)")

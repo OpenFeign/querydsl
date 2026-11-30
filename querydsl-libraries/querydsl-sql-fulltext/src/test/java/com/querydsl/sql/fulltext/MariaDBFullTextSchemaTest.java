@@ -30,12 +30,12 @@ class MariaDBFullTextSchemaTest extends AbstractFullTextSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MARIADB;
   }
 
   @Override
-  protected Table<?> table() {
+  protected Table<?> getTableUnderTest() {
     return QDdlArticle.ddlArticle;
   }
 }

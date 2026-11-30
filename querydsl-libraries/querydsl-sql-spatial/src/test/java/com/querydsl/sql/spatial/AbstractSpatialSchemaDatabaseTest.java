@@ -17,7 +17,7 @@ import static com.querydsl.sql.spatial.QPlace.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -29,58 +29,61 @@ abstract class AbstractSpatialSchemaDatabaseTest {
 
   protected abstract Connection connect() throws SQLException;
 
-  protected abstract DdlDialect dialect();
+  protected abstract DdlDialect getDialect();
 
-  protected abstract String reportedPointType();
+  protected abstract String getReportedPointType();
 
-  protected String identifier(String name) {
+  protected String toMetadataIdentifier(String name) {
     return name;
   }
 
-  protected String point() {
+  protected String getPointSql() {
     return "ST_GeomFromText('POINT(1 2)', 4326)";
   }
 
-  protected static String url(String database, String defaultUrl) {
+  protected static String resolveUrl(String database, String defaultUrl) {
     return System.getProperty("querydsl.spatial." + database + ".url", defaultUrl);
   }
 
   @Test
   void createsGeometryColumnsAndSpatialIndex() throws SQLException {
-    var ddl = SchemaDdl.of(dialect());
+    var ddl = DdlGenerator.of(getDialect());
     try (var connection = connect();
         var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(place)) {
+      for (String sql : ddl.dropStatements(place)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(place)) {
+      for (String sql : ddl.createStatements(place)) {
         statement.execute(sql);
       }
       try {
         var metaData = connection.getMetaData();
         try (var columns =
             metaData.getColumns(
-                connection.getCatalog(), null, identifier("ddl_place"), identifier("location"))) {
+                connection.getCatalog(),
+                null,
+                toMetadataIdentifier("ddl_place"),
+                toMetadataIdentifier("location"))) {
           assertThat(columns.next()).isTrue();
           assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
-              .isEqualTo(reportedPointType());
+              .isEqualTo(getReportedPointType());
         }
         List<String> indexes = new ArrayList<>();
         try (var rs =
             metaData.getIndexInfo(
-                connection.getCatalog(), null, identifier("ddl_place"), false, false)) {
+                connection.getCatalog(), null, toMetadataIdentifier("ddl_place"), false, false)) {
           while (rs.next()) {
             indexes.add(String.valueOf(rs.getString("INDEX_NAME")).toLowerCase(Locale.ROOT));
           }
         }
         assertThat(indexes).contains("ix_ddl_place_location");
-        statement.execute("insert into ddl_place (id, location) values (1, " + point() + ")");
+        statement.execute("insert into ddl_place (id, location) values (1, " + getPointSql() + ")");
         try (var rows = statement.executeQuery("select count(*) from ddl_place")) {
           assertThat(rows.next()).isTrue();
           assertThat(rows.getInt(1)).isOne();
         }
       } finally {
-        for (String sql : ddl.drop(place)) {
+        for (String sql : ddl.dropStatements(place)) {
           statement.execute(sql);
         }
       }

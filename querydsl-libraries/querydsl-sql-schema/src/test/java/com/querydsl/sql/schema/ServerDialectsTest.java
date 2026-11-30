@@ -22,14 +22,15 @@ import org.junit.jupiter.api.Test;
 class ServerDialectsTest {
 
   @Test
-  void sqlServer() {
-    assertThat(SchemaDdl.of(DdlDialect.SQLSERVER).create(customer).get(0))
+  void rendersSqlServerTypesAndIdentity() {
+    assertThat(DdlGenerator.of(DdlDialect.SQLSERVER).createStatements(customer).get(0))
         .contains("id bigint identity(1, 1) not null")
         .contains("nvarchar(100) not null");
-    assertThat(DdlDialect.SQLSERVER.typeName(StandardType.TEXT, 0, 0)).isEqualTo("nvarchar(max)");
-    assertThat(DdlDialect.SQLSERVER.typeName(StandardType.TIMESTAMP_WITH_TIME_ZONE, 0, 0))
+    assertThat(DdlDialect.SQLSERVER.renderTypeName(PortableSqlType.TEXT, 0, 0))
+        .isEqualTo("nvarchar(max)");
+    assertThat(DdlDialect.SQLSERVER.renderTypeName(PortableSqlType.TIMESTAMP_WITH_TIME_ZONE, 0, 0))
         .isEqualTo("datetimeoffset");
-    assertThatThrownBy(() -> DdlDialect.SQLSERVER.foreignKeyAction(ForeignKeyAction.RESTRICT))
+    assertThatThrownBy(() -> DdlDialect.SQLSERVER.renderForeignKeyAction(ForeignKeyAction.RESTRICT))
         .isInstanceOf(UnsupportedDdlException.class);
   }
 }

@@ -33,12 +33,12 @@ class SQLServerJsonSchemaTest extends AbstractJsonSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.SQLSERVER;
   }
 
   @Override
-  protected String reportedJsonbType() {
+  protected String getReportedJsonbType() {
     return "json";
   }
 }

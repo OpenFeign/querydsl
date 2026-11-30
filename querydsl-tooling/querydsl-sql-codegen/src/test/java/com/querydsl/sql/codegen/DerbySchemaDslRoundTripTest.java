@@ -31,23 +31,23 @@ class DerbySchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.DERBY;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return "APP";
   }
 
   @Override
-  protected String tablePattern() {
+  protected String getTablePattern() {
     return "RT_%";
   }
 
   @Override
-  protected void verify(Map<String, String> pulled) {
-    assertThat(pulled.get("QRtCustomer.java")).contains("c -> c.identity().property(\"id\")");
+  protected void verifyPulledDeclarations(Map<String, String> pulled) {
+    assertThat(pulled.get("QRtCustomer.java")).contains("c -> c.identity().propertyName(\"id\")");
     assertThat(pulled.get("QRtOrder.java")).contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)");
   }
 }

@@ -47,11 +47,11 @@ public class QOrder extends Table<OrderRow> {
 
   public final NumberPath<Long> id = bigint("id", c -> c.identity());
   public final NumberPath<Long> customerId =
-      bigint("customer_id", c -> c.notNull().property("customerId"));
+      bigint("customer_id", c -> c.notNull().propertyName("customerId"));
   public final StringPath status = varchar("status", 20, c -> c.notNull().defaultValue("NEW"));
   public final NumberPath<BigDecimal> total = decimal("total", 12, 2, c -> c.notNull());
   public final DateTimePath<LocalDateTime> createdAt =
-      timestamp("created_at", c -> c.notNull().property("createdAt")
+      timestamp("created_at", c -> c.notNull().propertyName("createdAt")
           .defaultExpression(DateTimeExpression.currentTimestamp()));
 
   public final PrimaryKey<OrderRow> pk = primaryKey("pk_orders", id);
@@ -62,6 +62,7 @@ public class QOrder extends Table<OrderRow> {
   public QOrder(String variable) {
     super(OrderRow.class, variable, "public", "orders");
     index("ix_orders_customer", customerId, createdAt);
+    index("ux_orders_open", List.of(customerId), ix -> ix.unique().where(status.eq("NEW")));
     check("ck_orders_total", total.goe(BigDecimal.ZERO));
   }
 }
@@ -71,13 +72,13 @@ public class QOrder extends Table<OrderRow> {
   `bool`, `character`, `varchar`, `text`, `date`, `time`, `timestamp`, `timestampWithTimeZone`,
   `uuid`, `bytes`, and `column(name, ColumnType)` for any other type.
 - **Column options:** `notNull()`, `identity()`, `unique()`, `defaultValue(literal)`,
-  `defaultExpression(expression)`, `defaultSql("raw sql")`, and `property("name")`, which sets
-  the path name when it differs from the column name. `typeName(DdlDialect.X, "type")`
-  overrides the column type for one dialect.
+  `defaultExpression(expression)`, `defaultSql("raw sql")`, and `propertyName("name")`, which
+  sets the path name when it differs from the column name. `overrideTypeName(DdlDialect.X,
+  "type")` overrides the column type for one dialect.
 - **Constraints and indexes:** `primaryKey`, `foreignKey`, `index`, `uniqueIndex`, `check` and
   `checkSql`. Declare indexes and checks in the constructor, where the column fields are already
-  set. `index(...).where(predicate)` creates a partial index, and `index(...).using(method)`
-  selects an index kind.
+  set. Primary key columns are not null. `index(name, columns, ix -> ...)` takes index options:
+  `unique()`, `where(predicate)` for a partial index, and `using(method)` for an index kind.
 - **Foreign keys:** a foreign key names its target as a table class plus *property* names on
   that class. The target needs a public static instance or a public `(String)` constructor. A
   missing target or an unknown property fails when the schema is read.
@@ -110,11 +111,11 @@ Use `Table<Tuple>` when you don't need a row type.
 ## Rendering DDL
 
 ```java
-List<String> statements = SchemaDdl.of(DdlDialect.POSTGRESQL).create(customer, order);
-List<String> drops = SchemaDdl.of(DdlDialect.POSTGRESQL).drop(customer, order);
+List<String> statements = DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(customer, order);
+List<String> drops = DdlGenerator.of(DdlDialect.POSTGRESQL).dropStatements(customer, order);
 ```
 
-`SchemaDdl` emits the statements in this order:
+`DdlGenerator` emits the statements in this order:
 
 1. `create table` statements, including primary keys and checks.
 2. `create index` statements.
@@ -122,7 +123,7 @@ List<String> drops = SchemaDdl.of(DdlDialect.POSTGRESQL).drop(customer, order);
    cycles irrelevant.
 
 Identifier quoting, schema printing and table or column overrides follow the
-`Configuration`. Pass one with `SchemaDdl.of(dialect, configuration)` so that the DDL names
+`Configuration`. Pass one with `DdlGenerator.of(dialect, configuration)` so that the DDL names
 the same objects your queries do. By default the dialect's standard templates are used, and
 they don't print schema names.
 
@@ -167,8 +168,8 @@ public final PointPath<Point> location =
 
 public QDocument(String variable) {
   super(Tuple.class, variable, null, "document");
-  index("ix_document_embedding", embedding).using(VectorIndexMethod.COSINE);
-  index("ix_document_location", location).using(SpatialIndexMethod.SPATIAL);
+  index("ix_document_embedding", List.of(embedding), ix -> ix.using(VectorIndexMethod.COSINE));
+  index("ix_document_location", List.of(location), ix -> ix.using(SpatialIndexMethod.SPATIAL));
 }
 ```
 

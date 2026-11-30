@@ -28,17 +28,17 @@ class DuckDBVectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.DUCKDB;
   }
 
   @Override
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.unindexed;
   }
 
   @Override
-  protected String reportedType() {
+  protected String getReportedTypePrefix() {
     return "float[3]";
   }
 }

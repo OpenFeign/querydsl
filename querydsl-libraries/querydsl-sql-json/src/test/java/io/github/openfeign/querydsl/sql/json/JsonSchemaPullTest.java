@@ -21,7 +21,7 @@ import com.querydsl.sql.codegen.MetadataExporterConfigImpl;
 import com.querydsl.sql.codegen.SQLCodegenModule;
 import com.querydsl.sql.codegen.SchemaTypeMappings;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.io.File;
 import java.nio.file.Files;
 import java.sql.Connection;
@@ -50,13 +50,13 @@ class JsonSchemaPullTest {
 
   @Test
   @Tag("com.querydsl.core.testutil.PostgreSQL")
-  void postgresql() throws Exception {
+  void pullsJsonColumnsFromPostgreSQL() throws Exception {
     try (var connection =
         DriverManager.getConnection(
             AbstractJsonQueryTest.url("postgresql", "jdbc:postgresql://localhost:5432/querydsl"),
             "querydsl",
             "querydsl")) {
-      assertThat(pull(connection, DdlDialect.POSTGRESQL, "public"))
+      assertThat(pullDeclaration(connection, DdlDialect.POSTGRESQL, "public"))
           .contains(
               "public final JsonPath data = column(\"data\", JsonColumnTypes.jsonb(), c ->"
                   + " c.notNull());")
@@ -66,25 +66,25 @@ class JsonSchemaPullTest {
 
   @Test
   @Tag("com.querydsl.core.testutil.MySQL")
-  void mysql() throws Exception {
+  void pullsJsonColumnsFromMySQL() throws Exception {
     try (var connection =
         DriverManager.getConnection(
             AbstractJsonQueryTest.url("mysql", "jdbc:mysql://localhost:3306/querydsl"),
             "querydsl",
             "querydsl")) {
-      assertThat(pull(connection, DdlDialect.MYSQL, null))
+      assertThat(pullDeclaration(connection, DdlDialect.MYSQL, null))
           .contains("public final JsonPath raw = column(\"raw\", JsonColumnTypes.json());");
     }
   }
 
-  private String pull(Connection connection, DdlDialect dialect, String schemaPattern)
+  private String pullDeclaration(Connection connection, DdlDialect dialect, String schemaPattern)
       throws Exception {
-    var ddl = SchemaDdl.of(dialect);
+    var ddl = DdlGenerator.of(dialect);
     try (var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(jsonRecord)) {
+      for (String sql : ddl.dropStatements(jsonRecord)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(jsonRecord)) {
+      for (String sql : ddl.createStatements(jsonRecord)) {
         statement.execute(sql);
       }
       try {
@@ -97,7 +97,7 @@ class JsonSchemaPullTest {
         new MetaDataExporter(config).export(connection.getMetaData());
         return Files.readString(new File(folder, "test/dsl/QDdlJsonRecord.java").toPath());
       } finally {
-        for (String sql : ddl.drop(jsonRecord)) {
+        for (String sql : ddl.dropStatements(jsonRecord)) {
           statement.execute(sql);
         }
       }

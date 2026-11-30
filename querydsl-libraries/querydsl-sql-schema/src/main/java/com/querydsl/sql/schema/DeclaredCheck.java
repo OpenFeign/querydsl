@@ -14,38 +14,29 @@
 package com.querydsl.sql.schema;
 
 import com.querydsl.core.types.Predicate;
-import java.io.Serial;
+import com.querydsl.sql.Configuration;
 import java.io.Serializable;
-import org.jetbrains.annotations.Nullable;
 
 /** A named check constraint, given as a Querydsl predicate or as raw SQL. */
-public final class CheckDefinition implements Serializable {
+public sealed interface DeclaredCheck extends Serializable {
 
-  @Serial private static final long serialVersionUID = 5000460367371950658L;
+  String name();
 
-  private final String name;
+  String renderCondition(Configuration configuration);
 
-  @Nullable private final Predicate condition;
+  record Condition(String name, Predicate condition) implements DeclaredCheck {
 
-  @Nullable private final String sql;
-
-  CheckDefinition(String name, @Nullable Predicate condition, @Nullable String sql) {
-    this.name = name;
-    this.condition = condition;
-    this.sql = sql;
+    @Override
+    public String renderCondition(Configuration configuration) {
+      return DdlExpressionSerializer.render(configuration, condition);
+    }
   }
 
-  public String getName() {
-    return name;
-  }
+  record Raw(String name, String conditionSql) implements DeclaredCheck {
 
-  @Nullable
-  public Predicate getCondition() {
-    return condition;
-  }
-
-  @Nullable
-  public String getSql() {
-    return sql;
+    @Override
+    public String renderCondition(Configuration configuration) {
+      return conditionSql;
+    }
   }
 }

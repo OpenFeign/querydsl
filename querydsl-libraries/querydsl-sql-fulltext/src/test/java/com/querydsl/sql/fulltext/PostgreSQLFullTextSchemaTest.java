@@ -30,12 +30,12 @@ class PostgreSQLFullTextSchemaTest extends AbstractFullTextSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.POSTGRESQL;
   }
 
   @Override
-  protected Table<?> table() {
+  protected Table<?> getTableUnderTest() {
     return QSearchDocument.searchDocument;
   }
 }

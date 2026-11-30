@@ -16,33 +16,32 @@ package com.querydsl.sql.schema;
 import com.querydsl.sql.SchemaAndTable;
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /** Tables keyed by {@link SchemaAndTable}, in declaration order. */
-public final class SchemaModel implements Serializable {
+public final class ResolvedSchema implements Serializable {
 
   @Serial private static final long serialVersionUID = 1729383458034519815L;
 
-  private final Map<SchemaAndTable, TableModel> tables = new LinkedHashMap<>();
+  private final Map<SchemaAndTable, ResolvedTable> tables = new LinkedHashMap<>();
 
-  SchemaModel(List<TableModel> tables) {
-    for (TableModel table : tables) {
-      if (this.tables.putIfAbsent(table.getSchemaAndTable(), table) != null) {
-        throw new IllegalArgumentException("Duplicate table " + table.getSchemaAndTable());
+  ResolvedSchema(List<ResolvedTable> tables) {
+    for (ResolvedTable table : tables) {
+      if (this.tables.putIfAbsent(table.schemaAndTable(), table) != null) {
+        throw new IllegalArgumentException("Duplicate table " + table.schemaAndTable());
       }
     }
   }
 
-  public List<TableModel> getTables() {
-    return new ArrayList<>(tables.values());
+  public List<ResolvedTable> getTables() {
+    return List.copyOf(tables.values());
   }
 
   @Nullable
-  public TableModel getTable(SchemaAndTable schemaAndTable) {
+  public ResolvedTable getTable(SchemaAndTable schemaAndTable) {
     return tables.get(schemaAndTable);
   }
 }
