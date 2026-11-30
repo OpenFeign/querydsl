@@ -110,6 +110,7 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
           case ORACLE -> Keywords.ORACLE;
           case POSTGRESQL -> Keywords.POSTGRESQL;
           case COCKROACHDB -> Keywords.COCKROACHDB;
+          case SINGLESTORE -> Keywords.SINGLESTORE;
           case SQLITE -> Keywords.SQLITE;
           case TURSO -> Keywords.TURSO;
           case SQLSERVER -> Keywords.SQLSERVER2012;

@@ -79,6 +79,7 @@ public final class Connections {
       hsqlInited,
       mysqlInited,
       mariadbInited,
+      singleStoreInited,
       cubridInited,
       oracleInited,
       postgresqlInited,
@@ -152,6 +153,16 @@ public final class Connections {
   private static Connection getMariaDB() throws SQLException {
     return DriverManager.getConnection(
         "jdbc:mariadb://localhost:3307/querydsl", "querydsl", "querydsl");
+  }
+
+  private static Connection getSingleStore() throws SQLException {
+    try (var c =
+            DriverManager.getConnection("jdbc:singlestore://localhost:3308/", "root", "querydsl");
+        var stmt = c.createStatement()) {
+      stmt.execute("create database if not exists querydsl");
+    }
+    return DriverManager.getConnection(
+        "jdbc:singlestore://localhost:3308/querydsl", "root", "querydsl");
   }
 
   private static Connection getOracle() throws SQLException, ClassNotFoundException {
@@ -777,7 +788,7 @@ public final class Connections {
       return;
     }
 
-    createMySQLCompatibleTables(c, stmt);
+    createMySQLCompatibleTables(c, stmt, false);
     mysqlInited = true;
   }
 
@@ -792,11 +803,34 @@ public final class Connections {
       return;
     }
 
-    createMySQLCompatibleTables(c, stmt);
+    createMySQLCompatibleTables(c, stmt, false);
     mariadbInited = true;
   }
 
-  private static void createMySQLCompatibleTables(Connection c, Statement stmt)
+  public static void initSingleStore() throws SQLException {
+    targetHolder.set(Target.SINGLESTORE);
+    var c = getSingleStore();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+
+    if (singleStoreInited) {
+      syncAutoIncrement(stmt);
+      return;
+    }
+
+    createMySQLCompatibleTables(c, stmt, true);
+    syncAutoIncrement(stmt);
+    singleStoreInited = true;
+  }
+
+  // SingleStore does not move the auto_increment counter past explicitly inserted ids
+  private static void syncAutoIncrement(Statement stmt) throws SQLException {
+    stmt.execute("aggregator sync auto_increment on querydsl.SURVEY all");
+    stmt.execute("aggregator sync auto_increment on querydsl.EMPLOYEE all");
+  }
+
+  private static void createMySQLCompatibleTables(Connection c, Statement stmt, boolean singleStore)
       throws SQLException {
     // The shared MySQL database accumulates tables from other suites under two naming conventions:
     // Hibernate keeps the entity case (Child2) while EclipseLink upper-cases it (CHILD2). On a
@@ -812,22 +846,26 @@ public final class Connections {
         leftovers.add(rs.getString(1));
       }
     }
-    stmt.execute("SET FOREIGN_KEY_CHECKS = 0");
+    if (!singleStore) {
+      stmt.execute("SET FOREIGN_KEY_CHECKS = 0");
+    }
     for (String table : leftovers) {
       stmt.execute("drop table if exists `" + table + "`");
     }
-    stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
+    if (!singleStore) {
+      stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
 
-    // shapes
-    stmt.execute("drop table if exists SHAPES");
-    stmt.execute("create table SHAPES (ID int not null primary key, GEOMETRY geometry)");
-    for (Map.Entry<Integer, String> entry : getSpatialData().entrySet()) {
-      stmt.execute(
-          "insert into SHAPES values("
-              + entry.getKey()
-              + ", ST_GeomFromText('"
-              + entry.getValue()
-              + "'))");
+      // shapes
+      stmt.execute("drop table if exists SHAPES");
+      stmt.execute("create table SHAPES (ID int not null primary key, GEOMETRY geometry)");
+      for (Map.Entry<Integer, String> entry : getSpatialData().entrySet()) {
+        stmt.execute(
+            "insert into SHAPES values("
+                + entry.getKey()
+                + ", ST_GeomFromText('"
+                + entry.getValue()
+                + "'))");
+      }
     }
 
     // survey
@@ -863,10 +901,11 @@ public final class Connections {
         SALARY DECIMAL, \
         DATEFIELD DATE, \
         TIMEFIELD TIME, \
-        SUPERIOR_ID INT, \
-        CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID) \
-        )\
-        """);
+        SUPERIOR_ID INT\
+        """
+            + (singleStore
+                ? ")"
+                : ", CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID))"));
 
     addEmployees(INSERT_INTO_EMPLOYEE);
 

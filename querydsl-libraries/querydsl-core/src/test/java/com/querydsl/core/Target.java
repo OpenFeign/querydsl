@@ -43,6 +43,8 @@ public enum Target {
   COCKROACHDB,
   /** Microsoft SQL Server */
   SQLSERVER,
+  /** SingleStore */
+  SINGLESTORE,
   /** SQLite */
   SQLITE,
   /** Turso (SQLite-compatible) */

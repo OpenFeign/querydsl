@@ -24,6 +24,7 @@ import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
 import static com.querydsl.core.Target.ORACLE;
 import static com.querydsl.core.Target.POSTGRESQL;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLITE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TURSO;
@@ -338,7 +339,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void insert_with_special_options() {
     var clause = insert(survey).columns(survey.id, survey.name).values(3, "Hello");
@@ -468,6 +469,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
+  @ExcludeIn(SINGLESTORE)
   public void like_with_escape() {
     var insert = insert(survey);
     insert.set(survey.id, 5).set(survey.name, "aaa").addBatch();
@@ -485,7 +487,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({MYSQL, MARIADB})
+  @IncludeIn({MYSQL, MARIADB, SINGLESTORE})
   @SkipForQuoted
   public void replace() {
     var clause = mysqlReplace(survey);
