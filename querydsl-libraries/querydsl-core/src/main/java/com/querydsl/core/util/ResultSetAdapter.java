@@ -337,7 +337,7 @@ public class ResultSetAdapter implements ResultSet {
 
   @Override
   public <T> T getObject(int columnIndex, Class<T> type) throws SQLException {
-    return (T) rs.getObject(columnIndex, type);
+    return rs.getObject(columnIndex, type);
   }
 
   @Override
@@ -352,7 +352,7 @@ public class ResultSetAdapter implements ResultSet {
 
   @Override
   public <T> T getObject(String columnLabel, Class<T> type) throws SQLException {
-    return (T) rs.getObject(columnLabel, type);
+    return rs.getObject(columnLabel, type);
   }
 
   @Override
