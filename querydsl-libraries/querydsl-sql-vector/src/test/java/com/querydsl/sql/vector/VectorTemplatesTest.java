@@ -57,6 +57,27 @@ class VectorTemplatesTest {
   }
 
   @Test
+  void rendersVectorExpressionsAsCockroachDBSql() {
+    SQLTemplates cockroachDBVectorTemplates = new CockroachDBVectorTemplates();
+    var embedding = document.embedding;
+
+    assertThat(
+            renderSelectClauseSql(
+                cockroachDBVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+        .isEqualTo("(d.embedding <-> ?)");
+    assertThat(
+            renderSelectClauseSql(
+                cockroachDBVectorTemplates, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
+        .isEqualTo("(d.embedding <#> ?)");
+    assertThat(
+            renderSelectClauseSql(
+                cockroachDBVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+        .isEqualTo("l1_distance(d.embedding, ?)");
+    assertThat(renderSelectClauseSql(cockroachDBVectorTemplates, embedding.l2Norm()))
+        .isEqualTo("vector_norm(d.embedding)");
+  }
+
+  @Test
   void rendersVectorExpressionsAsOracleSql() {
     SQLTemplates oracleVectorTemplates = new OracleVectorTemplates();
     var embedding = document.embedding;

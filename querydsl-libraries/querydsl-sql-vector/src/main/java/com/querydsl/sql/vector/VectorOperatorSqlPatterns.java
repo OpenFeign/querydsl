@@ -38,6 +38,13 @@ public final class VectorOperatorSqlPatterns {
     return operatorTemplates;
   }
 
+  /** CockroachDB has no {@code <+>} operator, so Manhattan distance uses {@code l1_distance} */
+  public static Map<Operator, String> createCockroachDBOperatorTemplates() {
+    var operatorTemplates = createPGvectorOperatorTemplates();
+    operatorTemplates.put(VectorOps.L1_DISTANCE, "l1_distance({0}, {1})");
+    return operatorTemplates;
+  }
+
   public static Map<Operator, String> createOracleOperatorTemplates() {
     Map<Operator, String> operatorTemplates = new HashMap<>();
     operatorTemplates.put(VectorOps.L2_DISTANCE, "vector_distance({0}, {1}, EUCLIDEAN)");

@@ -13,6 +13,7 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | Database | SQL templates | JPA (Hibernate) |
 |:---------|:--------------|:----------------|
 | PostgreSQL + [pgvector](https://github.com/pgvector/pgvector) | `PGvectorTemplates` | yes |
+| CockroachDB 24.2+ | `CockroachDBVectorTemplates` | yes |
 | Oracle 23ai | `OracleVectorTemplates` | yes |
 | Db2 12.1.2+ | `DB2VectorTemplates` | yes |
 | SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
@@ -41,6 +42,9 @@ A `-` means the database has no such function, so the query fails.
 SingleStore has no cosine distance function, so `cosineDistance` divides the dot
 product by both norms. No vector index can serve it; normalize your embeddings
 and sort by `negativeInnerProduct` to use one.
+
+CockroachDB uses the pgvector operators, except for `l1Distance`. CockroachDB
+has no `<+>` operator, so `l1Distance` renders as `l1_distance(..)`.
 
 MySQL 9 stores `VECTOR` columns, and `MySQLVectorTemplates` reads and writes
 them and renders `dimensionCount` as `VECTOR_DIM`. MySQL Community has no
