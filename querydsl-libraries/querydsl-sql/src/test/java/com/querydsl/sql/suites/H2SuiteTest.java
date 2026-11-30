@@ -9,6 +9,7 @@ import com.querydsl.sql.KeywordQuotingBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
 import com.querydsl.sql.MergeUsingBase;
+import com.querydsl.sql.ReturningBase;
 import com.querydsl.sql.SelectBase;
 import com.querydsl.sql.SubqueriesBase;
 import com.querydsl.sql.TypesBase;
@@ -41,6 +42,9 @@ public class H2SuiteTest extends AbstractSuite {
 
   @Nested
   class MergeUsing extends MergeUsingBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

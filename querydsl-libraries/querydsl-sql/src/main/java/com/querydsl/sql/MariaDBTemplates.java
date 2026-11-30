@@ -38,5 +38,6 @@ public class MariaDBTemplates extends MySQLTemplates {
 
   public MariaDBTemplates(char escape, boolean quote) {
     super(Keywords.MARIADB, escape, quote);
+    setReturningSupported(DMLType.INSERT, DMLType.DELETE);
   }
 }

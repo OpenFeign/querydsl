@@ -15,6 +15,8 @@ package com.querydsl.sql.dml;
 
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.dml.DMLClause;
+import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.FactoryExpression;
 import com.querydsl.core.types.ParamExpression;
 import com.querydsl.core.types.ParamNotSetException;
 import com.querydsl.core.types.Path;
@@ -32,6 +34,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -46,6 +49,8 @@ import org.jetbrains.annotations.Nullable;
  * @author tiwe
  */
 public abstract class AbstractSQLClause<C extends AbstractSQLClause<C>> implements DMLClause<C> {
+
+  private static final Logger logger = Logger.getLogger(AbstractSQLClause.class.getName());
 
   protected final Configuration configuration;
 
@@ -137,6 +142,82 @@ public abstract class AbstractSQLClause<C extends AbstractSQLClause<C>> implemen
       args.add(o);
     }
     return new SQLBindings(queryString, args);
+  }
+
+  protected List<SQLBindings> createBindings(
+      QueryMetadata metadata, List<SQLSerializer> serializers) {
+    List<SQLBindings> rv = new ArrayList<>();
+    for (SQLSerializer serializer : serializers) {
+      rv.add(createBindings(metadata, serializer));
+    }
+    return Collections.unmodifiableList(rv);
+  }
+
+  protected <T> List<T> executeReturning(
+      QueryMetadata metadata,
+      RelationalPath<?> entity,
+      Supplier<List<SQLSerializer>> serializers,
+      Expression<T> projection,
+      Runnable notifier) {
+    context = startContext(connection(), metadata, entity);
+    String queryString = null;
+    List<Object> constants = Collections.emptyList();
+    try {
+      listeners.preRender(context);
+      notifier.run();
+      List<T> rv = new ArrayList<>();
+      for (SQLSerializer serializer : serializers.get()) {
+        queryString = serializer.toString();
+        constants = serializer.getConstants();
+        logQuery(logger, queryString, constants);
+        context.addSQL(createBindings(metadata, serializer));
+        listeners.rendered(context);
+
+        listeners.prePrepare(context);
+        try (var stmt = connection().prepareStatement(queryString)) {
+          setParameters(stmt, constants, serializer.getConstantPaths(), metadata.getParams());
+          context.addPreparedStatement(stmt);
+          listeners.prepared(context);
+
+          listeners.preExecute(context);
+          var hasResultSet = stmt.execute();
+          while (!hasResultSet && stmt.getUpdateCount() != -1) {
+            hasResultSet = stmt.getMoreResults();
+          }
+          listeners.executed(context);
+          if (hasResultSet) {
+            try (var rs = stmt.getResultSet()) {
+              while (rs.next()) {
+                rv.add(readRow(rs, projection));
+              }
+            }
+          }
+        }
+      }
+      return rv;
+    } catch (SQLException e) {
+      onException(context, e);
+      throw configuration.translate(queryString, constants, e);
+    } finally {
+      reset();
+      endContext(context);
+    }
+  }
+
+  private <T> T readRow(ResultSet rs, Expression<T> projection) throws SQLException {
+    if (projection instanceof FactoryExpression<T> factory) {
+      var args = new Object[factory.getArgs().size()];
+      for (var i = 0; i < args.length; i++) {
+        args[i] = readColumn(rs, factory.getArgs().get(i), i + 1);
+      }
+      return factory.newInstance(args);
+    }
+    return readColumn(rs, projection, 1);
+  }
+
+  @Nullable
+  private <T> T readColumn(ResultSet rs, Expression<T> expr, int index) throws SQLException {
+    return configuration.get(rs, expr instanceof Path<?> path ? path : null, index, expr.getType());
   }
 
   protected SQLSerializer createSerializer() {

@@ -51,6 +51,7 @@ public class PostgreSQLTemplates extends SQLTemplates {
     setCountDistinctMultipleColumns(true);
     setCountViaAnalytics(true);
     setDefaultValues("\ndefault values");
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
     setSupportsUnquotedReservedWordsAsIdentifier(true);
 
     setForShareSupported(true);

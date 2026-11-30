@@ -245,6 +245,12 @@ public class SQLTemplates extends Templates {
 
   private boolean batchToBulkSupported = true;
 
+  private final Set<DMLType> returningSupported = EnumSet.noneOf(DMLType.class);
+
+  private String returning = "\nreturning ";
+
+  private boolean returningViaDataChangeTable = false;
+
   private int listMaxSize = 0;
 
   private boolean supportsUnquotedReservedWordsAsIdentifier = false;
@@ -797,6 +803,14 @@ public class SQLTemplates extends Templates {
     return batchToBulkSupported;
   }
 
+  public boolean isReturningSupported(DMLType type) {
+    return returningSupported.contains(type);
+  }
+
+  public final String getReturning() {
+    return returning;
+  }
+
   public final QueryFlag getForShareFlag() {
     return forShareFlag;
   }
@@ -1006,6 +1020,29 @@ public class SQLTemplates extends Templates {
 
     if (!metadata.getFlags().isEmpty()) {
       context.serialize(Position.END, metadata.getFlags());
+    }
+  }
+
+  public void serializeReturningStart(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {
+    if (returningViaDataChangeTable) {
+      context.append(select);
+      context.serializeReturningList(returning, null);
+      context.append(from);
+      context.append(type == DMLType.DELETE ? "old table (" : "final table (");
+    }
+  }
+
+  public void serializeReturningInline(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {}
+
+  public void serializeReturningEnd(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {
+    if (returningViaDataChangeTable) {
+      context.append(")");
+    } else {
+      context.append(this.returning);
+      context.serializeReturningList(returning, null);
     }
   }
 
@@ -1257,6 +1294,19 @@ public class SQLTemplates extends Templates {
 
   protected void setBatchToBulkSupported(boolean b) {
     this.batchToBulkSupported = b;
+  }
+
+  protected void setReturningSupported(DMLType... types) {
+    returningSupported.clear();
+    returningSupported.addAll(Arrays.asList(types));
+  }
+
+  protected void setReturning(String returning) {
+    this.returning = returning;
+  }
+
+  protected void setReturningViaDataChangeTable(boolean b) {
+    this.returningViaDataChangeTable = b;
   }
 
   protected void setForShareFlag(QueryFlag flag) {

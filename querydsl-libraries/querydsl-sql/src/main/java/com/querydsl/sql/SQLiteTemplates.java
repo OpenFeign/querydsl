@@ -61,6 +61,7 @@ public class SQLiteTemplates extends SQLTemplates {
   public SQLiteTemplates(char escape, boolean quote) {
     super(Keywords.SQLITE, "\"", escape, quote, false);
     setDummyTable(null);
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
     addCustomType(BigDecimalAsDoubleType.DEFAULT);
     addCustomType(BigIntegerAsLongType.DEFAULT);
     setUnionsWrapped(false);

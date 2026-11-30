@@ -22,6 +22,7 @@ import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.dsl.Expressions;
 import java.sql.Types;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -63,6 +64,8 @@ public class SQLServerTemplates extends SQLTemplates {
   protected SQLServerTemplates(Set<String> keywords, char escape, boolean quote) {
     super(keywords, "\"", escape, quote, false);
     setDummyTable("");
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
+    setReturning("\noutput ");
     setNullsFirst(null);
     setNullsLast(null);
     setDefaultValues("\ndefault values");
@@ -239,4 +242,15 @@ public class SQLServerTemplates extends SQLTemplates {
   protected void serializeModifiers(QueryMetadata metadata, SQLSerializer context) {
     // do nothing
   }
+
+  @Override
+  public void serializeReturningInline(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {
+    context.append(getReturning());
+    context.serializeReturningList(returning, type == DMLType.DELETE ? "deleted" : "inserted");
+  }
+
+  @Override
+  public void serializeReturningEnd(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {}
 }

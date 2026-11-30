@@ -18,11 +18,13 @@ import com.querydsl.core.JoinType;
 import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
+import com.querydsl.core.Tuple;
 import com.querydsl.core.dml.InsertClause;
 import com.querydsl.core.types.ConstantImpl;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ParamExpression;
 import com.querydsl.core.types.Path;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.SubQueryExpression;
 import com.querydsl.core.util.CollectionUtils;
 import com.querydsl.core.util.ResultSetAdapter;
@@ -255,6 +257,62 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
       }
       reset();
     }
+  }
+
+  /** Return the given projection for each inserted row, where the dialect supports RETURNING */
+  public <T> SQLReturning<T> returning(Expression<T> expr) {
+    var projection = SQLReturning.projection(expr);
+    return new SQLReturning<>(
+        () ->
+            executeReturning(
+                metadata,
+                entity,
+                () -> serializeReturning(projection),
+                projection,
+                () -> {
+                  if (batches.isEmpty()) {
+                    listeners.notifyInsert(entity, metadata, columns, values, subQuery);
+                  } else {
+                    listeners.notifyInserts(entity, metadata, batches);
+                  }
+                }),
+        () -> createBindings(metadata, serializeReturning(projection)));
+  }
+
+  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
+    return returning(Projections.tuple(exprs));
+  }
+
+  protected List<SQLSerializer> serializeReturning(Expression<?> projection) {
+    var returningMetadata = metadata.clone();
+    returningMetadata.setProjection(projection);
+    List<SQLSerializer> rv = new ArrayList<>();
+    if (batches.isEmpty()) {
+      var serializer = createSerializer();
+      if (subQueryBuilder != null) {
+        serializer.serializeInsert(
+            returningMetadata,
+            entity,
+            columns,
+            Collections.emptyList(),
+            subQueryBuilder.select(values.toArray(new Expression[0])).clone());
+      } else {
+        serializer.serializeInsert(returningMetadata, entity, columns, values, subQuery);
+      }
+      rv.add(serializer);
+    } else if (batchToBulk) {
+      var serializer = createSerializer();
+      serializer.serializeInsert(returningMetadata, entity, batches);
+      rv.add(serializer);
+    } else {
+      for (SQLInsertBatch batch : batches) {
+        var serializer = createSerializer();
+        serializer.serializeInsert(
+            returningMetadata, entity, batch.getColumns(), batch.getValues(), batch.getSubQuery());
+        rv.add(serializer);
+      }
+    }
+    return rv;
   }
 
   protected PreparedStatement createStatement(boolean withKeys) throws SQLException {
