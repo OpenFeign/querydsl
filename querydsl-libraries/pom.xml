@@ -27,6 +27,7 @@
     <module>querydsl-sql-fulltext</module>
     <module>querydsl-sql-spring</module>
     <module>querydsl-sql-json</module>
+    <module>querydsl-sql-schema</module>
     <!-- Reactive SQL -->
     <module>querydsl-r2dbc</module>
 

@@ -116,6 +116,11 @@
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-sql-schema</artifactId>
+        <version>7.9-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-sql-fulltext</artifactId>
         <version>7.9-SNAPSHOT</version>
       </dependency>

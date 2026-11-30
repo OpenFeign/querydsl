@@ -1,0 +1,54 @@
+/*
+ * Copyright 2015, The Querydsl Team (http://www.querydsl.com/team)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.querydsl.sql.schema;
+
+import com.querydsl.sql.SQLTemplates;
+
+/** The database a schema is rendered for. */
+public interface DdlDialect {
+
+  DdlDialect POSTGRESQL = new PostgreSQLDdlDialect();
+
+  DdlDialect MYSQL = new MySQLDdlDialect();
+
+  DdlDialect MARIADB = new MariaDBDdlDialect();
+
+  String name();
+
+  /** Templates used for identifiers and expressions when no configuration is given. */
+  SQLTemplates templates();
+
+  /**
+   * @throws UnsupportedDdlException if the dialect has no equivalent type
+   */
+  String typeName(StandardType type, int size, int digits);
+
+  String identityColumn(String typeName);
+
+  default String foreignKeyAction(ForeignKeyAction action) {
+    return action.sql();
+  }
+
+  default boolean supportsPartialIndexes() {
+    return true;
+  }
+
+  default String defaultExpression(String sql) {
+    return sql;
+  }
+
+  default String dropTable(String table) {
+    return "drop table if exists " + table;
+  }
+}

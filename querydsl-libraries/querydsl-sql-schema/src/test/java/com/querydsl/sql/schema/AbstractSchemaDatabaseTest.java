@@ -1,0 +1,227 @@
+/*
+ * Copyright 2015, The Querydsl Team (http://www.querydsl.com/team)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.querydsl.sql.schema;
+
+import static com.querydsl.sql.schema.QCategory.category;
+import static com.querydsl.sql.schema.QCustomer.customer;
+import static com.querydsl.sql.schema.QLegacyAccount.legacyAccount;
+import static com.querydsl.sql.schema.QOrder.order;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.querydsl.core.QueryException;
+import com.querydsl.sql.Configuration;
+import com.querydsl.sql.RelationalPath;
+import com.querydsl.sql.SQLQueryFactory;
+import com.querydsl.sql.schema.QOrder.OrderRow;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+abstract class AbstractSchemaDatabaseTest {
+
+  private final QPayment payment = new QPayment("p");
+
+  private Connection connection;
+
+  private SQLQueryFactory queryFactory;
+
+  protected abstract Connection connect() throws SQLException;
+
+  protected abstract DdlDialect dialect();
+
+  protected List<RelationalPath<?>> tables() {
+    return List.of(customer, order, category, legacyAccount, payment);
+  }
+
+  @BeforeAll
+  void createSchema() throws SQLException {
+    connection = connect();
+    var ddl = SchemaDdl.of(dialect());
+    execute(ddl.drop(tables().toArray(new RelationalPath<?>[0])));
+    execute(ddl.create(tables()));
+    queryFactory = new SQLQueryFactory(new Configuration(dialect().templates()), () -> connection);
+  }
+
+  @AfterAll
+  void dropSchema() throws SQLException {
+    execute(SchemaDdl.of(dialect()).drop(tables().toArray(new RelationalPath<?>[0])));
+    connection.close();
+  }
+
+  @BeforeEach
+  void clearRows() {
+    queryFactory.delete(order).execute();
+    queryFactory.delete(customer).execute();
+  }
+
+  @Test
+  void identityDefaultsAndRowProjection() {
+    var customerId = insertCustomer("Ann", "ann@example.com");
+    queryFactory
+        .insert(order)
+        .set(order.customerId, customerId)
+        .set(order.total, new BigDecimal("12.50"))
+        .execute();
+
+    List<OrderRow> rows = queryFactory.selectFrom(order).fetch();
+
+    assertThat(rows)
+        .singleElement()
+        .satisfies(
+            row -> {
+              assertThat(row.id()).isPositive();
+              assertThat(row.customerId()).isEqualTo(customerId);
+              assertThat(row.status()).isEqualTo("NEW");
+              assertThat(row.total()).isEqualByComparingTo("12.50");
+              assertThat(row.createdAt()).isNotNull();
+            });
+  }
+
+  @Test
+  void joinThroughForeignKey() {
+    var customerId = insertCustomer("Bob", null);
+    queryFactory
+        .insert(order)
+        .set(order.customerId, customerId)
+        .set(order.total, BigDecimal.ONE)
+        .execute();
+
+    var names =
+        queryFactory
+            .select(customer.name)
+            .from(order)
+            .join(customer)
+            .on(order.customerFk.on(customer))
+            .fetch();
+
+    assertThat(names).containsExactly("Bob");
+  }
+
+  @Test
+  void checkConstraintRejectsNegativeTotal() {
+    var customerId = insertCustomer("Cid", null);
+
+    assertThatThrownBy(
+            () ->
+                queryFactory
+                    .insert(order)
+                    .set(order.customerId, customerId)
+                    .set(order.total, new BigDecimal("-1"))
+                    .execute())
+        .isInstanceOf(QueryException.class);
+  }
+
+  @Test
+  void uniqueColumnRejectsDuplicates() {
+    insertCustomer("Dee", "dee@example.com");
+
+    assertThatThrownBy(() -> insertCustomer("Dee", "dee@example.com"))
+        .isInstanceOf(QueryException.class);
+  }
+
+  @Test
+  void deleteCascadesToOrders() {
+    var customerId = insertCustomer("Eve", null);
+    queryFactory
+        .insert(order)
+        .set(order.customerId, customerId)
+        .set(order.total, BigDecimal.TEN)
+        .execute();
+
+    queryFactory.delete(customer).where(customer.id.eq(customerId)).execute();
+
+    assertThat(queryFactory.selectFrom(order).fetch()).isEmpty();
+  }
+
+  @Test
+  void metadataMatchesDeclaration() throws SQLException {
+    var metaData = connection.getMetaData();
+
+    assertThat(nullableColumns(metaData, "ddl_orders"))
+        .containsExactlyInAnyOrder("created_at", "customer_id", "id", "status", "total");
+    assertThat(deleteRules(metaData, "ddl_orders"))
+        .containsExactly(DatabaseMetaData.importedKeyCascade);
+    assertThat(deleteRules(metaData, "ddl_category"))
+        .containsExactly(DatabaseMetaData.importedKeySetNull);
+    assertThat(indexNames(metaData, "ddl_orders")).contains("ix_ddl_orders_customer");
+  }
+
+  private Long insertCustomer(String name, String email) {
+    return queryFactory
+        .insert(customer)
+        .set(customer.name, name)
+        .set(customer.email, email)
+        .executeWithKey(customer.id);
+  }
+
+  private void execute(List<String> statements) throws SQLException {
+    try (var statement = connection.createStatement()) {
+      for (String sql : statements) {
+        statement.execute(sql);
+      }
+    }
+  }
+
+  protected String identifier(String name) {
+    return name;
+  }
+
+  private List<String> nullableColumns(DatabaseMetaData metaData, String table)
+      throws SQLException {
+    List<String> notNull = new ArrayList<>();
+    try (var columns = metaData.getColumns(null, null, identifier(table), null)) {
+      while (columns.next()) {
+        if (columns.getInt("NULLABLE") == DatabaseMetaData.columnNoNulls) {
+          notNull.add(columns.getString("COLUMN_NAME").toLowerCase(Locale.ROOT));
+        }
+      }
+    }
+    return notNull;
+  }
+
+  private List<Integer> deleteRules(DatabaseMetaData metaData, String table) throws SQLException {
+    List<Integer> rules = new ArrayList<>();
+    try (var keys = metaData.getImportedKeys(connection.getCatalog(), null, identifier(table))) {
+      while (keys.next()) {
+        rules.add(keys.getInt("DELETE_RULE"));
+      }
+    }
+    return rules;
+  }
+
+  private List<String> indexNames(DatabaseMetaData metaData, String table) throws SQLException {
+    List<String> names = new ArrayList<>();
+    try (var indexes =
+        metaData.getIndexInfo(connection.getCatalog(), null, identifier(table), false, false)) {
+      while (indexes.next()) {
+        var name = indexes.getString("INDEX_NAME");
+        if (name != null) {
+          names.add(name.toLowerCase(Locale.ROOT));
+        }
+      }
+    }
+    return names;
+  }
+}
