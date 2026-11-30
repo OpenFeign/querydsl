@@ -115,16 +115,29 @@ final class DdlRenderer {
   }
 
   private String createIndex(TableModel table, IndexDefinition index) {
-    var sql =
-        new StringBuilder("create ")
-            .append(index.isUnique() ? "unique " : "")
-            .append("index ")
-            .append(templates.quoteIdentifier(index.getName()))
-            .append(" on ")
-            .append(table(table.getSchemaAndTable()))
-            .append(" (")
-            .append(columns(table.getSchemaAndTable(), index.getColumns()))
-            .append(')');
+    var method = index.getMethod();
+    var sql = new StringBuilder("create ").append(index.isUnique() ? "unique " : "");
+    if (method != null && !method.kind(dialect).isEmpty()) {
+      sql.append(method.kind(dialect)).append(' ');
+    }
+    sql.append("index ")
+        .append(templates.quoteIdentifier(index.getName()))
+        .append(" on ")
+        .append(table(table.getSchemaAndTable()));
+    if (method != null && !method.using(dialect).isEmpty()) {
+      sql.append(" using ").append(method.using(dialect));
+    }
+    var operatorClass = method != null ? method.operatorClass(dialect) : "";
+    sql.append(" (")
+        .append(
+            index.getColumns().stream()
+                .map(column -> column(table.getSchemaAndTable(), column))
+                .map(column -> operatorClass.isEmpty() ? column : column + " " + operatorClass)
+                .collect(Collectors.joining(", ")))
+        .append(')');
+    if (method != null && !method.options(dialect).isEmpty()) {
+      sql.append(' ').append(method.options(dialect));
+    }
     if (index.getWhere() != null) {
       if (!dialect.supportsPartialIndexes()) {
         throw new UnsupportedDdlException(dialect, "partial index " + index.getName());

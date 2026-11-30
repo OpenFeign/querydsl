@@ -32,6 +32,8 @@ public final class IndexDefinition implements Serializable {
 
   @Nullable private Predicate where;
 
+  @Nullable private IndexMethod method;
+
   IndexDefinition(String name, List<String> columns, boolean unique) {
     this.name = name;
     this.columns = List.copyOf(columns);
@@ -40,6 +42,11 @@ public final class IndexDefinition implements Serializable {
 
   public IndexDefinition unique() {
     unique = true;
+    return this;
+  }
+
+  public IndexDefinition using(IndexMethod method) {
+    this.method = method;
     return this;
   }
 
@@ -64,5 +71,10 @@ public final class IndexDefinition implements Serializable {
   @Nullable
   public Predicate getWhere() {
     return where;
+  }
+
+  @Nullable
+  public IndexMethod getMethod() {
+    return method;
   }
 }

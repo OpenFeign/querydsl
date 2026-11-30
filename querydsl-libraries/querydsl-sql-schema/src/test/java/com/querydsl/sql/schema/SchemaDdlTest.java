@@ -232,6 +232,48 @@ class SchemaDdlTest {
             )""");
   }
 
+  static final class OrderedIndex implements IndexMethod {
+
+    @Override
+    public String kind(DdlDialect dialect) {
+      return dialect == DdlDialect.POSTGRESQL ? "" : "fulltext";
+    }
+
+    @Override
+    public String using(DdlDialect dialect) {
+      return dialect == DdlDialect.POSTGRESQL ? "gin" : "";
+    }
+
+    @Override
+    public String operatorClass(DdlDialect dialect) {
+      return dialect == DdlDialect.POSTGRESQL ? "gin_trgm_ops" : "";
+    }
+
+    @Override
+    public String options(DdlDialect dialect) {
+      return dialect == DdlDialect.POSTGRESQL ? "" : "with parser ngram";
+    }
+  }
+
+  @Test
+  void indexMethodPartsAreRenderedInPlace() {
+    var table =
+        new Table<Tuple>(Tuple.class, "t", null, "t") {
+          final StringPath body = text("body");
+
+          {
+            index("ix_t_body", body).using(new OrderedIndex());
+          }
+        };
+
+    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(table))
+        .last()
+        .isEqualTo("create index ix_t_body on t using gin (body gin_trgm_ops)");
+    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(table))
+        .last()
+        .isEqualTo("create fulltext index ix_t_body on t (body) with parser ngram");
+  }
+
   @Test
   void identityWithDefaultIsRejected() {
     assertThatThrownBy(
