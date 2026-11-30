@@ -4,11 +4,11 @@ import static com.querydsl.example.sql.model.QLocation.location;
 import static com.querydsl.example.sql.model.QTweet.tweet;
 import static com.querydsl.example.sql.model.QTweetUser.tweetUser;
 
-import com.querydsl.core.types.Predicate;
 import com.querydsl.example.sql.guice.Transactional;
 import com.querydsl.example.sql.model.QUsert;
 import com.querydsl.example.sql.model.Tweet;
 import com.querydsl.example.sql.model.TweetUser;
+import fluentq.core.types.Predicate;
 import java.util.List;
 
 public class TweetRepository extends AbstractRepository {

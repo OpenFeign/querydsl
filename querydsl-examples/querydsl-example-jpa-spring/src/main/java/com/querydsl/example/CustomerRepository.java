@@ -1,9 +1,9 @@
 package com.querydsl.example;
 
-import io.github.openfeign.querydsl.jpa.spring.repository.QuerydslJpaRepository;
+import fluentq.jpa.spring.repository.FluentQJpaRepository;
 import java.util.List;
 
-public interface CustomerRepository extends QuerydslJpaRepository<Customer, Long> {
+public interface CustomerRepository extends FluentQJpaRepository<Customer, Long> {
 
   QCustomer C = new QCustomer("c");
 

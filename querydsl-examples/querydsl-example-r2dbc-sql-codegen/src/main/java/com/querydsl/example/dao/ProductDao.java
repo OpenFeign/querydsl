@@ -1,7 +1,7 @@
 package com.querydsl.example.dao;
 
-import com.querydsl.core.types.Predicate;
 import com.querydsl.example.dto.Product;
+import fluentq.core.types.Predicate;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 

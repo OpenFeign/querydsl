@@ -1,12 +1,12 @@
 package com.querydsl.example.jpa.repository;
 
-import com.querydsl.core.types.EntityPath;
-import com.querydsl.core.types.Expression;
 import com.querydsl.example.jpa.model.Identifiable;
-import com.querydsl.jpa.HQLTemplates;
-import com.querydsl.jpa.hibernate.HibernateQuery;
-import com.querydsl.jpa.impl.JPADeleteClause;
-import com.querydsl.jpa.impl.JPAQuery;
+import fluentq.core.types.EntityPath;
+import fluentq.core.types.Expression;
+import fluentq.jpa.HQLTemplates;
+import fluentq.jpa.hibernate.HibernateQuery;
+import fluentq.jpa.impl.JPADeleteClause;
+import fluentq.jpa.impl.JPAQuery;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 import jakarta.persistence.EntityManager;

@@ -26,8 +26,8 @@
 
     <!-- persistence -->
     <dependency>
-      <groupId>io.github.openfeign.querydsl</groupId>
-      <artifactId>querydsl-sql</artifactId>
+      <groupId>io.github.openfeign.fluentq</groupId>
+      <artifactId>fluentq-sql</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -46,8 +46,8 @@
     <finalName>querydsl-example-sql-guice</finalName>
     <plugins>
       <plugin>
-        <groupId>io.github.openfeign.querydsl</groupId>
-        <artifactId>querydsl-maven-plugin</artifactId>
+        <groupId>io.github.openfeign.fluentq</groupId>
+        <artifactId>fluentq-maven-plugin</artifactId>
         <version>${project.version}</version>
         <configuration>
           <jdbcDriver>org.h2.Driver</jdbcDriver>

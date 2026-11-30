@@ -1,19 +1,19 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.r2dbc.QCustomerOrder.customerOrder;
 import static com.querydsl.example.r2dbc.QCustomerOrderProduct.customerOrderProduct;
 import static com.querydsl.example.r2dbc.QCustomerPaymentMethod.customerPaymentMethod;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.dml.ReactiveStoreClause;
-import com.querydsl.core.group.GroupBy;
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.CustomerPaymentMethod;
 import com.querydsl.example.dto.Order;
 import com.querydsl.example.dto.OrderProduct;
-import com.querydsl.r2dbc.R2DBCQueryFactory;
-import com.querydsl.r2dbc.group.ReactiveGroupBy;
+import fluentq.core.dml.ReactiveStoreClause;
+import fluentq.core.group.GroupBy;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.r2dbc.R2DBCQueryFactory;
+import fluentq.r2dbc.group.ReactiveGroupBy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;

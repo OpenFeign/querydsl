@@ -42,8 +42,8 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.github.openfeign.querydsl</groupId>
-      <artifactId>querydsl-mongodb</artifactId>
+      <groupId>io.github.openfeign.fluentq</groupId>
+      <artifactId>fluentq-mongodb</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
@@ -68,13 +68,13 @@
         <configuration>
           <annotationProcessorPaths>
             <annotationProcessorPath>
-              <groupId>io.github.openfeign.querydsl</groupId>
-              <artifactId>querydsl-apt</artifactId>
+              <groupId>io.github.openfeign.fluentq</groupId>
+              <artifactId>fluentq-apt</artifactId>
               <version>${project.version}</version>
             </annotationProcessorPath>
           </annotationProcessorPaths>
           <annotationProcessors>
-            <annotationProcessor>org.springframework.data.mongodb.repository.support.MongoAnnotationProcessor</annotationProcessor>
+            <annotationProcessor>fluentq.apt.FluentQAnnotationProcessor</annotationProcessor>
           </annotationProcessors>
           <jvmTarget>${main.java.version}</jvmTarget>
         </configuration>

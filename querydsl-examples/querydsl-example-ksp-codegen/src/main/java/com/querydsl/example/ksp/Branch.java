@@ -7,8 +7,8 @@ import jakarta.persistence.ManyToOne;
 /**
  * A Java entity living alongside the Kotlin entities in this example.
  *
- * <p>Demonstrates the typical reason to reach for {@code querydsl-ksp-codegen}:
- * with {@code querydsl-apt} a mixed Java/Kotlin Gradle project hits a chicken-and-egg
+ * <p>Demonstrates the typical reason to reach for {@code fluentq-ksp-codegen}:
+ * with {@code fluentq-apt} a mixed Java/Kotlin Gradle project hits a chicken-and-egg
  * compile order — Kotlin compiles before Java, so the Java Q-classes APT generates
  * aren't on the classpath when Kotlin sources reference them. KSP runs as part of
  * {@code kspKotlin}, sees Java sources alongside Kotlin sources, and emits {@code .kt}

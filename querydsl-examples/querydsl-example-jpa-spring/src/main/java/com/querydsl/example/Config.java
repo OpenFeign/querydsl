@@ -15,7 +15,7 @@
  */
 package com.querydsl.example;
 
-import io.github.openfeign.querydsl.jpa.spring.repository.config.EnableQuerydslRepositories;
+import fluentq.jpa.spring.repository.config.EnableFluentQRepositories;
 import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;
@@ -30,7 +30,7 @@ import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration
-@EnableQuerydslRepositories
+@EnableFluentQRepositories
 public class Config {
 
   @Bean

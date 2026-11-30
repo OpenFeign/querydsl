@@ -2,11 +2,11 @@ package com.querydsl.example.sql.repository;
 
 import static com.querydsl.example.sql.model.QTweet.tweet;
 
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.Projections;
 import com.querydsl.example.sql.guice.Transactional;
 import com.querydsl.example.sql.model.QUsert;
 import com.querydsl.example.sql.model.Usert;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.Projections;
 import java.util.List;
 
 public class UserRepository extends AbstractRepository {

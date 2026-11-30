@@ -16,7 +16,7 @@ import com.querydsl.example.ksp.QPerson
 import com.querydsl.example.ksp.QPersonClassDTO
 import com.querydsl.example.ksp.QPersonClassConstructorDTO
 import com.querydsl.example.ksp.Tag
-import com.querydsl.jpa.impl.JPAQueryFactory
+import fluentq.jpa.impl.JPAQueryFactory
 import jakarta.persistence.EntityManagerFactory
 import org.hibernate.cfg.AvailableSettings
 import org.assertj.core.api.Assertions.assertThat
@@ -288,7 +288,7 @@ class Tests {
     @Test
     fun `select java entity from kotlin code`() {
         // Branch is a Java @Entity sitting alongside the Kotlin entities. Demonstrates
-        // that querydsl-ksp-codegen picks up Java sources during kspKotlin and emits
+        // that fluentq-ksp-codegen picks up Java sources during kspKotlin and emits
         // a .kt Q-class (QBranch) that Kotlin can use the same as QPerson, QCat, etc.
         // Also exercises the self-reference shape: Branch.parent : Branch is rendered
         // as `by lazy` non-null QBranch, so navigating arbitrary chains never overflows.
@@ -318,7 +318,7 @@ class Tests {
 	@Test
 	fun ensureCorrectGeoType() {
 		val departureProperty = QMyShape::class.memberProperties.single { it.name == "departureGeo" }
-		assertThat(departureProperty.returnType.jvmErasure.qualifiedName!!).isEqualTo("com.querydsl.spatial.locationtech.jts.JTSGeometryPath")
+		assertThat(departureProperty.returnType.jvmErasure.qualifiedName!!).isEqualTo("fluentq.spatial.locationtech.jts.JTSGeometryPath")
 		assertThat(departureProperty.returnType.arguments.single().type!!.jvmErasure.qualifiedName!!).isEqualTo("org.locationtech.jts.geom.Geometry")
 	}
 

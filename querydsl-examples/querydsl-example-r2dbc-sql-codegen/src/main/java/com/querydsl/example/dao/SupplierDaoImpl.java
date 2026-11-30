@@ -1,13 +1,13 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.r2dbc.QSupplier.supplier;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.Supplier;
-import com.querydsl.r2dbc.R2DBCQuery;
-import com.querydsl.r2dbc.R2DBCQueryFactory;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.r2dbc.R2DBCQuery;
+import fluentq.r2dbc.R2DBCQueryFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;

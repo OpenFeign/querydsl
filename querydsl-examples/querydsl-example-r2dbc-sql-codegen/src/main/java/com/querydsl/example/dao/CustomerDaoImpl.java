@@ -1,20 +1,20 @@
 package com.querydsl.example.dao;
 
-import static com.querydsl.core.types.Projections.bean;
 import static com.querydsl.example.r2dbc.QAddress.address;
 import static com.querydsl.example.r2dbc.QCustomer.customer;
 import static com.querydsl.example.r2dbc.QCustomerAddress.customerAddress;
 import static com.querydsl.example.r2dbc.QPerson.person;
+import static fluentq.core.types.Projections.bean;
 
-import com.querydsl.core.group.GroupBy;
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.QBean;
 import com.querydsl.example.dto.Address;
 import com.querydsl.example.dto.Customer;
 import com.querydsl.example.dto.CustomerAddress;
 import com.querydsl.example.dto.Person;
-import com.querydsl.r2dbc.R2DBCQueryFactory;
-import com.querydsl.r2dbc.group.ReactiveGroupBy;
+import fluentq.core.group.GroupBy;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.QBean;
+import fluentq.r2dbc.R2DBCQueryFactory;
+import fluentq.r2dbc.group.ReactiveGroupBy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
