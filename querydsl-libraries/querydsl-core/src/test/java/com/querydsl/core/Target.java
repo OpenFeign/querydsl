@@ -43,6 +43,8 @@ public enum Target {
   POSTGRESQL,
   /** Microsoft SQL Server */
   SQLSERVER,
+  /** SingleStore */
+  SINGLESTORE,
   /** SQLite */
   SQLITE,
   /** Turso (SQLite-compatible) */

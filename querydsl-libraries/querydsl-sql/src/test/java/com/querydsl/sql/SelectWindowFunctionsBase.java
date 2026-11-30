@@ -2,6 +2,7 @@ package com.querydsl.sql;
 
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.ORACLE;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TERADATA;
 import static com.querydsl.sql.Constants.employee;
@@ -33,10 +34,10 @@ public abstract class SelectWindowFunctionsBase extends AbstractBaseTest {
     List<WindowOver<?>> exprs = new ArrayList<>();
     add(exprs, SQLExpressions.avg(path));
     add(exprs, SQLExpressions.count(path));
-    add(exprs, SQLExpressions.corr(path, path2));
-    add(exprs, SQLExpressions.covarPop(path, path2), DB2);
-    add(exprs, SQLExpressions.covarSamp(path, path2), DB2);
-    add(exprs, SQLExpressions.cumeDist(), DB2, TERADATA);
+    add(exprs, SQLExpressions.corr(path, path2), SINGLESTORE);
+    add(exprs, SQLExpressions.covarPop(path, path2), DB2, SINGLESTORE);
+    add(exprs, SQLExpressions.covarSamp(path, path2), DB2, SINGLESTORE);
+    add(exprs, SQLExpressions.cumeDist(), DB2, SINGLESTORE, TERADATA);
     add(exprs, SQLExpressions.denseRank(), TERADATA);
     add(exprs, SQLExpressions.firstValue(path), TERADATA);
     add(exprs, SQLExpressions.lag(path), TERADATA);
@@ -122,7 +123,7 @@ public abstract class SelectWindowFunctionsBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn(SQLSERVER)
+  @ExcludeIn({SQLSERVER, SINGLESTORE})
   public void windowFunctions_regr() {
     List<WindowOver<?>> exprs = new ArrayList<>();
     var path = survey.id;
