@@ -19,11 +19,9 @@ import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.QueryModifiers;
-import com.querydsl.core.Tuple;
 import com.querydsl.core.dml.DeleteClause;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.ValidatingVisitor;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.RelationalPath;
@@ -50,7 +48,7 @@ import org.jetbrains.annotations.Range;
  */
 @Deprecated
 public abstract class AbstractSQLDeleteClause<C extends AbstractSQLDeleteClause<C>>
-    extends AbstractSQLClause<C> implements DeleteClause<C> {
+    extends AbstractSQLClause<C> implements DeleteClause<C>, ReturningClause {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLDeleteClause.class.getName());
 
@@ -205,7 +203,7 @@ public abstract class AbstractSQLDeleteClause<C extends AbstractSQLDeleteClause<
     return stmts.values();
   }
 
-  /** Return the given projection for each deleted row, where the dialect supports RETURNING */
+  @Override
   public <T> SQLReturning<T> returning(Expression<T> expr) {
     var projection = SQLReturning.projection(expr);
     return new SQLReturning<>(
@@ -223,10 +221,6 @@ public abstract class AbstractSQLDeleteClause<C extends AbstractSQLDeleteClause<
                   }
                 }),
         () -> createBindings(metadata, serializeReturning(projection)));
-  }
-
-  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
-    return returning(Projections.tuple(exprs));
   }
 
   protected List<SQLSerializer> serializeReturning(Expression<?> projection) {

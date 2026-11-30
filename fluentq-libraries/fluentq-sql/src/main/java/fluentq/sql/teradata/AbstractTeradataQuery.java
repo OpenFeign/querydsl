@@ -22,13 +22,7 @@ import fluentq.sql.TeradataTemplates;
 import java.sql.Connection;
 import java.util.function.Supplier;
 
-/**
- * {@code AbstractTeradataQuery} provides Teradata related extensions to SQLQuery
- *
- * @param <T> result type
- * @param <C> the concrete subtype.
- * @author tiwe
- */
+@Deprecated(since = "8.0", forRemoval = true)
 public abstract class AbstractTeradataQuery<T, C extends AbstractTeradataQuery<T, C>>
     extends AbstractSQLQuery<T, C> {
   public AbstractTeradataQuery(Connection conn) {

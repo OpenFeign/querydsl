@@ -25,6 +25,33 @@ This helper script will:
 4. Apply the translated diff to your current working tree.
 5. Automatically run the wrapper generator script `scripts/generate-compat-wrappers.py` to regenerate the backwards-compatibility layer.
 
+## Porting master changes after the split
+
+On 8.x the stateless parts of the SQL query, clause and factory hierarchies are interfaces with default methods (see `docs/design/query-mixins.md`). Master keeps the old class layout, so some master files no longer map one-to-one onto 8.x files:
+
+| Change on master in | Lands on 8.x in |
+|---|---|
+| `sql.mysql.AbstractMySQLQuery`, `r2dbc.mysql.AbstractR2DBCMySQLQuery` | `fluentq.sql.mysql.MySQLQueryOps`, once for JDBC and R2DBC |
+| `sql.postgresql.AbstractPostgreSQLQuery`, `r2dbc.postgresql.AbstractR2DBCPostgreQuery` | `fluentq.sql.postgresql.PostgreSQLQueryOps`; `distinctOn` on `fluentq.sql.DistinctOn` |
+| `sql.oracle.AbstractOracleQuery` | `fluentq.sql.oracle.OracleQueryOps` |
+| `sql.mssql.AbstractSQLServerQuery` | `fluentq.sql.mssql.SQLServerQueryOps` (R2DBC SQL Server is unchanged) |
+| `sql.teradata.AbstractTeradataQuery` | `fluentq.sql.teradata.TeradataQuery` |
+| `forUpdate`/`forShare` in `AbstractSQLQuery`, `AbstractR2DBCQuery` | `fluentq.sql.RowLocking` |
+| joins, `on`, `with`, `addFlag`, `addJoinFlag`, `from(SubQueryExpression, Path)` in `ProjectableSQLQuery`, `ProjectableR2DBCQuery`, `SQLCommonQuery`, `R2DBCCommonQuery` | `fluentq.sql.SQLJoinOps` and `fluentq.sql.SQLQueryFeatures`; `RelationalFunctionCall` joins and `from(RelationalPath...)` on `SQLCommonQuery`, the R2DBC variants on `R2DBCCommonQuery` |
+| `returning(Expression...)` in the `AbstractSQL{Insert,Update,Delete}Clause` | `fluentq.sql.dml.ReturningClause` |
+| insert variants in `MySQLCompatibleQueryFactory`, `R2DBCMySQLQueryFactory` | generic `fluentq.sql.mysql.MySQLCompatibleQueryFactory<I>`; `replace` on `MySQLQueryFactory` and `SingleStoreQueryFactory` |
+| state, execution, serialization, union, `withRecursive`, `crossJoin`, `lateral`, `tableSample` | unchanged class |
+
+A new per-dialect method that only adds flags goes on that dialect's `*QueryOps` interface; one that needs state or changes the result type `T` stays on the leaf class. The `Abstract*Query` dialect classes are deprecated empty shells kept for source compatibility; never add methods to them.
+
+`scripts/split-map.json` lists these files. `scripts/apply-upstream-patch.py` reads it:
+
+- hunks of `moved` files are not applied; the script prints `PORT MANUALLY: <master path>` with the 8.x targets and writes the translated hunks to a `*.manual.patch` file;
+- `split` files are applied with `git apply --reject`; a file with rejected hunks is reported as `PORT MANUALLY` with its `.rej` file, a clean one as `CHECK`;
+- when anything is flagged the script exits with status 2 and does not regenerate the compat layer; port the flagged hunks, delete the `.rej` files, then run `python3 scripts/generate-compat-wrappers.py`.
+
+Every PR that moves more methods into mix-ins must extend the table above and `scripts/split-map.json`.
+
 ## Build and Verification Commands
 
 ### Essential Build Commands

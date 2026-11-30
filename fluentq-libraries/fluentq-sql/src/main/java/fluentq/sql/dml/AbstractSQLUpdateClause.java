@@ -19,13 +19,11 @@ import fluentq.core.QueryFlag;
 import fluentq.core.QueryFlag.Position;
 import fluentq.core.QueryMetadata;
 import fluentq.core.QueryModifiers;
-import fluentq.core.Tuple;
 import fluentq.core.dml.UpdateClause;
 import fluentq.core.types.ConstantImpl;
 import fluentq.core.types.Expression;
 import fluentq.core.types.Path;
 import fluentq.core.types.Predicate;
-import fluentq.core.types.Projections;
 import fluentq.sql.Configuration;
 import fluentq.sql.RelationalPath;
 import fluentq.sql.SQLBindings;
@@ -52,7 +50,7 @@ import org.jetbrains.annotations.Range;
  * @param <C> The type extending this class.
  */
 public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<C>>
-    extends AbstractSQLClause<C> implements UpdateClause<C> {
+    extends AbstractSQLClause<C> implements UpdateClause<C>, ReturningClause {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLUpdateClause.class.getName());
 
@@ -198,7 +196,7 @@ public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<
     return stmts.values();
   }
 
-  /** Return the given projection for each updated row, where the dialect supports RETURNING */
+  @Override
   public <T> SQLReturning<T> returning(Expression<T> expr) {
     var projection = SQLReturning.projection(expr);
     return new SQLReturning<>(
@@ -216,10 +214,6 @@ public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<
                   }
                 }),
         () -> createBindings(metadata, serializeReturning(projection)));
-  }
-
-  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
-    return returning(Projections.tuple(exprs));
   }
 
   protected List<SQLSerializer> serializeReturning(Expression<?> projection) {

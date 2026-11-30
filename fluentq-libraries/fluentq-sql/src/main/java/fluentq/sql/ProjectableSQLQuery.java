@@ -14,14 +14,12 @@
 package fluentq.sql;
 
 import fluentq.core.FetchableQuery;
-import fluentq.core.JoinFlag;
 import fluentq.core.NonUniqueResultException;
 import fluentq.core.Query;
 import fluentq.core.QueryFlag;
 import fluentq.core.QueryFlag.Position;
 import fluentq.core.support.FetchableSubQueryBase;
 import fluentq.core.support.QueryMixin;
-import fluentq.core.types.EntityPath;
 import fluentq.core.types.Expression;
 import fluentq.core.types.ExpressionUtils;
 import fluentq.core.types.FactoryExpression;
@@ -29,10 +27,8 @@ import fluentq.core.types.ParamExpression;
 import fluentq.core.types.ParamNotSetException;
 import fluentq.core.types.Path;
 import fluentq.core.types.PathExtractor;
-import fluentq.core.types.Predicate;
 import fluentq.core.types.SubQueryExpression;
 import fluentq.core.types.Visitor;
-import fluentq.core.types.dsl.Expressions;
 import fluentq.core.types.dsl.Wildcard;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -82,78 +78,9 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
     }
   }
 
-  /**
-   * Add the given String literal as a join flag to the last added join with the position
-   * BEFORE_TARGET
-   *
-   * @param flag join flag
-   * @return the current object
-   */
   @Override
-  public Q addJoinFlag(String flag) {
-    return addJoinFlag(flag, JoinFlag.Position.BEFORE_TARGET);
-  }
-
-  /**
-   * Add the given String literal as a join flag to the last added join
-   *
-   * @param flag join flag
-   * @param position position
-   * @return the current object
-   */
-  @Override
-  @SuppressWarnings("unchecked")
-  public Q addJoinFlag(String flag, JoinFlag.Position position) {
-    queryMixin.addJoinFlag(new JoinFlag(flag, position));
-    return (Q) this;
-  }
-
-  /**
-   * Add the given prefix and expression as a general query flag
-   *
-   * @param position position of the flag
-   * @param prefix prefix for the flag
-   * @param expr expression of the flag
-   * @return the current object
-   */
-  @Override
-  public Q addFlag(Position position, String prefix, Expression<?> expr) {
-    Expression<?> flag = Expressions.template(expr.getType(), prefix + "{0}", expr);
-    return queryMixin.addFlag(new QueryFlag(position, flag));
-  }
-
-  /**
-   * Add the given query flag
-   *
-   * @param flag query flag
-   * @return the current object
-   */
-  public Q addFlag(QueryFlag flag) {
-    return queryMixin.addFlag(flag);
-  }
-
-  /**
-   * Add the given String literal as query flag
-   *
-   * @param position position
-   * @param flag query flag
-   * @return the current object
-   */
-  @Override
-  public Q addFlag(Position position, String flag) {
-    return queryMixin.addFlag(new QueryFlag(position, flag));
-  }
-
-  /**
-   * Add the given Expression as a query flag
-   *
-   * @param position position
-   * @param flag query flag
-   * @return the current object
-   */
-  @Override
-  public Q addFlag(Position position, Expression<?> flag) {
-    return queryMixin.addFlag(new QueryFlag(position, flag));
+  public QueryMixin<Q> queryMixin() {
+    return queryMixin;
   }
 
   @Override
@@ -173,142 +100,6 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
   public Q from(RelationalPath<?> arg, Expression<?>... args) {
     queryMixin.from(arg);
     return queryMixin.from(args);
-  }
-
-  @Override
-  public Q from(RelationalPath<?>... args) {
-    return queryMixin.from(args);
-  }
-
-  @Override
-  @SuppressWarnings({"unchecked", "rawtypes"})
-  public Q from(SubQueryExpression<?> subQuery, Path<?> alias) {
-    return queryMixin.from(ExpressionUtils.as((Expression) subQuery, alias));
-  }
-
-  @Override
-  public Q fullJoin(EntityPath<?> target) {
-    return queryMixin.fullJoin(target);
-  }
-
-  @Override
-  public <E> Q fullJoin(EntityPath<E> target, Path<E> alias) {
-    return queryMixin.fullJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q fullJoin(RelationalFunctionCall<E> target, Path<E> alias) {
-    return queryMixin.fullJoin(target, alias);
-  }
-
-  @Override
-  public Q fullJoin(SubQueryExpression<?> target, Path<?> alias) {
-    return queryMixin.fullJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q fullJoin(ForeignKey<E> key, RelationalPath<E> entity) {
-    return queryMixin.fullJoin(entity).on(key.on(entity));
-  }
-
-  @Override
-  public Q innerJoin(EntityPath<?> target) {
-    return queryMixin.innerJoin(target);
-  }
-
-  @Override
-  public <E> Q innerJoin(EntityPath<E> target, Path<E> alias) {
-    return queryMixin.innerJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q innerJoin(RelationalFunctionCall<E> target, Path<E> alias) {
-    return queryMixin.innerJoin(target, alias);
-  }
-
-  @Override
-  public Q innerJoin(SubQueryExpression<?> target, Path<?> alias) {
-    return queryMixin.innerJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q innerJoin(ForeignKey<E> key, RelationalPath<E> entity) {
-    return queryMixin.innerJoin(entity).on(key.on(entity));
-  }
-
-  @Override
-  public Q join(EntityPath<?> target) {
-    return queryMixin.join(target);
-  }
-
-  @Override
-  public <E> Q join(EntityPath<E> target, Path<E> alias) {
-    return queryMixin.join(target, alias);
-  }
-
-  @Override
-  public <E> Q join(RelationalFunctionCall<E> target, Path<E> alias) {
-    return queryMixin.join(target, alias);
-  }
-
-  @Override
-  public Q join(SubQueryExpression<?> target, Path<?> alias) {
-    return queryMixin.join(target, alias);
-  }
-
-  @Override
-  public <E> Q join(ForeignKey<E> key, RelationalPath<E> entity) {
-    return queryMixin.join(entity).on(key.on(entity));
-  }
-
-  @Override
-  public Q leftJoin(EntityPath<?> target) {
-    return queryMixin.leftJoin(target);
-  }
-
-  @Override
-  public <E> Q leftJoin(EntityPath<E> target, Path<E> alias) {
-    return queryMixin.leftJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q leftJoin(RelationalFunctionCall<E> target, Path<E> alias) {
-    return queryMixin.leftJoin(target, alias);
-  }
-
-  @Override
-  public Q leftJoin(SubQueryExpression<?> target, Path<?> alias) {
-    return queryMixin.leftJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q leftJoin(ForeignKey<E> key, RelationalPath<E> entity) {
-    return queryMixin.leftJoin(entity).on(key.on(entity));
-  }
-
-  @Override
-  public Q rightJoin(EntityPath<?> target) {
-    return queryMixin.rightJoin(target);
-  }
-
-  @Override
-  public <E> Q rightJoin(EntityPath<E> target, Path<E> alias) {
-    return queryMixin.rightJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q rightJoin(RelationalFunctionCall<E> target, Path<E> alias) {
-    return queryMixin.rightJoin(target, alias);
-  }
-
-  @Override
-  public Q rightJoin(SubQueryExpression<?> target, Path<?> alias) {
-    return queryMixin.rightJoin(target, alias);
-  }
-
-  @Override
-  public <E> Q rightJoin(ForeignKey<E> key, RelationalPath<E> entity) {
-    return queryMixin.rightJoin(entity).on(key.on(entity));
   }
 
   public Q crossJoin(Expression<?> target) {
@@ -374,15 +165,6 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
     this.union = UnionUtils.union(sq, unionAll);
     this.firstUnionSubQuery = sq.get(0);
     return new UnionImpl(this);
-  }
-
-  public Q on(Predicate condition) {
-    return queryMixin.on(condition);
-  }
-
-  @Override
-  public Q on(Predicate... conditions) {
-    return queryMixin.on(conditions);
   }
 
   /**
@@ -469,42 +251,20 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
 
   @Override
   public Q withRecursive(Path<?> alias, SubQueryExpression<?> query) {
-    queryMixin.addFlag(new QueryFlag(QueryFlag.Position.WITH, SQLTemplates.RECURSIVE));
+    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
     return with(alias, query);
   }
 
   @Override
   public Q withRecursive(Path<?> alias, Expression<?> query) {
-    queryMixin.addFlag(new QueryFlag(QueryFlag.Position.WITH, SQLTemplates.RECURSIVE));
+    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
     return with(alias, query);
   }
 
   @Override
   public WithBuilder<Q> withRecursive(Path<?> alias, Path<?>... columns) {
-    queryMixin.addFlag(new QueryFlag(QueryFlag.Position.WITH, SQLTemplates.RECURSIVE));
+    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
     return with(alias, columns);
-  }
-
-  @Override
-  public Q with(Path<?> alias, SubQueryExpression<?> query) {
-    Expression<?> expr =
-        ExpressionUtils.operation(alias.getType(), SQLOps.WITH_ALIAS, alias, query);
-    return queryMixin.addFlag(new QueryFlag(QueryFlag.Position.WITH, expr));
-  }
-
-  @Override
-  public Q with(Path<?> alias, Expression<?> query) {
-    Expression<?> expr =
-        ExpressionUtils.operation(alias.getType(), SQLOps.WITH_ALIAS, alias, query);
-    return queryMixin.addFlag(new QueryFlag(QueryFlag.Position.WITH, expr));
-  }
-
-  @Override
-  public WithBuilder<Q> with(Path<?> alias, Path<?>... columns) {
-    Expression<?> columnsCombined = ExpressionUtils.list(Object.class, columns);
-    Expression<?> aliasCombined =
-        Expressions.operation(alias.getType(), SQLOps.WITH_COLUMNS, alias, columnsCombined);
-    return new WithBuilder<>(queryMixin, aliasCombined);
   }
 
   protected void clone(Q query) {

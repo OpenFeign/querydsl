@@ -13,24 +13,15 @@
  */
 package fluentq.sql.oracle;
 
-import fluentq.core.QueryFlag.Position;
 import fluentq.core.QueryMetadata;
-import fluentq.core.types.Expression;
-import fluentq.core.types.Predicate;
 import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.Configuration;
 import java.sql.Connection;
 import java.util.function.Supplier;
 
-/**
- * {@code OracleQuery} provides Oracle specific extensions to the base SQL query type
- *
- * @author tiwe
- * @param <T> result type
- * @param <C> the concrete subtype
- */
+@Deprecated(since = "8.0", forRemoval = true)
 public abstract class AbstractOracleQuery<T, C extends AbstractOracleQuery<T, C>>
-    extends AbstractSQLQuery<T, C> {
+    extends AbstractSQLQuery<T, C> implements OracleQueryOps<C> {
 
   protected static final String CONNECT_BY = "\nconnect by ";
 
@@ -50,63 +41,4 @@ public abstract class AbstractOracleQuery<T, C extends AbstractOracleQuery<T, C>
       Supplier<Connection> connProvider, Configuration configuration, QueryMetadata metadata) {
     super(connProvider, configuration, metadata);
   }
-
-  /**
-   * CONNECT BY specifies the relationship between parent rows and child rows of the hierarchy.
-   *
-   * @param cond condition
-   * @return the current object
-   */
-  public C connectByPrior(Predicate cond) {
-    return addFlag(Position.BEFORE_ORDER, CONNECT_BY_PRIOR, cond);
-  }
-
-  /**
-   * CONNECT BY specifies the relationship between parent rows and child rows of the hierarchy.
-   *
-   * @param cond condition
-   * @return the current object
-   */
-  public C connectBy(Predicate cond) {
-    return addFlag(Position.BEFORE_ORDER, CONNECT_BY, cond);
-  }
-
-  /**
-   * CONNECT BY specifies the relationship between parent rows and child rows of the hierarchy.
-   *
-   * @param cond condition
-   * @return the current object
-   */
-  public C connectByNocyclePrior(Predicate cond) {
-    return addFlag(Position.BEFORE_ORDER, CONNECT_BY_NOCYCLE_PRIOR, cond);
-  }
-
-  /**
-   * START WITH specifies the root row(s) of the hierarchy.
-   *
-   * @param cond condition
-   * @return the current object
-   */
-  public <A> C startWith(Predicate cond) {
-    return addFlag(Position.BEFORE_ORDER, START_WITH, cond);
-  }
-
-  /**
-   * ORDER SIBLINGS BY preserves any ordering specified in the hierarchical query clause and then
-   * applies the order_by_clause to the siblings of the hierarchy.
-   *
-   * @param path path
-   * @return the current object
-   */
-  public C orderSiblingsBy(Expression<?> path) {
-    return addFlag(Position.BEFORE_ORDER, ORDER_SIBLINGS_BY, path);
-  }
-
-  // TODO : connect by root
-
-  // TODO : connect by iscycle
-
-  // TODO : connect by isleaf (pseudocolumn)
-
-  // TODO : sys connect path
 }

@@ -1,0 +1,108 @@
+{
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/mysql/AbstractMySQLQuery.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryOps.java"],
+    "hint": "MySQL query methods are default methods on MySQLQueryOps; the class is a deprecated shell"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/mysql/AbstractR2DBCMySQLQuery.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryOps.java"],
+    "hint": "shared with JDBC through MySQLQueryOps; port the change once"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/postgresql/AbstractPostgreSQLQuery.java": {
+    "mode": "moved",
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/postgresql/PostgreSQLQueryOps.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/DistinctOn.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/RowLocking.java"
+    ],
+    "hint": "noWait/of on PostgreSQLQueryOps, distinctOn on DistinctOn, forShare/forUpdate on RowLocking"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/postgresql/AbstractR2DBCPostgreQuery.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/postgresql/PostgreSQLQueryOps.java"],
+    "hint": "shared with JDBC through PostgreSQLQueryOps; port the change once"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/oracle/AbstractOracleQuery.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/oracle/OracleQueryOps.java"],
+    "hint": "Oracle hierarchical query methods are default methods on OracleQueryOps"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/mssql/AbstractSQLServerQuery.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerQueryOps.java"],
+    "hint": "tableHints is a default method on SQLServerQueryOps"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/teradata/AbstractTeradataQuery.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/teradata/TeradataQuery.java"],
+    "hint": "the class is a deprecated shell; new Teradata methods go on TeradataQuery"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/SQLCommonQuery.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLJoinOps.java"],
+    "hint": "joins, on, with, withRecursive and from(SubQueryExpression, Path) are declared once on SQLJoinOps; flags on SQLQueryFeatures"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/R2DBCCommonQuery.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLJoinOps.java"],
+    "hint": "only from(Expression...) and the R2DBCRelationalFunctionCall joins stay here"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/ProjectableSQLQuery.java": {
+    "mode": "split",
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLJoinOps.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLQueryFeatures.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLCommonQuery.java"
+    ],
+    "hint": "join/on/with/addFlag/addJoinFlag delegations are default methods; state, union, serialization, crossJoin, lateral, tableSample and withRecursive stay"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/ProjectableR2DBCQuery.java": {
+    "mode": "split",
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLJoinOps.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLQueryFeatures.java",
+      "fluentq-libraries/fluentq-r2dbc/src/main/java/fluentq/r2dbc/R2DBCCommonQuery.java"
+    ],
+    "hint": "join/on/with/addFlag/addJoinFlag delegations are default methods shared with JDBC"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/AbstractSQLQuery.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/RowLocking.java"],
+    "hint": "forUpdate/forShare are default methods on RowLocking"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/AbstractR2DBCQuery.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/RowLocking.java"],
+    "hint": "forUpdate/forShare are default methods on RowLocking"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/dml/AbstractSQLInsertClause.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/dml/ReturningClause.java"],
+    "hint": "returning(Expression...) is a default method on ReturningClause"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/dml/AbstractSQLUpdateClause.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/dml/ReturningClause.java"],
+    "hint": "returning(Expression...) is a default method on ReturningClause"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/dml/AbstractSQLDeleteClause.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/dml/ReturningClause.java"],
+    "hint": "returning(Expression...) is a default method on ReturningClause"
+  },
+  "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/mysql/MySQLCompatibleQueryFactory.java": {
+    "mode": "split",
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLCompatibleQueryFactory.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryFactory.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/singlestore/SingleStoreQueryFactory.java"
+    ],
+    "hint": "generic over the insert clause and shared with R2DBC; replace() lives on the JDBC factories"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/mysql/R2DBCMySQLQueryFactory.java": {
+    "mode": "split",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLCompatibleQueryFactory.java"],
+    "hint": "insertIgnore/insertOnDuplicateKeyUpdate come from MySQLCompatibleQueryFactory<R2DBCInsertClause>"
+  }
+}

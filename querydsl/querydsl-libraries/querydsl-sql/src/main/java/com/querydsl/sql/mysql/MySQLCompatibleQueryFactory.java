@@ -16,23 +16,19 @@ package com.querydsl.sql.mysql;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
-import com.querydsl.sql.Configuration;
 import com.querydsl.sql.RelationalPath;
-import com.querydsl.sql.dml.SQLInsertClause;
-import java.sql.Connection;
+import com.querydsl.sql.dml.FlaggedClause;
 
 /**
  * {@code MySQLCompatibleQueryFactory} adds the MySQL insert variants to query factories of
- * databases that support them
+ * databases that support them, for JDBC and R2DBC
+ *
+ * @param <I> insert clause type
  */
 @Deprecated
-public interface MySQLCompatibleQueryFactory {
+public interface MySQLCompatibleQueryFactory<I extends FlaggedClause<I>> {
 
-  SQLInsertClause insert(RelationalPath<?> path);
-
-  Connection getConnection();
-
-  Configuration getConfiguration();
+  I insert(RelationalPath<?> path);
 
   /**
    * Create a INSERT IGNORE INTO clause
@@ -40,10 +36,8 @@ public interface MySQLCompatibleQueryFactory {
    * @param entity table to insert to
    * @return insert clause
    */
-  default SQLInsertClause insertIgnore(RelationalPath<?> entity) {
-    var insert = insert(entity);
-    insert.addFlag(Position.START_OVERRIDE, "insert ignore into ");
-    return insert;
+  default I insertIgnore(RelationalPath<?> entity) {
+    return insert(entity).addFlag(Position.START_OVERRIDE, "insert ignore into ");
   }
 
   /**
@@ -56,10 +50,8 @@ public interface MySQLCompatibleQueryFactory {
    * @param clause clause
    * @return insert clause
    */
-  default SQLInsertClause insertOnDuplicateKeyUpdate(RelationalPath<?> entity, String clause) {
-    var insert = insert(entity);
-    insert.addFlag(Position.END, " on duplicate key update " + clause);
-    return insert;
+  default I insertOnDuplicateKeyUpdate(RelationalPath<?> entity, String clause) {
+    return insert(entity).addFlag(Position.END, " on duplicate key update " + clause);
   }
 
   /**
@@ -69,13 +61,11 @@ public interface MySQLCompatibleQueryFactory {
    * @param clause clause
    * @return insert clause
    */
-  default SQLInsertClause insertOnDuplicateKeyUpdate(
-      RelationalPath<?> entity, Expression<?> clause) {
-    var insert = insert(entity);
-    insert.addFlag(
-        Position.END,
-        ExpressionUtils.template(String.class, " on duplicate key update {0}", clause));
-    return insert;
+  default I insertOnDuplicateKeyUpdate(RelationalPath<?> entity, Expression<?> clause) {
+    return insert(entity)
+        .addFlag(
+            Position.END,
+            ExpressionUtils.template(String.class, " on duplicate key update {0}", clause));
   }
 
   /**
@@ -85,18 +75,12 @@ public interface MySQLCompatibleQueryFactory {
    * @param clauses clauses
    * @return insert clause
    */
-  default SQLInsertClause insertOnDuplicateKeyUpdate(
-      RelationalPath<?> entity, Expression<?>... clauses) {
-    var insert = insert(entity);
+  default I insertOnDuplicateKeyUpdate(RelationalPath<?> entity, Expression<?>... clauses) {
     var flag = new StringBuilder(" on duplicate key update ");
     for (var i = 0; i < clauses.length; i++) {
       flag.append(i > 0 ? ", " : "").append("{").append(i).append("}");
     }
-    insert.addFlag(Position.END, ExpressionUtils.template(String.class, flag.toString(), clauses));
-    return insert;
-  }
-
-  default MySQLReplaceClause replace(RelationalPath<?> entity) {
-    return new MySQLReplaceClause(getConnection(), getConfiguration(), entity);
+    return insert(entity)
+        .addFlag(Position.END, ExpressionUtils.template(String.class, flag.toString(), clauses));
   }
 }

@@ -18,13 +18,11 @@ import fluentq.core.JoinType;
 import fluentq.core.QueryFlag;
 import fluentq.core.QueryFlag.Position;
 import fluentq.core.QueryMetadata;
-import fluentq.core.Tuple;
 import fluentq.core.dml.InsertClause;
 import fluentq.core.types.ConstantImpl;
 import fluentq.core.types.Expression;
 import fluentq.core.types.ParamExpression;
 import fluentq.core.types.Path;
-import fluentq.core.types.Projections;
 import fluentq.core.types.SubQueryExpression;
 import fluentq.core.util.CollectionUtils;
 import fluentq.core.util.ResultSetAdapter;
@@ -58,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
  * @param <C> The type extending this class.
  */
 public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<C>>
-    extends AbstractSQLClause<C> implements InsertClause<C> {
+    extends AbstractSQLClause<C> implements InsertClause<C>, FlaggedClause<C>, ReturningClause {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLInsertClause.class.getName());
 
@@ -282,7 +280,7 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
     }
   }
 
-  /** Return the given projection for each inserted row, where the dialect supports RETURNING */
+  @Override
   public <T> SQLReturning<T> returning(Expression<T> expr) {
     var projection = SQLReturning.projection(expr);
     return new SQLReturning<>(
@@ -300,10 +298,6 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
                   }
                 }),
         () -> createBindings(metadata, serializeReturning(projection)));
-  }
-
-  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
-    return returning(Projections.tuple(exprs));
   }
 
   protected List<SQLSerializer> serializeReturning(Expression<?> projection) {

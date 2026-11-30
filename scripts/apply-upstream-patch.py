@@ -3,6 +3,7 @@ import sys
 import os
 import subprocess
 import re
+import json
 import tempfile
 
 def print_help():
@@ -51,12 +52,12 @@ def translate_patch(patch_text):
     translated_blocks = []
     # The first element is metadata before the first diff block
     if blocks and not blocks[0].startswith('diff --git'):
-        translated_blocks.append(blocks[0])
+        translated_blocks.append(("", blocks[0]))
         blocks = blocks[1:]
-        
+
     for i in range(0, len(blocks), 2):
         if i + 1 >= len(blocks):
-            translated_blocks.append(blocks[i])
+            translated_blocks.append(("", blocks[i]))
             break
         header = blocks[i]
         body = blocks[i+1]
@@ -90,9 +91,37 @@ def translate_patch(patch_text):
                 translated_body_lines.append(line)
             body = '\n'.join(translated_body_lines) + '\n'
             
-        translated_blocks.append(header + body)
-        
-    return ''.join(translated_blocks)
+        translated_blocks.append((original_path, header + body))
+
+    return translated_blocks
+
+def load_split_map():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'split-map.json')
+    with open(path, 'r', encoding='utf-8') as f:
+        return json.load(f)
+
+def translated_path(original_path):
+    return translate_paths_in_line(original_path)
+
+def report_split_files(blocks, split_map):
+    flagged = False
+    for original_path, _ in blocks:
+        entry = split_map.get(original_path)
+        if entry is None:
+            continue
+        target = translated_path(original_path)
+        rejected = os.path.exists(target + '.rej')
+        if entry['mode'] == 'moved' or rejected:
+            flagged = True
+            print(f"PORT MANUALLY: {original_path}")
+        else:
+            print(f"CHECK: {original_path}")
+        for t in entry['targets']:
+            print(f"    -> {t}")
+        print(f"    {entry['hint']}")
+        if rejected:
+            print(f"    rejected hunks: {target}.rej")
+    return flagged
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'):
@@ -118,29 +147,43 @@ def main():
             
     # 2. Translate patch
     print("Translating paths and package namespaces to fluentQ...")
-    translated_patch = translate_patch(patch_text)
-    
+    blocks = translate_patch(patch_text)
+    split_map = load_split_map()
+    mapped = [b for b in blocks if b[0] in split_map]
+    moved = [b for b in mapped if split_map[b[0]]['mode'] == 'moved']
+    applicable = [b for b in blocks if b not in moved]
+
+    if moved:
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.manual.patch', delete=False, encoding='utf-8') as manual:
+            manual.write(''.join(text for _, text in moved))
+            print(f"Hunks for classes split into mix-ins on 8.x were not applied, see: {manual.name}")
+
     # 3. Write to temp file and apply
     with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as temp:
-        temp.write(translated_patch)
+        temp.write(''.join(text for _, text in applicable))
         temp_path = temp.name
-        
+
     print(f"Applying translated patch to the working tree...")
-    try:
-        subprocess.check_call(['git', 'apply', temp_path])
-        print("Patch applied successfully!")
-    except subprocess.CalledProcessError as e:
-        print("Error: Failed to apply the translated patch.")
+    apply_cmd = ['git', 'apply', '--reject', temp_path] if mapped else ['git', 'apply', temp_path]
+    applied = not any(path for path, _ in applicable) or subprocess.call(apply_cmd) == 0
+    flagged = report_split_files(mapped, split_map)
+    if not applied:
+        print("Error: Failed to apply the translated patch." if not mapped else "Some hunks were rejected, see the *.rej files.")
         print("Please check the generated patch file at:")
         print(f"  {temp_path}")
-        sys.exit(1)
-        
+    if flagged:
+        print("\nPort the PORT MANUALLY entries by hand (see AGENTS.md, 'Porting master changes after the split'),")
+        print("then run: python3 scripts/generate-compat-wrappers.py")
+    if flagged or not applied:
+        sys.exit(2 if mapped else 1)
+    print("Patch applied successfully!")
+
     # Clean up temp file on success
     try:
         os.remove(temp_path)
     except OSError:
         pass
-        
+
     # 4. Regenerate compatibility wrappers
     print("Regenerating compatibility wrappers...")
     try:
