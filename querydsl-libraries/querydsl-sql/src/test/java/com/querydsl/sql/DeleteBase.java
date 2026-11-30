@@ -18,6 +18,7 @@ import static com.querydsl.core.Target.H2;
 import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
 import static com.querydsl.core.Target.ORACLE;
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.core.Target.SQLSERVER;
 import static com.querydsl.core.Target.TURSO;
 import static com.querydsl.sql.Constants.survey;
@@ -86,7 +87,7 @@ public abstract class DeleteBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({CUBRID, H2, MYSQL, MARIADB, ORACLE, SQLSERVER})
+  @IncludeIn({CUBRID, H2, MYSQL, MARIADB, ORACLE, SQLSERVER, SINGLESTORE})
   public void delete_limit() {
     insert(survey).values(2, "A", "B").execute();
     insert(survey).values(3, "B", "C").execute();

@@ -42,6 +42,12 @@ class SQLTemplatesRegistryTest {
         .isExactlyInstanceOf(MySQLTemplates.class);
   }
 
+  @Test
+  void singleStore() throws SQLException {
+    assertThat(registry.getTemplates(metadata("SingleStore", "5.7.32")))
+        .isInstanceOf(SingleStoreTemplates.class);
+  }
+
   private static DatabaseMetaData metadata(String productName, String productVersion)
       throws SQLException {
     DatabaseMetaData metadata = EasyMock.createNiceMock(DatabaseMetaData.class);

@@ -14,7 +14,7 @@
 package com.querydsl.sql.vector;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.sql.Configuration;
@@ -152,16 +152,57 @@ class VectorTemplatesTest {
         .isEqualTo("vector_dim(d.embedding)");
     assertThat(MySQLVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("string_to_vector('[1.0,0.0,0.5]')");
-    assertThatThrownBy(
+    assertThatIllegalArgumentException()
+        .isThrownBy(
             () -> renderSelectClauseSql(mySQLVectorTemplates, embedding.l2Distance(embedding)))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageStartingWith("No pattern found for L2_DISTANCE");
-    assertThatThrownBy(
+        .withMessageStartingWith("No pattern found for L2_DISTANCE");
+    assertThatIllegalArgumentException()
+        .isThrownBy(
             () ->
                 renderSelectClauseSql(
                     mySQLVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageStartingWith("No pattern found for COSINE_DISTANCE");
+        .withMessageStartingWith("No pattern found for COSINE_DISTANCE");
+  }
+
+  @Test
+  void rendersVectorExpressionsAsSingleStoreSql() {
+    SQLTemplates singleStoreVectorTemplates = new SingleStoreVectorTemplates();
+    var embedding = document.embedding;
+
+    assertThat(
+            renderSelectClauseSql(
+                singleStoreVectorTemplates, embedding.l2Distance(QUERY_EMBEDDING)))
+        .isEqualTo("euclidean_distance(d.embedding, (? :> vector(3)))");
+    assertThat(
+            renderSelectClauseSql(
+                singleStoreVectorTemplates, embedding.l2SquaredDistance(embedding)))
+        .isEqualTo("power(euclidean_distance(d.embedding, d.embedding), 2)");
+    assertThat(
+            renderSelectClauseSql(
+                singleStoreVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+        .isEqualTo(
+            "(1 - dot_product(d.embedding, (? :> vector(3))) / sqrt(dot_product(d.embedding,"
+                + " d.embedding) * dot_product((? :> vector(3)), (? :> vector(3)))))");
+    assertThat(
+            renderSelectClauseSql(
+                singleStoreVectorTemplates, embedding.innerProduct(QUERY_EMBEDDING)))
+        .isEqualTo("dot_product(d.embedding, (? :> vector(3)))");
+    assertThat(
+            renderSelectClauseSql(
+                singleStoreVectorTemplates, embedding.negativeInnerProduct(QUERY_EMBEDDING)))
+        .isEqualTo("(dot_product(d.embedding, (? :> vector(3))) * -1)");
+    assertThat(renderSelectClauseSql(singleStoreVectorTemplates, embedding.dimensionCount()))
+        .isEqualTo("vector_num_elements(d.embedding)");
+    assertThat(renderSelectClauseSql(singleStoreVectorTemplates, embedding.l2Norm()))
+        .isEqualTo("sqrt(dot_product(d.embedding, d.embedding))");
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () ->
+                renderSelectClauseSql(
+                    singleStoreVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+        .withMessageStartingWith("No pattern found for L1_DISTANCE");
+    assertThat(SingleStoreVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
+        .isEqualTo("('[1.0,0.0,0.5]' :> vector(3))");
   }
 
   @Test
