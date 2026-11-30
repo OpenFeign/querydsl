@@ -87,6 +87,11 @@ class ServerDialectsTest {
         .isInstanceOf(UnsupportedDdlException.class);
     assertThatThrownBy(() -> DdlDialect.CUBRID.foreignKeyAction(ForeignKeyAction.SET_DEFAULT))
         .isInstanceOf(UnsupportedDdlException.class);
+    assertThatThrownBy(() -> SchemaDdl.of(DdlDialect.CUBRID).create(QOrder.order))
+        .isInstanceOf(UnsupportedDdlException.class)
+        .hasMessage("CUBRID does not support check constraint ck_ddl_orders_total");
+    assertThat(SchemaDdl.of(DdlDialect.CUBRID).create(new QOrder("o", true, false)).get(0))
+        .doesNotContain("check");
   }
 
   @Test

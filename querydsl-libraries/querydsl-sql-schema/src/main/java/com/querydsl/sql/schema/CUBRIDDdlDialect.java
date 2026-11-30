@@ -75,4 +75,9 @@ class CUBRIDDdlDialect implements DdlDialect {
   public boolean supportsPartialIndexes() {
     return false;
   }
+
+  @Override
+  public boolean supportsCheckConstraints() {
+    return false;
+  }
 }

@@ -69,7 +69,7 @@ abstract class AbstractSchemaDatabaseTest {
     return true;
   }
 
-  protected boolean enforcesChecks() {
+  protected boolean checks() {
     return true;
   }
 
@@ -89,7 +89,7 @@ abstract class AbstractSchemaDatabaseTest {
 
   @BeforeAll
   void createSchema() throws SQLException {
-    order = cascades() ? QOrder.order : new QOrder("o", false);
+    order = cascades() && checks() ? QOrder.order : new QOrder("o", cascades(), checks());
     connection = connect();
     var ddl = SchemaDdl.of(dialect());
     for (String sql : ddl.drop(tables().toArray(new RelationalPath<?>[0]))) {
@@ -161,7 +161,7 @@ abstract class AbstractSchemaDatabaseTest {
 
   @Test
   void checkConstraintRejectsNegativeTotal() {
-    assumeTrue(enforcesChecks());
+    assumeTrue(checks());
     var customerId = insertCustomer("Cid", null);
 
     assertThatThrownBy(

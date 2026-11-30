@@ -58,6 +58,10 @@ public class QOrder extends Table<QOrder.OrderRow> {
   }
 
   public QOrder(String variable, boolean cascade) {
+    this(variable, cascade, true);
+  }
+
+  public QOrder(String variable, boolean cascade, boolean check) {
     super(OrderRow.class, variable, "public", "ddl_orders");
     customerFk =
         cascade
@@ -69,6 +73,8 @@ public class QOrder extends Table<QOrder.OrderRow> {
                 fk -> fk.onDelete(CASCADE))
             : foreignKey("fk_ddl_orders_customer", customerId, QCustomer.class, "id");
     index("ix_ddl_orders_customer", customerId, createdAt);
-    check("ck_ddl_orders_total", total.goe(BigDecimal.ZERO));
+    if (check) {
+      check("ck_ddl_orders_total", total.goe(BigDecimal.ZERO));
+    }
   }
 }

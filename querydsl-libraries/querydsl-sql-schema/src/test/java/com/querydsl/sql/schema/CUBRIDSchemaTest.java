@@ -47,7 +47,7 @@ class CUBRIDSchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected boolean enforcesChecks() {
+  protected boolean checks() {
     return false;
   }
 }
