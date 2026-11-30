@@ -1,47 +1,81 @@
 {
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/mysql/AbstractMySQLQuery.java": {
     "mode": "moved",
-    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryOps.java"],
-    "hint": "MySQL query methods are default methods on MySQLQueryOps; the class is a deprecated shell"
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryOps.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQuery.java"
+    ],
+    "hint": "class deleted on 8.x: flag methods go to MySQLQueryOps, anything needing state to the leaf MySQLQuery"
   },
   "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/mysql/AbstractR2DBCMySQLQuery.java": {
     "mode": "moved",
-    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryOps.java"],
-    "hint": "shared with JDBC through MySQLQueryOps; port the change once"
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mysql/MySQLQueryOps.java",
+      "fluentq-libraries/fluentq-r2dbc/src/main/java/fluentq/r2dbc/mysql/R2DBCMySQLQuery.java"
+    ],
+    "hint": "class deleted on 8.x: shared with JDBC through MySQLQueryOps, port the change once"
   },
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/postgresql/AbstractPostgreSQLQuery.java": {
     "mode": "moved",
     "targets": [
       "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/postgresql/PostgreSQLQueryOps.java",
       "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/DistinctOn.java",
-      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/RowLocking.java"
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/RowLocking.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/postgresql/PostgreSQLQuery.java"
     ],
-    "hint": "noWait/of on PostgreSQLQueryOps, distinctOn on DistinctOn, forShare/forUpdate on RowLocking"
+    "hint": "class deleted on 8.x: noWait/of on PostgreSQLQueryOps, distinctOn on DistinctOn, forShare/forUpdate on RowLocking, state on the leaf"
   },
   "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/postgresql/AbstractR2DBCPostgreQuery.java": {
     "mode": "moved",
-    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/postgresql/PostgreSQLQueryOps.java"],
-    "hint": "shared with JDBC through PostgreSQLQueryOps; port the change once"
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/postgresql/PostgreSQLQueryOps.java",
+      "fluentq-libraries/fluentq-r2dbc/src/main/java/fluentq/r2dbc/postgresql/R2DBCPostgreQuery.java"
+    ],
+    "hint": "class deleted on 8.x: shared with JDBC through PostgreSQLQueryOps, port the change once"
   },
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/oracle/AbstractOracleQuery.java": {
     "mode": "moved",
-    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/oracle/OracleQueryOps.java"],
-    "hint": "Oracle hierarchical query methods are default methods on OracleQueryOps"
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/oracle/OracleQueryOps.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/oracle/OracleQuery.java"
+    ],
+    "hint": "class deleted on 8.x: hierarchical query methods go to OracleQueryOps"
   },
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/mssql/AbstractSQLServerQuery.java": {
     "mode": "moved",
-    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerQueryOps.java"],
-    "hint": "tableHints is a default method on SQLServerQueryOps"
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerQueryOps.java",
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerQuery.java"
+    ],
+    "hint": "class deleted on 8.x: tableHints is a default method on SQLServerQueryOps"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/mssql/AbstractR2DBCSQLServerQuery.java": {
+    "mode": "moved",
+    "targets": [
+      "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerQueryOps.java",
+      "fluentq-libraries/fluentq-r2dbc/src/main/java/fluentq/r2dbc/mssql/R2DBCSQLServerQuery.java"
+    ],
+    "hint": "class deleted on 8.x: shared with JDBC through SQLServerQueryOps, port the change once"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/mssql/SQLServerTableHints.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerTableHints.java"],
+    "hint": "R2DBC copy deleted on 8.x: R2DBC uses the JDBC enum"
+  },
+  "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/mssql/SQLServerGrammar.java": {
+    "mode": "moved",
+    "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/mssql/SQLServerGrammar.java"],
+    "hint": "R2DBC copy deleted on 8.x: R2DBC uses the JDBC grammar"
   },
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/teradata/AbstractTeradataQuery.java": {
     "mode": "moved",
     "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/teradata/TeradataQuery.java"],
-    "hint": "the class is a deprecated shell; new Teradata methods go on TeradataQuery"
+    "hint": "class deleted on 8.x: new Teradata methods go on TeradataQuery"
   },
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/SQLCommonQuery.java": {
     "mode": "split",
     "targets": ["fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLJoinOps.java"],
-    "hint": "joins, on, with, withRecursive and from(SubQueryExpression, Path) are declared once on SQLJoinOps; flags on SQLQueryFeatures"
+    "hint": "joins, on, with, withRecursive, from(Expression) and from(SubQueryExpression, Path) are defaults on SQLJoinOps; flags on SQLQueryFeatures"
   },
   "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/R2DBCCommonQuery.java": {
     "mode": "split",
@@ -55,7 +89,7 @@
       "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLQueryFeatures.java",
       "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLCommonQuery.java"
     ],
-    "hint": "join/on/with/addFlag/addJoinFlag delegations are default methods; state, union, serialization, crossJoin, lateral, tableSample and withRecursive stay"
+    "hint": "join/on/with/withRecursive/from(Expression)/addFlag/addJoinFlag are default methods; state, union, serialization, crossJoin, lateral and tableSample stay"
   },
   "querydsl-libraries/querydsl-r2dbc/src/main/java/com/querydsl/r2dbc/ProjectableR2DBCQuery.java": {
     "mode": "split",
@@ -64,7 +98,7 @@
       "fluentq-libraries/fluentq-sql/src/main/java/fluentq/sql/SQLQueryFeatures.java",
       "fluentq-libraries/fluentq-r2dbc/src/main/java/fluentq/r2dbc/R2DBCCommonQuery.java"
     ],
-    "hint": "join/on/with/addFlag/addJoinFlag delegations are default methods shared with JDBC"
+    "hint": "join/on/with/withRecursive/from(Expression)/addFlag/addJoinFlag are default methods shared with JDBC"
   },
   "querydsl-libraries/querydsl-sql/src/main/java/com/querydsl/sql/AbstractSQLQuery.java": {
     "mode": "split",

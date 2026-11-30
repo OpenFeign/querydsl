@@ -17,6 +17,7 @@ import com.querydsl.core.DefaultQueryMetadata;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.sql.AbstractSQLQuery;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.PostgreSQLTemplates;
 import com.querydsl.sql.SQLTemplates;
@@ -31,7 +32,8 @@ import java.util.function.Supplier;
  * @param <T> the result type
  */
 @Deprecated
-public class PostgreSQLQuery<T> extends AbstractPostgreSQLQuery<T, PostgreSQLQuery<T>> {
+public class PostgreSQLQuery<T> extends AbstractSQLQuery<T, PostgreSQLQuery<T>>
+    implements PostgreSQLQueryOps<PostgreSQLQuery<T>> {
 
   public PostgreSQLQuery(Connection conn) {
     this(conn, new Configuration(PostgreSQLTemplates.DEFAULT), new DefaultQueryMetadata());

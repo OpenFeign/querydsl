@@ -204,18 +204,18 @@ cannot implement `equals`/`hashCode`/`toString`. Interface fields are `public st
 
 - `SQLQueryFeatures<Q>`: the only abstract member is `@ApiStatus.Internal QueryMixin<Q>
   queryMixin()`; `addFlag` (4 overloads) and `addJoinFlag` (2 overloads) are defaults.
-- `SQLJoinOps<Q> extends SQLQueryFeatures<Q>`: defaults for `from(SubQueryExpression, Path)`,
-  the `EntityPath`, `SubQueryExpression` and `ForeignKey` variants of
-  `join`/`innerJoin`/`leftJoin`/`rightJoin`/`fullJoin`, `on` and `with`. `withRecursive` is
-  only declared here: the serializer recognises the `RECURSIVE` marker by identity and JDBC
-  and R2DBC each have their own `SQLTemplates.RECURSIVE`, so each class keeps its
-  three-line implementation.
+- `SQLJoinOps<Q> extends SQLQueryFeatures<Q>`: defaults for `from(Expression)`,
+  `from(SubQueryExpression, Path)`, the `EntityPath`, `SubQueryExpression` and `ForeignKey`
+  variants of `join`/`innerJoin`/`leftJoin`/`rightJoin`/`fullJoin`, `on`, `with` and
+  `withRecursive`. The serializers recognise the `RECURSIVE` marker by identity; the R2DBC
+  serializer now also accepts `fluentq.sql.SQLTemplates.RECURSIVE`, so one default serves
+  both.
 - `SQLCommonQuery<Q>` and `R2DBCCommonQuery<Q>` extend `SQLJoinOps<Q>` and only add their
   own `from(...)` varargs and the `RelationalFunctionCall` / `R2DBCRelationalFunctionCall`
   joins, as defaults. The ~350 lines of duplicated javadoc now exist once.
 - `ProjectableSQLQuery` and `ProjectableR2DBCQuery` implement `queryMixin()` and drop all
-  of the above; they keep state, union, serialization, `withRecursive`, and (JDBC only)
-  `crossJoin`, `lateral` and `tableSample`.
+  of the above; they keep state, union, serialization, and (JDBC only) `crossJoin`,
+  `lateral` and `tableSample`.
 
 `SQLJoinOps` and the public `queryMixin()` were optional in the analysis. They are
 included: `getMetadata()` already hands out the mutable `QueryMetadata`, so a public
@@ -228,10 +228,16 @@ exchange about 300 lines of code and javadoc stop being duplicated between JDBC 
 |---|---|---|---|
 | `RowLocking<Q>` | `fluentq.sql` | `forUpdate`, `forShare`, `forShare(boolean)` | `AbstractSQLQuery`, `AbstractR2DBCQuery` |
 | `DistinctOn<Q>` | `fluentq.sql` | `distinctOn` | via `PostgreSQLQueryOps` |
-| `PostgreSQLQueryOps<Q>` | `fluentq.sql.postgresql` | `noWait`, `of` (+ `RowLocking`, `DistinctOn`) | `AbstractPostgreSQLQuery`, `AbstractR2DBCPostgreQuery` (so `PostgreSQLQuery`, `CockroachDBQuery`, `R2DBCPostgreQuery`) |
-| `MySQLQueryOps<Q>` | `fluentq.sql.mysql` | the 16 MySQL flag methods | `AbstractMySQLQuery`, `AbstractR2DBCMySQLQuery` |
-| `OracleQueryOps<Q>` | `fluentq.sql.oracle` | `connectBy*`, `startWith`, `orderSiblingsBy` | `AbstractOracleQuery` |
-| `SQLServerQueryOps<Q>` | `fluentq.sql.mssql` | `tableHints` | `AbstractSQLServerQuery` |
+| `PostgreSQLQueryOps<Q>` | `fluentq.sql.postgresql` | `noWait`, `of` (+ `RowLocking`, `DistinctOn`) | `PostgreSQLQuery`, `CockroachDBQuery`, `R2DBCPostgreQuery` |
+| `MySQLQueryOps<Q>` | `fluentq.sql.mysql` | the 16 MySQL flag methods | `MySQLQuery`, `R2DBCMySQLQuery` |
+| `OracleQueryOps<Q>` | `fluentq.sql.oracle` | `connectBy*`, `startWith`, `orderSiblingsBy` | `OracleQuery` |
+| `SQLServerQueryOps<Q>` | `fluentq.sql.mssql` | `tableHints` | `SQLServerQuery`, `R2DBCSQLServerQuery` |
+
+The `Abstract{PostgreSQL,MySQL,Oracle,SQLServer,Teradata}Query` classes and their R2DBC
+twins are deleted; every dialect leaf extends `AbstractSQLQuery` or `AbstractR2DBCQuery`
+directly, so dialect queries are one level shallower. The R2DBC copies of
+`SQLServerTableHints` and `SQLServerGrammar` are deleted as well; R2DBC uses the
+`fluentq.sql.mssql` ones.
 
 `RowLocking` needs the dialect's lock flags. Instead of a `templates()` accessor typed to
 one of the two unrelated `SQLTemplates` classes (`fluentq.sql` and `fluentq.r2dbc`), it
@@ -240,15 +246,11 @@ FOR SHARE and NOWAIT flags plus the identifier quoter, built from the templates 
 `AbstractSQLQuery` and `AbstractR2DBCQuery`. No `SQLTemplates` or `Configuration` file
 changed.
 
-Flag strings are inlined in the defaults. The shells keep their `protected static final`
-constants for subclasses; no new public constants appear.
+Flag strings are inlined in the defaults; the `protected static final` flag constants of
+the deleted classes are gone and no public constants replace them.
 
 Not moved, on purpose:
 
-- R2DBC SQL Server: `fluentq.r2dbc.mssql` has its own copies of `SQLServerTableHints` and
-  `SQLServerGrammar`. Implementing `SQLServerQueryOps` would change the parameter type of
-  `R2DBCSQLServerQuery.tableHints`, and adding an overload makes `tableHints()` with no
-  arguments ambiguous. Unifying those enums is a separate, breaking change.
 - `DuckDBQuery.qualify` and `CockroachDBQuery.asOfSystemTime`: one implementer each, and
   `asOfSystemTime` keeps state (the flag it replaces).
 
@@ -290,13 +292,10 @@ low value.
   automatically; the `@Deprecated` injection already matches `interface`. No generator
   change is needed.
 - Because the compat layer is a copy, **every structural change also lands in
-  `com.querydsl.*`**. Deleting `AbstractPostgreSQLQuery` breaks 7.x users who subclass or
-  reference it through the compat artifacts, contradicting "full backwards compatibility".
-  So `AbstractPostgreSQLQuery<T, C>` and the other dialect classes stay as
-  `@Deprecated(since = "8.0", forRemoval = true)` shells that
-  `extends AbstractSQLQuery<T, C> implements PostgreSQLQueryOps<C>`, and the leaves keep
-  extending them; remove the shells in 9. Depth only drops when the shells go, but the
-  duplication is gone now.
+  `com.querydsl.*`**. The maintainer accepted deleting the dialect `Abstract*Query` classes
+  there too: 7.x users who subclass or name them must switch to `AbstractSQLQuery` /
+  `AbstractR2DBCQuery` plus the dialect's `*QueryOps`, and R2DBC users import
+  `SQLServerTableHints` from the `sql.mssql` package.
 - Kotlin: only expression extensions, no query subclasses; Kotlin calls Java default
   methods transparently. Scala: `trait SQL` only instantiates queries; Scala 2.12+/3 call
   default methods fine. No change in either module.
@@ -306,7 +305,7 @@ low value.
 | Area | Impact |
 |---|---|
 | Binary compat | Methods move from class to interface: `invokevirtual` call sites in old binaries still resolve (JVM finds the default), but removing an intermediate class breaks any binary that names it. japicmp is skipped on 8.x. |
-| Source compat | Subclasses of `Abstract{PostgreSQL,MySQL,Oracle,SQLServer,Teradata}Query` and the R2DBC twins break if the shells are removed. Code that overrides a dialect method keeps compiling. `protected static final` flag constants disappear if moved. |
+| Source compat | Subclasses of `Abstract{PostgreSQL,MySQL,Oracle,SQLServer,Teradata}Query` and the R2DBC twins break (classes deleted), and so do imports of `fluentq.r2dbc.mssql.SQLServerTableHints`. Code that overrides a dialect method keeps compiling. The `protected static final` flag constants are gone. |
 | Protected exposure | `queryMixin()` and `rowLockingFlags()` are new public methods, both `@ApiStatus.Internal`. `getMetadata()` already exposes the mutable `QueryMetadata` publicly, so the marginal leak is small. `setOnConflict` stays package-private (reason ON CONFLICT stays on the class). |
 | `MySQLCompatibleQueryFactory` | Now generic; raw uses compile with an unchecked warning. `replace` moved from the interface to `MySQLQueryFactory`/`SingleStoreQueryFactory`, so code that called it through the interface type must use the factory type. |
 | Javadoc / IDE | Defaults appear under "Methods inherited from interface", one hop away; IDE completion is unaffected. Each mix-in needs class-level javadoc listing the dialect. Go-to-definition lands in the interface, not the dialect package, unless mix-ins live in the dialect package (recommended: `fluentq.sql.postgresql.PostgreSQLQueryOps`). |
@@ -317,14 +316,12 @@ low value.
 
 ## 5. Delivery
 
-The maintainer chose a single PR instead of slices. Follow-ups:
-
-1. Unify `fluentq.r2dbc.mssql.SQLServerTableHints`/`SQLServerGrammar` with the JDBC ones,
-   then let `R2DBCSQLServerQuery` implement `SQLServerQueryOps`.
-2. Once the `SQLTemplates` rework lands, the two `SQLTemplates` classes could expose
-   `RowLockingFlags` directly.
-3. 9.0: remove the deprecated dialect shells; leaves then extend `AbstractSQLQuery` /
-   `AbstractR2DBCQuery` directly and implement the mix-in.
+The maintainer chose a single PR instead of slices, sharing everything stateless between
+JDBC and R2DBC and deleting the dialect base classes outright. Remaining JDBC/R2DBC
+duplicates are stateful (clause bodies, execution, `statementOptions`) or differ in types
+(`Union`, `fetchOne`, `rowLockingFlags` over two `SQLTemplates` classes). Once the
+`SQLTemplates` rework lands, the two `SQLTemplates` classes could expose `RowLockingFlags`
+directly.
 
 ## 6. Porting master changes after the split
 

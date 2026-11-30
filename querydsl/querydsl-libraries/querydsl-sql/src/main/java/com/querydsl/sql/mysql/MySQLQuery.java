@@ -17,6 +17,7 @@ import com.querydsl.core.DefaultQueryMetadata;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.sql.AbstractSQLQuery;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.MySQLTemplates;
 import com.querydsl.sql.SQLTemplates;
@@ -31,7 +32,8 @@ import java.util.function.Supplier;
  * @param <T> the result type
  */
 @Deprecated
-public class MySQLQuery<T> extends AbstractMySQLQuery<T, MySQLQuery<T>> {
+public class MySQLQuery<T> extends AbstractSQLQuery<T, MySQLQuery<T>>
+    implements MySQLQueryOps<MySQLQuery<T>> {
   public MySQLQuery(Connection conn) {
     this(conn, new Configuration(MySQLTemplates.DEFAULT), new DefaultQueryMetadata());
   }

@@ -15,8 +15,6 @@ package fluentq.r2dbc;
 
 import fluentq.core.NonUniqueResultException;
 import fluentq.core.Query;
-import fluentq.core.QueryFlag;
-import fluentq.core.QueryFlag.Position;
 import fluentq.core.ReactiveFetchableQuery;
 import fluentq.core.support.QueryMixin;
 import fluentq.core.support.ReactiveFetchableSubQueryBase;
@@ -31,7 +29,6 @@ import fluentq.core.types.SubQueryExpression;
 import fluentq.core.types.Visitor;
 import fluentq.core.types.dsl.Wildcard;
 import fluentq.sql.SQLBindings;
-import fluentq.sql.WithBuilder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -88,10 +85,6 @@ public abstract class ProjectableR2DBCQuery<T, Q extends ProjectableR2DBCQuery<T
   public Mono<Long> fetchCount() {
     queryMixin.setProjection(Wildcard.countAsInt);
     return fetchOne().cast(Long.class);
-  }
-
-  public Q from(Expression<?> arg) {
-    return queryMixin.from(arg);
   }
 
   @SuppressWarnings("unchecked")
@@ -189,24 +182,6 @@ public abstract class ProjectableR2DBCQuery<T, Q extends ProjectableR2DBCQuery<T
       limit(2);
     }
     return fetchFirst();
-  }
-
-  @Override
-  public Q withRecursive(Path<?> alias, SubQueryExpression<?> query) {
-    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
-    return with(alias, query);
-  }
-
-  @Override
-  public Q withRecursive(Path<?> alias, Expression<?> query) {
-    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
-    return with(alias, query);
-  }
-
-  @Override
-  public WithBuilder<Q> withRecursive(Path<?> alias, Path<?>... columns) {
-    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
-    return with(alias, columns);
   }
 
   protected void clone(Q query) {

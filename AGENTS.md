@@ -31,18 +31,19 @@ On 8.x the stateless parts of the SQL query, clause and factory hierarchies are 
 
 | Change on master in | Lands on 8.x in |
 |---|---|
-| `sql.mysql.AbstractMySQLQuery`, `r2dbc.mysql.AbstractR2DBCMySQLQuery` | `fluentq.sql.mysql.MySQLQueryOps`, once for JDBC and R2DBC |
-| `sql.postgresql.AbstractPostgreSQLQuery`, `r2dbc.postgresql.AbstractR2DBCPostgreQuery` | `fluentq.sql.postgresql.PostgreSQLQueryOps`; `distinctOn` on `fluentq.sql.DistinctOn` |
-| `sql.oracle.AbstractOracleQuery` | `fluentq.sql.oracle.OracleQueryOps` |
-| `sql.mssql.AbstractSQLServerQuery` | `fluentq.sql.mssql.SQLServerQueryOps` (R2DBC SQL Server is unchanged) |
-| `sql.teradata.AbstractTeradataQuery` | `fluentq.sql.teradata.TeradataQuery` |
+| `sql.mysql.AbstractMySQLQuery`, `r2dbc.mysql.AbstractR2DBCMySQLQuery` (deleted) | `fluentq.sql.mysql.MySQLQueryOps`, once for JDBC and R2DBC; state goes to the leaf `MySQLQuery` / `R2DBCMySQLQuery` |
+| `sql.postgresql.AbstractPostgreSQLQuery`, `r2dbc.postgresql.AbstractR2DBCPostgreQuery` (deleted) | `fluentq.sql.postgresql.PostgreSQLQueryOps`; `distinctOn` on `fluentq.sql.DistinctOn`; state on `PostgreSQLQuery` / `CockroachDBQuery` / `R2DBCPostgreQuery` |
+| `sql.oracle.AbstractOracleQuery` (deleted) | `fluentq.sql.oracle.OracleQueryOps`, or the leaf `OracleQuery` |
+| `sql.mssql.AbstractSQLServerQuery`, `r2dbc.mssql.AbstractR2DBCSQLServerQuery` (deleted) | `fluentq.sql.mssql.SQLServerQueryOps`, or the leaf `SQLServerQuery` / `R2DBCSQLServerQuery` |
+| `r2dbc.mssql.SQLServerTableHints`, `r2dbc.mssql.SQLServerGrammar` (deleted) | `fluentq.sql.mssql.SQLServerTableHints`, `fluentq.sql.mssql.SQLServerGrammar`, shared by JDBC and R2DBC |
+| `sql.teradata.AbstractTeradataQuery` (deleted) | `fluentq.sql.teradata.TeradataQuery` |
 | `forUpdate`/`forShare` in `AbstractSQLQuery`, `AbstractR2DBCQuery` | `fluentq.sql.RowLocking` |
-| joins, `on`, `with`, `addFlag`, `addJoinFlag`, `from(SubQueryExpression, Path)` in `ProjectableSQLQuery`, `ProjectableR2DBCQuery`, `SQLCommonQuery`, `R2DBCCommonQuery` | `fluentq.sql.SQLJoinOps` and `fluentq.sql.SQLQueryFeatures`; `RelationalFunctionCall` joins and `from(RelationalPath...)` on `SQLCommonQuery`, the R2DBC variants on `R2DBCCommonQuery` |
+| joins, `on`, `with`, `withRecursive`, `addFlag`, `addJoinFlag`, `from(Expression)`, `from(SubQueryExpression, Path)` in `ProjectableSQLQuery`, `ProjectableR2DBCQuery`, `SQLCommonQuery`, `R2DBCCommonQuery` | `fluentq.sql.SQLJoinOps` and `fluentq.sql.SQLQueryFeatures`; `RelationalFunctionCall` joins and `from(RelationalPath...)` on `SQLCommonQuery`, the R2DBC variants on `R2DBCCommonQuery` |
 | `returning(Expression...)` in the `AbstractSQL{Insert,Update,Delete}Clause` | `fluentq.sql.dml.ReturningClause` |
 | insert variants in `MySQLCompatibleQueryFactory`, `R2DBCMySQLQueryFactory` | generic `fluentq.sql.mysql.MySQLCompatibleQueryFactory<I>`; `replace` on `MySQLQueryFactory` and `SingleStoreQueryFactory` |
-| state, execution, serialization, union, `withRecursive`, `crossJoin`, `lateral`, `tableSample` | unchanged class |
+| state, execution, serialization, union, `crossJoin`, `lateral`, `tableSample` | unchanged class |
 
-A new per-dialect method that only adds flags goes on that dialect's `*QueryOps` interface; one that needs state or changes the result type `T` stays on the leaf class. The `Abstract*Query` dialect classes are deprecated empty shells kept for source compatibility; never add methods to them.
+The dialect leaf queries extend `AbstractSQLQuery` / `AbstractR2DBCQuery` directly and implement their dialect's `*QueryOps`. A new per-dialect method that only adds flags goes on that interface; one that needs state or changes the result type `T` goes on the leaf class.
 
 `scripts/split-map.json` lists these files. `scripts/apply-upstream-patch.py` reads it:
 

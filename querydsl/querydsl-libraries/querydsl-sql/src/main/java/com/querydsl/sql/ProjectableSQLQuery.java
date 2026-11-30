@@ -16,8 +16,6 @@ package com.querydsl.sql;
 import com.querydsl.core.FetchableQuery;
 import com.querydsl.core.NonUniqueResultException;
 import com.querydsl.core.Query;
-import com.querydsl.core.QueryFlag;
-import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.support.FetchableSubQueryBase;
 import com.querydsl.core.support.QueryMixin;
 import com.querydsl.core.types.Expression;
@@ -88,10 +86,6 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
   public long fetchCount() {
     queryMixin.setProjection(Wildcard.countAsInt);
     return ((Number) fetchOne()).longValue();
-  }
-
-  public Q from(Expression<?> arg) {
-    return queryMixin.from(arg);
   }
 
   public Q from(RelationalPath<?> arg) {
@@ -248,24 +242,6 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
     }
     var iterator = iterate();
     return uniqueResult(iterator);
-  }
-
-  @Override
-  public Q withRecursive(Path<?> alias, SubQueryExpression<?> query) {
-    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
-    return with(alias, query);
-  }
-
-  @Override
-  public Q withRecursive(Path<?> alias, Expression<?> query) {
-    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
-    return with(alias, query);
-  }
-
-  @Override
-  public WithBuilder<Q> withRecursive(Path<?> alias, Path<?>... columns) {
-    queryMixin.addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
-    return with(alias, columns);
   }
 
   protected void clone(Q query) {

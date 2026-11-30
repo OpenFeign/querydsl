@@ -17,10 +17,12 @@ import fluentq.core.DefaultQueryMetadata;
 import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
+import fluentq.r2dbc.AbstractR2DBCQuery;
 import fluentq.r2dbc.Configuration;
 import fluentq.r2dbc.MySQLTemplates;
 import fluentq.r2dbc.R2DBCConnectionProvider;
 import fluentq.r2dbc.SQLTemplates;
+import fluentq.sql.mysql.MySQLQueryOps;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -30,7 +32,8 @@ import io.r2dbc.spi.Connection;
  *
  * @param <T> the result type
  */
-public class R2DBCMySQLQuery<T> extends AbstractR2DBCMySQLQuery<T, R2DBCMySQLQuery<T>> {
+public class R2DBCMySQLQuery<T> extends AbstractR2DBCQuery<T, R2DBCMySQLQuery<T>>
+    implements MySQLQueryOps<R2DBCMySQLQuery<T>> {
   public R2DBCMySQLQuery(Connection conn) {
     this(conn, new Configuration(MySQLTemplates.DEFAULT), new DefaultQueryMetadata());
   }

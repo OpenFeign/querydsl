@@ -17,10 +17,12 @@ import fluentq.core.DefaultQueryMetadata;
 import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
+import fluentq.r2dbc.AbstractR2DBCQuery;
 import fluentq.r2dbc.Configuration;
 import fluentq.r2dbc.R2DBCConnectionProvider;
 import fluentq.r2dbc.SQLServerTemplates;
 import fluentq.r2dbc.SQLTemplates;
+import fluentq.sql.mssql.SQLServerQueryOps;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -31,7 +33,8 @@ import io.r2dbc.spi.Connection;
  * @param <T> result type
  * @author mc_fish
  */
-public class R2DBCSQLServerQuery<T> extends AbstractR2DBCSQLServerQuery<T, R2DBCSQLServerQuery<T>> {
+public class R2DBCSQLServerQuery<T> extends AbstractR2DBCQuery<T, R2DBCSQLServerQuery<T>>
+    implements SQLServerQueryOps<R2DBCSQLServerQuery<T>> {
 
   public R2DBCSQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());

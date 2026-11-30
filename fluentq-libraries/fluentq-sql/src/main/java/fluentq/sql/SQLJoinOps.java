@@ -18,6 +18,16 @@ import fluentq.core.types.dsl.Expressions;
 public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q> {
 
   /**
+   * Defines the source of the query
+   *
+   * @param arg from
+   * @return the current object
+   */
+  default Q from(Expression<?> arg) {
+    return queryMixin().from(arg);
+  }
+
+  /**
    * Adds a sub query source
    *
    * @param subQuery sub query
@@ -348,7 +358,10 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @param o subquery
    * @return the current object
    */
-  Q withRecursive(Path<?> alias, SubQueryExpression<?> o);
+  default Q withRecursive(Path<?> alias, SubQueryExpression<?> o) {
+    addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
+    return with(alias, o);
+  }
 
   /**
    * Adds a common table expression
@@ -364,7 +377,10 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @param query subquery
    * @return the current object
    */
-  Q withRecursive(Path<?> alias, Expression<?> query);
+  default Q withRecursive(Path<?> alias, Expression<?> query) {
+    addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
+    return with(alias, query);
+  }
 
   /**
    * Adds a common table expression
@@ -380,5 +396,8 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @param columns columns to use
    * @return builder for with part
    */
-  WithBuilder<Q> withRecursive(Path<?> alias, Path<?>... columns);
+  default WithBuilder<Q> withRecursive(Path<?> alias, Path<?>... columns) {
+    addFlag(new QueryFlag(Position.WITH, SQLTemplates.RECURSIVE));
+    return with(alias, columns);
+  }
 }

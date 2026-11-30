@@ -17,6 +17,7 @@ import fluentq.core.DefaultQueryMetadata;
 import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
+import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.Configuration;
 import fluentq.sql.OracleTemplates;
 import fluentq.sql.SQLTemplates;
@@ -31,7 +32,8 @@ import java.util.function.Supplier;
  * @author tiwe
  * @param <T> result type
  */
-public class OracleQuery<T> extends AbstractOracleQuery<T, OracleQuery<T>> {
+public class OracleQuery<T> extends AbstractSQLQuery<T, OracleQuery<T>>
+    implements OracleQueryOps<OracleQuery<T>> {
   public OracleQuery(Connection conn) {
     this(conn, OracleTemplates.DEFAULT, new DefaultQueryMetadata());
   }

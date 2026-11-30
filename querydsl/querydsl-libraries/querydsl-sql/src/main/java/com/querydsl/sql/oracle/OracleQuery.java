@@ -17,6 +17,7 @@ import com.querydsl.core.DefaultQueryMetadata;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.sql.AbstractSQLQuery;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.OracleTemplates;
 import com.querydsl.sql.SQLTemplates;
@@ -32,7 +33,8 @@ import java.util.function.Supplier;
  * @param <T> result type
  */
 @Deprecated
-public class OracleQuery<T> extends AbstractOracleQuery<T, OracleQuery<T>> {
+public class OracleQuery<T> extends AbstractSQLQuery<T, OracleQuery<T>>
+    implements OracleQueryOps<OracleQuery<T>> {
   public OracleQuery(Connection conn) {
     this(conn, OracleTemplates.DEFAULT, new DefaultQueryMetadata());
   }
