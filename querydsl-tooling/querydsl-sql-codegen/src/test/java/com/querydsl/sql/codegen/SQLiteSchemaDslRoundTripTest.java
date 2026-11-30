@@ -31,17 +31,17 @@ class SQLiteSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.SQLITE;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return null;
   }
 
   @Override
-  protected void verify(Map<String, String> pulled) {
+  protected void verifyPulledDeclarations(Map<String, String> pulled) {
     assertThat(pulled.get("QRtCustomer.java"))
         .contains("c -> c.identity()")
         .contains("uniqueIndex(\"rt_customer_email_key\", email);");

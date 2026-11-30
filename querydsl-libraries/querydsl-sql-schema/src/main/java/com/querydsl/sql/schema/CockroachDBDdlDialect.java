@@ -19,12 +19,12 @@ import com.querydsl.sql.SQLTemplates;
 class CockroachDBDdlDialect extends PostgreSQLDdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "COCKROACHDB";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return CockroachDBTemplates.DEFAULT;
   }
 }

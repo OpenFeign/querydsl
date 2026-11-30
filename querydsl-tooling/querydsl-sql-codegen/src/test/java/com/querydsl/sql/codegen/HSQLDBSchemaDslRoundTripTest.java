@@ -31,23 +31,23 @@ class HSQLDBSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.HSQLDB;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return "PUBLIC";
   }
 
   @Override
-  protected String tablePattern() {
+  protected String getTablePattern() {
     return "RT_%";
   }
 
   @Override
-  protected void verify(Map<String, String> pulled) {
-    assertThat(pulled.get("QRtCustomer.java")).contains("c -> c.identity().property(\"id\")");
+  protected void verifyPulledDeclarations(Map<String, String> pulled) {
+    assertThat(pulled.get("QRtCustomer.java")).contains("c -> c.identity().propertyName(\"id\")");
     assertThat(pulled.get("QRtOrder.java"))
         .contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)")
         .contains("checkSql(\"CK_RT_ORDER_PRIORITY\", ");

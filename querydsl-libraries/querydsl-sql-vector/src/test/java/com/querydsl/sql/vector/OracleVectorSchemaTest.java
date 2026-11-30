@@ -30,17 +30,17 @@ class OracleVectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.ORACLE;
   }
 
   @Override
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.unindexed;
   }
 
   @Override
-  protected String identifier(String name) {
+  protected String toMetadataIdentifier(String name) {
     return name.toUpperCase(Locale.ROOT);
   }
 }

@@ -72,20 +72,20 @@ class SingleStoreSchemaTest {
 
   @Test
   void createsQueryableTable() throws SQLException {
-    var ddl = SchemaDdl.of(DdlDialect.SINGLESTORE);
+    var ddl = DdlGenerator.of(DdlDialect.SINGLESTORE);
     var item = QItem.item;
     try (var connection = connect();
         var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(item)) {
+      for (String sql : ddl.dropStatements(item)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(item)) {
+      for (String sql : ddl.createStatements(item)) {
         statement.execute(sql);
       }
       try {
         var queryFactory =
             new SQLQueryFactory(
-                new Configuration(DdlDialect.SINGLESTORE.templates()), () -> connection);
+                new Configuration(DdlDialect.SINGLESTORE.getDefaultTemplates()), () -> connection);
         var id =
             queryFactory
                 .insert(item)
@@ -115,7 +115,7 @@ class SingleStoreSchemaTest {
         }
         assertThat(indexes).contains("ix_ddl_item_name");
       } finally {
-        for (String sql : ddl.drop(item)) {
+        for (String sql : ddl.dropStatements(item)) {
           statement.execute(sql);
         }
       }

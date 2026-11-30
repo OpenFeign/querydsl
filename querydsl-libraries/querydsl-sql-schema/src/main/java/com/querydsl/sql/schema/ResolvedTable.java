@@ -13,31 +13,25 @@
  */
 package com.querydsl.sql.schema;
 
-import java.io.Serial;
+import com.querydsl.sql.SchemaAndTable;
 import java.io.Serializable;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
-/** A primary key by column names; unnamed keys get the database's default name. */
-public final class PrimaryKeyModel implements Serializable {
+/** One table of a {@link ResolvedSchema}, independent of any dialect. */
+public record ResolvedTable(
+    SchemaAndTable schemaAndTable,
+    List<ResolvedColumn> columns,
+    @Nullable ResolvedPrimaryKey primaryKey,
+    List<ResolvedForeignKey> foreignKeys,
+    List<DeclaredIndex> indexes,
+    List<DeclaredCheck> checks)
+    implements Serializable {
 
-  @Serial private static final long serialVersionUID = -1203935718826391254L;
-
-  @Nullable private final String name;
-
-  private final List<String> columns;
-
-  PrimaryKeyModel(@Nullable String name, List<String> columns) {
-    this.name = name;
-    this.columns = List.copyOf(columns);
-  }
-
-  @Nullable
-  public String getName() {
-    return name;
-  }
-
-  public List<String> getColumns() {
-    return columns;
+  public ResolvedTable {
+    columns = List.copyOf(columns);
+    foreignKeys = List.copyOf(foreignKeys);
+    indexes = List.copyOf(indexes);
+    checks = List.copyOf(checks);
   }
 }

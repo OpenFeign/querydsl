@@ -46,18 +46,18 @@ public final class VectorColumnTypes {
     }
 
     @Override
-    public int jdbcType() {
+    public int getJdbcType() {
       return Types.OTHER;
     }
 
     @Override
-    public int size() {
+    public int getSize() {
       return dimensions;
     }
 
     @Override
-    public String ddlType(DdlDialect dialect) {
-      return switch (dialect.name()) {
+    public String getDdlTypeName(DdlDialect dialect) {
+      return switch (dialect.getName()) {
         case "POSTGRESQL", "MYSQL", "MARIADB", "SQLSERVER", "COCKROACHDB", "SINGLESTORE" ->
             "vector(" + dimensions + ")";
         case "DUCKDB" -> "float[" + dimensions + "]";

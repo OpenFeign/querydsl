@@ -19,17 +19,17 @@ import com.querydsl.sql.SingleStoreTemplates;
 class SingleStoreDdlDialect extends MySQLDdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "SINGLESTORE";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return SingleStoreTemplates.DEFAULT;
   }
 
   @Override
-  public String defaultExpression(String sql) {
+  public String renderDefaultExpression(String sql) {
     return sql;
   }
 

@@ -29,22 +29,22 @@ class DB2VectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.DB2;
   }
 
   @Override
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.unindexed;
   }
 
   @Override
-  protected String reportedType() {
+  protected String getReportedTypePrefix() {
     return "varchar";
   }
 
   @Override
-  protected String identifier(String name) {
+  protected String toMetadataIdentifier(String name) {
     return name.toUpperCase(Locale.ROOT);
   }
 }

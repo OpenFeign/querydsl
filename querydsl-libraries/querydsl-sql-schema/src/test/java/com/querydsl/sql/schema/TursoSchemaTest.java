@@ -31,22 +31,22 @@ class TursoSchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.TURSO;
   }
 
   @Override
-  protected boolean generatedKeys() {
+  protected boolean supportsGeneratedKeys() {
     return false;
   }
 
   @Override
-  protected boolean metadata() {
+  protected boolean supportsMetadataChecks() {
     return false;
   }
 
   @Override
-  protected boolean rowProjection() {
+  protected boolean supportsRowProjection() {
     return false;
   }
 }

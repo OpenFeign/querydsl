@@ -51,13 +51,13 @@ public final class FullTextColumnTypes {
     }
 
     @Override
-    public int jdbcType() {
+    public int getJdbcType() {
       return Types.OTHER;
     }
 
     @Override
-    public String ddlType(DdlDialect dialect) {
-      if (dialect.name().equals("POSTGRESQL") || dialect.name().equals("COCKROACHDB")) {
+    public String getDdlTypeName(DdlDialect dialect) {
+      if (dialect.getName().equals("POSTGRESQL") || dialect.getName().equals("COCKROACHDB")) {
         return "tsvector";
       }
       throw new UnsupportedDdlException(dialect, "tsvector columns");
@@ -80,18 +80,18 @@ public final class FullTextColumnTypes {
     }
 
     @Override
-    public int jdbcType() {
-      return delegate.jdbcType();
+    public int getJdbcType() {
+      return delegate.getJdbcType();
     }
 
     @Override
-    public int size() {
-      return delegate.size();
+    public int getSize() {
+      return delegate.getSize();
     }
 
     @Override
-    public String ddlType(DdlDialect dialect) {
-      return delegate.ddlType(dialect);
+    public String getDdlTypeName(DdlDialect dialect) {
+      return delegate.getDdlTypeName(dialect);
     }
   }
 }

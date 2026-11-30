@@ -27,17 +27,17 @@ class SingleStoreVectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.SINGLESTORE;
   }
 
   @Override
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.unindexed;
   }
 
   @Override
-  protected String reportedType() {
+  protected String getReportedTypePrefix() {
     return null;
   }
 }

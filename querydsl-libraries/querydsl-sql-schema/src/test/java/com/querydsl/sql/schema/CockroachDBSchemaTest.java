@@ -28,12 +28,12 @@ class CockroachDBSchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.COCKROACHDB;
   }
 
   @Override
-  protected boolean metadata() {
+  protected boolean supportsMetadataChecks() {
     return false;
   }
 }

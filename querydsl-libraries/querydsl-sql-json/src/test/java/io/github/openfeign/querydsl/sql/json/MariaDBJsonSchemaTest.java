@@ -31,12 +31,12 @@ class MariaDBJsonSchemaTest extends AbstractJsonSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MARIADB;
   }
 
   @Override
-  protected String reportedJsonbType() {
+  protected String getReportedJsonbType() {
     return "longtext";
   }
 }
