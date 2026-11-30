@@ -19,13 +19,16 @@ import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.QueryModifiers;
+import com.querydsl.core.Tuple;
 import com.querydsl.core.dml.DeleteClause;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.ValidatingVisitor;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.SQLBindings;
+import com.querydsl.sql.SQLSerializer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -200,6 +203,42 @@ public abstract class AbstractSQLDeleteClause<C extends AbstractSQLDeleteClause<
     }
 
     return stmts.values();
+  }
+
+  /** Return the given projection for each deleted row, where the dialect supports RETURNING */
+  public <T> SQLReturning<T> returning(Expression<T> expr) {
+    var projection = SQLReturning.projection(expr);
+    return new SQLReturning<>(
+        () ->
+            executeReturning(
+                metadata,
+                entity,
+                () -> serializeReturning(projection),
+                projection,
+                () -> {
+                  if (batches.isEmpty()) {
+                    listeners.notifyDelete(entity, metadata);
+                  } else {
+                    listeners.notifyDeletes(entity, batches);
+                  }
+                }),
+        () -> createBindings(metadata, serializeReturning(projection)));
+  }
+
+  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
+    return returning(Projections.tuple(exprs));
+  }
+
+  protected List<SQLSerializer> serializeReturning(Expression<?> projection) {
+    List<SQLSerializer> rv = new ArrayList<>();
+    for (QueryMetadata batch : batches.isEmpty() ? List.<QueryMetadata>of(metadata) : batches) {
+      var returningMetadata = batch.clone();
+      returningMetadata.setProjection(projection);
+      var serializer = createSerializer();
+      serializer.serializeDelete(returningMetadata, entity);
+      rv.add(serializer);
+    }
+    return rv;
   }
 
   @Override

@@ -7,6 +7,8 @@ import fluentq.sql.InsertBase;
 import fluentq.sql.KeywordQuotingBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MergeBase;
+import fluentq.sql.OnConflictBase;
+import fluentq.sql.ReturningBase;
 import fluentq.sql.SQLiteTemplates;
 import fluentq.sql.SelectBase;
 import fluentq.sql.SubqueriesBase;
@@ -37,6 +39,12 @@ public class SQLiteSuiteTest extends AbstractSuite {
 
   @Nested
   class Merge extends MergeBase {}
+
+  @Nested
+  class OnConflict extends OnConflictBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

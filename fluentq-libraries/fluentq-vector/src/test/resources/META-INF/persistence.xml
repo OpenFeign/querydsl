@@ -58,6 +58,20 @@
         </properties>
     </persistence-unit>
 
+    <persistence-unit name="cockroachdb">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+        <class>fluentq.vector.Document</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:26257/fluentq?sslmode=disable"/>
+            <property name="jakarta.persistence.jdbc.user" value="root"/>
+            <property name="jakarta.persistence.jdbc.password" value=""/>
+            <property name="hibernate.dialect" value="org.hibernate.dialect.CockroachDialect"/>
+            <property name="hibernate.hbm2ddl.auto" value="create-drop"/>
+        </properties>
+    </persistence-unit>
+
     <persistence-unit name="mariadb">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
         <class>fluentq.vector.Document</class>
@@ -65,6 +79,19 @@
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="org.mariadb.jdbc.Driver"/>
             <property name="jakarta.persistence.jdbc.url" value="jdbc:mariadb://localhost:3307/fluentq"/>
+            <property name="jakarta.persistence.jdbc.user" value="fluentq"/>
+            <property name="jakarta.persistence.jdbc.password" value="fluentq"/>
+            <property name="hibernate.hbm2ddl.auto" value="create-drop"/>
+        </properties>
+    </persistence-unit>
+
+    <persistence-unit name="mysql">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+        <class>fluentq.vector.Document</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3309/fluentq"/>
             <property name="jakarta.persistence.jdbc.user" value="fluentq"/>
             <property name="jakarta.persistence.jdbc.password" value="fluentq"/>
             <property name="hibernate.hbm2ddl.auto" value="create-drop"/>

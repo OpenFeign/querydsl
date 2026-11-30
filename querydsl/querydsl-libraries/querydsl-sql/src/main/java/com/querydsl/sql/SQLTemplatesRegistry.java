@@ -47,6 +47,8 @@ public class SQLTemplatesRegistry {
       return DerbyTemplates.builder();
     } else if (name.startsWith("firebird")) {
       return FirebirdTemplates.builder();
+    } else if (name.equals("duckdb")) {
+      return DuckDBTemplates.builder();
     } else if (name.equals("h2")) {
       return H2Templates.builder();
     } else if (name.equals("hsql")) {
@@ -59,7 +61,9 @@ public class SQLTemplatesRegistry {
     } else if (name.equals("oracle")) {
       return OracleTemplates.builder();
     } else if (name.equals("postgresql")) {
-      return PostgreSQLTemplates.builder();
+      return isCockroachDB(md) ? CockroachDBTemplates.builder() : PostgreSQLTemplates.builder();
+    } else if (name.equals("singlestore")) {
+      return SingleStoreTemplates.builder();
     } else if (name.equals("sqlite")) {
       return SQLiteTemplates.builder();
     } else if (name.equals("turso")) {
@@ -75,6 +79,21 @@ public class SQLTemplatesRegistry {
           return new SQLTemplates(Keywords.DEFAULT, "\"", escape, quote, false);
         }
       };
+    }
+  }
+
+  private boolean isCockroachDB(DatabaseMetaData md) {
+    try {
+      var connection = md.getConnection();
+      if (connection == null || !connection.getAutoCommit()) {
+        return false;
+      }
+      try (var stmt = connection.createStatement();
+          var rs = stmt.executeQuery("select version()")) {
+        return rs.next() && rs.getString(1).contains("CockroachDB");
+      }
+    } catch (SQLException e) {
+      return false;
     }
   }
 

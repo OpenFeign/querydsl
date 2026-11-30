@@ -15,6 +15,7 @@
   <modules>
     <module>fluentq-apt</module>
     <module>fluentq-apt-test</module>
+    <module>fluentq-cassandra-codegen</module>
     <module>fluentq-codegen</module>
     <module>fluentq-codegen-utils</module>
     <module>fluentq-jpa-codegen</module>

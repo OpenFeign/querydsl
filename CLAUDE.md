@@ -84,6 +84,7 @@ cd querydsl-examples/querydsl-example-jpa-spring
   - `fluentq-jpa/`: JPA integration with Hibernate and EclipseLink support
   - `fluentq-sql/`: SQL query support for various databases
   - `fluentq-mongodb/`: MongoDB integration
+  - `fluentq-lucene/`: Apache Lucene 10 queries and index writes (compiled for Java 21)
   - `fluentq-collections/`: In-memory collections querying
   - `fluentq-r2dbc/`: R2DBC reactive database support
   - `fluentq-spatial/`: Spatial/GIS query extensions
@@ -180,4 +181,4 @@ docker run --rm -d -v $(pwd)/docs:/srv/jekyll -p 4000:4000 jekyll/jekyll:4.2.2 j
 - All doc files are Markdown with YAML front matter (`layout`, `title`, `parent`, `nav_order`)
 - Code examples should use `maven-compiler-plugin` with `annotationProcessorPaths`, not the old `apt-maven-plugin`
 - Use `{{ site.group_id }}` and `{{ site.querydsl_version }}` in dependency examples
-- Dropped modules (JDO, Lucene, Hibernate Search) should not be referenced
+- Dropped modules (JDO, Hibernate Search, and the old `querydsl-lucene3`/`4`/`5`) should not be referenced; Lucene is covered by `fluentq-lucene` (Lucene 10, Java 21)

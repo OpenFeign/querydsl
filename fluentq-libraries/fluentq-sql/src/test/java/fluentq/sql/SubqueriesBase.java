@@ -1,9 +1,11 @@
 package fluentq.sql;
 
 import static fluentq.core.Target.DERBY;
+import static fluentq.core.Target.DUCKDB;
 import static fluentq.core.Target.FIREBIRD;
 import static fluentq.core.Target.MARIADB;
 import static fluentq.core.Target.MYSQL;
+import static fluentq.core.Target.SINGLESTORE;
 import static fluentq.core.Target.SQLITE;
 import static fluentq.core.Target.SQLSERVER;
 import static fluentq.core.Target.TERADATA;
@@ -32,7 +34,7 @@ import org.junit.jupiter.api.Test;
 public abstract class SubqueriesBase extends AbstractBaseTest {
 
   @Test
-  @ExcludeIn({DERBY, FIREBIRD, SQLSERVER})
+  @ExcludeIn({DERBY, FIREBIRD, SQLSERVER, SINGLESTORE, DUCKDB})
   public void keys() {
     var employee2 = new QEmployee("employee2");
     var nameKey1 =
@@ -54,7 +56,7 @@ public abstract class SubqueriesBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({DERBY, FIREBIRD, SQLSERVER})
+  @ExcludeIn({DERBY, FIREBIRD, SQLSERVER, SINGLESTORE})
   public void list_in_query() {
     var employee2 = new QEmployee("employee2");
     query()
@@ -95,7 +97,7 @@ public abstract class SubqueriesBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({SQLITE, TURSO})
+  @ExcludeIn({SQLITE, TURSO, SINGLESTORE})
   public void subQuery_all() {
     query()
         .from(employee)
@@ -104,7 +106,7 @@ public abstract class SubqueriesBase extends AbstractBaseTest {
   }
 
   @Test
-  @ExcludeIn({SQLITE, TURSO})
+  @ExcludeIn({SQLITE, TURSO, SINGLESTORE})
   public void subQuery_any() {
     query()
         .from(employee)
@@ -166,7 +168,7 @@ public abstract class SubqueriesBase extends AbstractBaseTest {
             .from(query().from(employee).select(employee.id), employee)
             .select(employee.id)
             .fetch();
-    assertThat(ids2).isEqualTo(ids1);
+    assertThat(ids2).containsExactlyInAnyOrderElementsOf(ids1);
   }
 
   @Test
@@ -177,7 +179,7 @@ public abstract class SubqueriesBase extends AbstractBaseTest {
             .from(query().from(employee).select(employee.id).as(employee))
             .select(employee.id)
             .fetch();
-    assertThat(ids2).isEqualTo(ids1);
+    assertThat(ids2).containsExactlyInAnyOrderElementsOf(ids1);
   }
 
   @Test

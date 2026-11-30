@@ -69,6 +69,7 @@ public class MySQLTemplates extends SQLTemplates {
     setNullsLast(null);
 
     setForShareSupported(true);
+    setLateralSupported(true);
     setForShareFlag(new QueryFlag(Position.END, LOCK_IN_SHARE_MODE));
 
     setPrecedence(Precedence.COMPARISON, Ops.EQ, Ops.EQ_IGNORE_CASE, Ops.NE);

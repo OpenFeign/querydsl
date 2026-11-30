@@ -50,6 +50,7 @@ public class FirebirdTemplates extends SQLTemplates {
   public FirebirdTemplates(char escape, boolean quote) {
     super(Keywords.FIREBIRD, "\"", escape, quote, false);
     setDummyTable("RDB$DATABASE");
+    setReturningSupported(DMLType.INSERT, DMLType.UPDATE, DMLType.DELETE);
     setUnionsWrapped(false);
     setWrapSelectParameters(true);
     setArraysSupported(false);

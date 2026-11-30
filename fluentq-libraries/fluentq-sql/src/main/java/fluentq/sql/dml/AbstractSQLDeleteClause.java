@@ -19,13 +19,16 @@ import fluentq.core.QueryFlag;
 import fluentq.core.QueryFlag.Position;
 import fluentq.core.QueryMetadata;
 import fluentq.core.QueryModifiers;
+import fluentq.core.Tuple;
 import fluentq.core.dml.DeleteClause;
 import fluentq.core.types.Expression;
 import fluentq.core.types.Predicate;
+import fluentq.core.types.Projections;
 import fluentq.core.types.ValidatingVisitor;
 import fluentq.sql.Configuration;
 import fluentq.sql.RelationalPath;
 import fluentq.sql.SQLBindings;
+import fluentq.sql.SQLSerializer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -199,6 +202,42 @@ public abstract class AbstractSQLDeleteClause<C extends AbstractSQLDeleteClause<
     }
 
     return stmts.values();
+  }
+
+  /** Return the given projection for each deleted row, where the dialect supports RETURNING */
+  public <T> SQLReturning<T> returning(Expression<T> expr) {
+    var projection = SQLReturning.projection(expr);
+    return new SQLReturning<>(
+        () ->
+            executeReturning(
+                metadata,
+                entity,
+                () -> serializeReturning(projection),
+                projection,
+                () -> {
+                  if (batches.isEmpty()) {
+                    listeners.notifyDelete(entity, metadata);
+                  } else {
+                    listeners.notifyDeletes(entity, batches);
+                  }
+                }),
+        () -> createBindings(metadata, serializeReturning(projection)));
+  }
+
+  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
+    return returning(Projections.tuple(exprs));
+  }
+
+  protected List<SQLSerializer> serializeReturning(Expression<?> projection) {
+    List<SQLSerializer> rv = new ArrayList<>();
+    for (QueryMetadata batch : batches.isEmpty() ? List.<QueryMetadata>of(metadata) : batches) {
+      var returningMetadata = batch.clone();
+      returningMetadata.setProjection(projection);
+      var serializer = createSerializer();
+      serializer.serializeDelete(returningMetadata, entity);
+      rv.add(serializer);
+    }
+    return rv;
   }
 
   @Override

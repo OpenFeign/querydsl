@@ -229,6 +229,7 @@ Configuration configuration = new Configuration(templates);
 fluentQ uses SQL dialects to customize the SQL serialization needed for
 different relational databases. The available dialects are:
 
+- `CockroachDBTemplates` (see [Querying CockroachDB]({{ site.baseurl }}/tutorials/cockroachdb))
 - `CUBRIDTemplates`
 - `DB2Templates`
 - `DerbyTemplates`
@@ -239,6 +240,7 @@ different relational databases. The available dialects are:
 - `MySQLTemplates`
 - `OracleTemplates`
 - `PostgreSQLTemplates`
+- `SingleStoreTemplates` (see [Querying SingleStore]({{ site.baseurl }}/tutorials/singlestore))
 - `SQLiteTemplates`
 - `SQLServerTemplates`
 - `SQLServer2005Templates`
@@ -341,6 +343,9 @@ queryFactory.select(customer.firstName, customer.lastName, company.name)
     .leftJoin(company).on(customer.company.eq(company))
     .fetch();
 ```
+
+For LATERAL joins, SQL arrays and TABLESAMPLE, see
+[LATERAL, Arrays and TABLESAMPLE]({{ site.baseurl }}/tutorials/sql-lateral-arrays-tablesample).
 
 ## Ordering
 
@@ -560,6 +565,81 @@ queryFactory.insert(survey)
     .populate(surveyBean, DefaultMapper.WITH_NULL_BINDINGS).execute();
 ```
 
+### Upsert with ON CONFLICT
+
+PostgreSQL and SQLite resolve unique-key conflicts with `INSERT ... ON CONFLICT`.
+Every insert clause exposes it through `onConflict(...)`, independent of the
+query factory in use:
+
+```java
+import static fluentq.sql.SQLExpressions.excluded;
+
+queryFactory.insert(survey)
+    .set(survey.id, 3)
+    .set(survey.name, "Hello")
+    .onConflict(survey.id)
+    .doUpdate()
+    .set(survey.name, excluded(survey.name))
+    .where(survey.name.ne(excluded(survey.name)))
+    .execute();
+```
+
+```sql
+insert into SURVEY (ID, NAME)
+values (?, ?)
+on conflict (ID) do update
+set NAME = excluded.NAME
+where SURVEY.NAME != excluded.NAME
+```
+
+`excluded(column)` refers to the row proposed for insertion, while plain columns
+in `set` values and in `where` refer to the existing row. `excluded` keeps the
+column type, so a counter column can be incremented with
+`item.hits.add(excluded(item.hits))`.
+`setExcluded(survey.name, survey.name2)` copies several columns from the
+excluded row at once.
+
+Skip conflicting rows instead of updating them:
+
+```java
+queryFactory.insert(survey)
+    .set(survey.id, 3)
+    .set(survey.name, "Hello")
+    .onConflict(survey.id)
+    .doNothing()
+    .execute();
+```
+
+Call `onConflict()` without columns to match any conflict. PostgreSQL accepts
+this only together with `doNothing()`.
+
+The conflict target can also be a partial unique index or, in PostgreSQL only,
+a named constraint:
+
+```java
+// on conflict (CODE) where ACTIVE = 1 do nothing
+insert.onConflict(item.code).where(item.active.eq(1)).doNothing();
+
+// on conflict on constraint SURVEY_PK do nothing
+insert.onConflictOnConstraint("SURVEY_PK").doNothing();
+```
+
+Constants in the index predicate are rendered as literals, since databases cannot
+match a partial index against bind parameters.
+
+`doNothing()` returns the insert clause. `doUpdate()` returns a builder with
+`execute()`, `getSQL()` and `end()`; `end()` returns the insert clause for
+`addBatch()`, `executeWithKeys()` and other insert methods. The `ON CONFLICT`
+part applies to every batch.
+
+Other dialects throw `UnsupportedOperationException` when the statement is
+serialized. A dialect declares support through
+`SQLTemplates.isOnConflictSupported()` and
+`SQLTemplates.isOnConflictOnConstraintSupported()`; templates extending
+`PostgreSQLTemplates` inherit both. On SQLite, an `INSERT ... SELECT` with
+`ON CONFLICT` needs a `WHERE` clause in the subquery (for example
+`where(Expressions.TRUE.isTrue())`) to avoid a parsing ambiguity.
+
 ### Update
 
 With where:
@@ -607,6 +687,56 @@ Without where:
 queryFactory.delete(survey)
     .execute();
 ```
+
+### Returning Modified Rows
+
+`returning(...)` on an insert, update or delete clause turns it into a
+statement that yields the affected rows. A single expression gives typed
+values, several expressions give `Tuple` rows, and `Projections` give
+constructor or bean results:
+
+```java
+List<Integer> ids = queryFactory.insert(survey)
+    .set(survey.id, 3)
+    .set(survey.name, "Hello")
+    .returning(survey.id)
+    .fetch();
+
+Tuple row = queryFactory.update(survey)
+    .set(survey.name, "S")
+    .where(survey.id.eq(3))
+    .returning(survey.id, survey.name.upper())
+    .fetchOne();
+
+List<IdName> deleted = queryFactory.delete(survey)
+    .where(survey.name.eq("S"))
+    .returning(Projections.constructor(IdName.class, survey.id, survey.name))
+    .fetch();
+```
+
+`fetch()`, `fetchOne()` and `fetchFirst()` each execute the statement, and
+`getSQL()` shows the SQL without running it. Dialects render the projection
+in their own syntax:
+
+| Dialect | INSERT | UPDATE | DELETE | Rendered as |
+|---|---|---|---|---|
+| PostgreSQL | yes | yes | yes | `... returning cols` |
+| SQLite 3.35+ | yes | yes | yes | `... returning cols` |
+| MariaDB 10.5+ | yes | no | yes | `... returning cols` |
+| Firebird | yes | yes | yes | `... returning cols` |
+| SQL Server | yes | yes | yes | `output inserted.cols` / `output deleted.cols` |
+| H2, DB2 | yes | yes | yes | `select cols from final table (...)` / `old table (...)` for DELETE |
+
+Other dialects, including MySQL, Oracle, HSQLDB, Derby and Turso, throw an
+`UnsupportedOperationException` when the statement is serialized. Use
+`SQLTemplates.isReturningSupported(DMLType)` to check the dialect up front.
+
+Batches cannot return result sets through JDBC `executeBatch`, so a batched
+clause with `returning(...)` runs one statement per batch item and
+concatenates the rows. For inserts, `setBatchToBulk(true)` renders a single
+multi-row `INSERT ... VALUES` statement where the dialect supports it. SQL
+Server rejects `OUTPUT` without `INTO` on tables that have triggers.
+`returning(...)` is not available on R2DBC clauses.
 
 ## Batch Support in DML Clauses
 

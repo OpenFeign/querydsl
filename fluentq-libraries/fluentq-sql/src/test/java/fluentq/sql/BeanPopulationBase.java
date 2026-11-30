@@ -13,6 +13,7 @@
  */
 package fluentq.sql;
 
+import static fluentq.core.Target.COCKROACHDB;
 import static fluentq.core.Target.CUBRID;
 import static fluentq.core.Target.DB2;
 import static fluentq.core.Target.DERBY;
@@ -31,7 +32,7 @@ import fluentq.sql.domain.QEmployee;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@ExcludeIn({CUBRID, DB2, DERBY, ORACLE, SQLSERVER, POSTGRESQL, TERADATA})
+@ExcludeIn({CUBRID, DB2, DERBY, ORACLE, SQLSERVER, POSTGRESQL, COCKROACHDB, TERADATA})
 public abstract class BeanPopulationBase extends AbstractBaseTest {
 
   private final QEmployee e = new QEmployee("e");

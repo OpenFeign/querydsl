@@ -107,17 +107,21 @@
     <derby.version>10.17.1.0</derby.version>
     <hsqldb.version>2.7.4</hsqldb.version>
     <h2.version>2.5.252</h2.version>
-    <postgresql.version>42.7.14</postgresql.version>
+    <postgresql.version>42.7.15</postgresql.version>
     <oracle.version>23.26.4.0.0</oracle.version>
     <mysql.version>26.10.0</mysql.version>
     <mariadb.version>4.0.0</mariadb.version>
-    <mssql.version>13.6.2.jre11</mssql.version>
+    <singlestore.version>1.2.12</singlestore.version>
+    <mssql.version>13.6.3.jre11</mssql.version>
     <cubrid.version>9.3.9.0002</cubrid.version>
     <sqlite.version>3.54.1.0</sqlite.version>
     <turso.version>0.8.3</turso.version>
+    <duckdb.version>2.0.1.0</duckdb.version>
     <teradata.version>13.10.00.35</teradata.version>
     <firebird.version>6.0.7</firebird.version>
     <mongodb.version>5.15.0</mongodb.version>
+    <lucene.version>10.6.0</lucene.version>
+    <cassandra-driver.version>4.19.4</cassandra-driver.version>
 
     <r2dbc.version>1.0.0.RELEASE</r2dbc.version>
     <r2dbc-mssql.version>1.0.7.RELEASE</r2dbc-mssql.version>
@@ -143,7 +147,7 @@
     <jmh.version>1.37</jmh.version>
     <kotlin.version>2.4.21</kotlin.version>
     <ksp.version>2.3.14</ksp.version>
-    <kctfork.version>0.14.0</kctfork.version>
+    <kctfork.version>0.15.0</kctfork.version>
     <kotlinpoet.version>2.4.0</kotlinpoet.version>
     <dokka.version>2.3.0</dokka.version>
     <scala.version>2.13.16</scala.version>
@@ -569,6 +573,18 @@
               <artifactId>java18</artifactId>
               <version>1.0</version>
               <type>signature</type>
+              <repositoryType>MAIN</repositoryType>
+            </DynamicDependency>
+            <DynamicDependency>
+              <groupId>org.apache.maven.surefire</groupId>
+              <artifactId>surefire-junit-platform</artifactId>
+              <version>${surefire.version}</version>
+              <repositoryType>PLUGIN</repositoryType>
+            </DynamicDependency>
+            <DynamicDependency>
+              <groupId>org.junit.vintage</groupId>
+              <artifactId>junit-vintage-engine</artifactId>
+              <version>${junit.version}</version>
               <repositoryType>MAIN</repositoryType>
             </DynamicDependency>
           </dynamicDependencies>
@@ -1029,16 +1045,8 @@
                   <packages>com.querydsl.sql*</packages>
                 </group>
                 <group>
-                  <title>Lucene 3</title>
-                  <packages>com.querydsl.lucene3*</packages>
-                </group>
-                <group>
-                  <title>Lucene 4</title>
-                  <packages>com.querydsl.lucene4*</packages>
-                </group>
-                <group>
-                  <title>Lucene 5</title>
-                  <packages>com.querydsl.lucene5*</packages>
+                  <title>Lucene</title>
+                  <packages>com.querydsl.lucene*</packages>
                 </group>
                 <group>
                   <title>Hibernate Search</title>
@@ -1047,6 +1055,10 @@
                 <group>
                   <title>Mongodb</title>
                   <packages>com.querydsl.mongodb*</packages>
+                </group>
+                <group>
+                  <title>Cassandra</title>
+                  <packages>com.querydsl.cassandra*</packages>
                 </group>
               </groups>
               <failOnError>false</failOnError>
@@ -1155,6 +1167,8 @@
                         com.querydsl.core.testutil.ReportingOnly,
                         fluentq.core.testutil.Database,
                         fluentq.core.testutil.MongoDB,
+                        fluentq.core.testutil.Cassandra,
+                        fluentq.core.testutil.CockroachDB,
                         fluentq.core.testutil.CUBRID,
                         fluentq.core.testutil.DB2,
                         fluentq.core.testutil.Derby,
@@ -1167,7 +1181,9 @@
                         fluentq.core.testutil.PostgreSQL,
                         fluentq.core.testutil.SQLite,
                         fluentq.core.testutil.Turso,
+                        fluentq.core.testutil.DuckDB,
                         fluentq.core.testutil.SQLServer,
+                        fluentq.core.testutil.SingleStore,
                         fluentq.core.testutil.SlowTest,
                         fluentq.core.testutil.Performance,
                         fluentq.core.testutil.ReportingOnly</excludedGroups>
@@ -1204,6 +1220,8 @@
                         com.querydsl.core.testutil.ReportingOnly,
                         fluentq.core.testutil.ExternalDatabase,
                         fluentq.core.testutil.MongoDB,
+                        fluentq.core.testutil.Cassandra,
+                        fluentq.core.testutil.CockroachDB,
                         fluentq.core.testutil.CUBRID,
                         fluentq.core.testutil.DB2,
                         fluentq.core.testutil.Firebird,
@@ -1212,6 +1230,7 @@
                         fluentq.core.testutil.Oracle,
                         fluentq.core.testutil.PostgreSQL,
                         fluentq.core.testutil.SQLServer,
+                        fluentq.core.testutil.SingleStore,
                         fluentq.core.testutil.SlowTest,
                         fluentq.core.testutil.Performance,
                         fluentq.core.testutil.ReportingOnly</excludedGroups>

@@ -32,12 +32,27 @@ import fluentq.core.types.dsl.StringExpression;
 import fluentq.core.types.dsl.TimeExpression;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Set;
 
 /**
  * @author tiwe
  */
 public class MatchingFiltersFactory {
+
+  private static final Set<Target> TARGETS_WITHOUT_WEEK_FILTER =
+      EnumSet.of(
+          Target.SQLSERVER,
+          Target.MYSQL,
+          Target.MARIADB,
+          Target.SINGLESTORE,
+          Target.CUBRID,
+          Target.POSTGRESQL,
+          Target.COCKROACHDB,
+          Target.DUCKDB,
+          Target.H2,
+          Target.HSQLDB);
 
   private final FluentQModule module;
 
@@ -99,13 +114,7 @@ public class MatchingFiltersFactory {
       rv.add(expr.dayOfWeek().eq(other.dayOfWeek()));
       rv.add(expr.dayOfYear().eq(other.dayOfYear()));
 
-      if (!target.equals(Target.SQLSERVER)
-          && !target.equals(Target.MYSQL)
-          && !target.equals(Target.MARIADB)
-          && !target.equals(Target.CUBRID)
-          && !target.equals(Target.POSTGRESQL)
-          && !target.equals(Target.H2)
-          && !target.equals(Target.HSQLDB)) {
+      if (!TARGETS_WITHOUT_WEEK_FILTER.contains(target)) {
         rv.add(expr.week().eq(other.week()));
       }
     }
@@ -140,13 +149,7 @@ public class MatchingFiltersFactory {
       rv.add(expr.dayOfWeek().eq(other.dayOfWeek()));
       rv.add(expr.dayOfYear().eq(other.dayOfYear()));
 
-      if (!target.equals(Target.SQLSERVER)
-          && !target.equals(Target.MYSQL)
-          && !target.equals(Target.MARIADB)
-          && !target.equals(Target.CUBRID)
-          && !target.equals(Target.POSTGRESQL)
-          && !target.equals(Target.H2)
-          && !target.equals(Target.HSQLDB)) {
+      if (!TARGETS_WITHOUT_WEEK_FILTER.contains(target)) {
         rv.add(expr.week().eq(other.week()));
       }
     }

@@ -8,6 +8,7 @@ import fluentq.sql.InsertBase;
 import fluentq.sql.KeywordQuotingBase;
 import fluentq.sql.LikeEscapeBase;
 import fluentq.sql.MergeBase;
+import fluentq.sql.ReturningBase;
 import fluentq.sql.SelectBase;
 import fluentq.sql.SubqueriesBase;
 import fluentq.sql.TypesBase;
@@ -37,6 +38,9 @@ public class FirebirdSuiteTest extends AbstractSuite {
 
   @Nested
   class Merge extends MergeBase {}
+
+  @Nested
+  class Returning extends ReturningBase {}
 
   @Nested
   class Select extends SelectBase {}

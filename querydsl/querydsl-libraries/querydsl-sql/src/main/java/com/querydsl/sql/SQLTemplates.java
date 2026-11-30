@@ -13,6 +13,7 @@
  */
 package com.querydsl.sql;
 
+import com.querydsl.core.JoinExpression;
 import com.querydsl.core.JoinType;
 import com.querydsl.core.QueryException;
 import com.querydsl.core.QueryFlag;
@@ -31,6 +32,7 @@ import com.querydsl.sql.dml.SQLInsertBatch;
 import com.querydsl.sql.dml.SQLMergeUsingCase;
 import com.querydsl.sql.types.Type;
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,9 +40,11 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code SQLTemplates} extends {@link Templates} to provides SQL specific extensions and acts as
@@ -242,9 +246,25 @@ public class SQLTemplates extends Templates {
 
   private boolean arraysSupported = true;
 
+  private boolean lateralSupported = false;
+
+  private boolean tableSampleSupported = false;
+
+  private boolean tableSampleBeforeAlias = false;
+
   private boolean forShareSupported = false;
 
   private boolean batchToBulkSupported = true;
+
+  private final Set<DMLType> returningSupported = EnumSet.noneOf(DMLType.class);
+
+  private String returning = "\nreturning ";
+
+  private boolean returningViaDataChangeTable = false;
+
+  private boolean onConflictSupported = false;
+
+  private boolean onConflictOnConstraintSupported = false;
 
   private int listMaxSize = 0;
 
@@ -281,6 +301,7 @@ public class SQLTemplates extends Templates {
     this.requiresSchemaInWhere = requiresSchemaInWhere;
 
     add(SQLOps.ALL, "{0}.*");
+    setPrecedence(-1, SQLArrayOps.values());
 
     // flags
     add(SQLOps.WITH_ALIAS, "{0} as {1}", 0);
@@ -786,6 +807,46 @@ public class SQLTemplates extends Templates {
     return arraysSupported;
   }
 
+  public final boolean isLateralSupported() {
+    return lateralSupported;
+  }
+
+  public final boolean isTableSampleBeforeAlias() {
+    return tableSampleBeforeAlias;
+  }
+
+  public void serializeLateralJoin(JoinExpression join, SQLSerializer context) {
+    if (!lateralSupported) {
+      throw new UnsupportedOperationException(
+          getClass().getSimpleName() + " does not support LATERAL joins");
+    }
+    var type = join.getType();
+    if (type == JoinType.RIGHTJOIN || type == JoinType.FULLJOIN) {
+      throw new IllegalArgumentException("LATERAL applies only to inner, left and cross joins");
+    }
+    context.append(getJoinSymbol(type)).append("lateral ");
+    context.handleJoinTarget(join);
+    if (join.getCondition() != null) {
+      context.append(getOn()).handle(join.getCondition());
+    } else if (type != JoinType.DEFAULT) {
+      context.append(getOn()).append("1 = 1");
+    }
+  }
+
+  public String getTableSample(TableSampleMethod method, BigDecimal percent, @Nullable Long seed) {
+    if (!tableSampleSupported) {
+      throw new UnsupportedOperationException(
+          getClass().getSimpleName() + " does not support TABLESAMPLE");
+    }
+    var clause =
+        " tablesample "
+            + method.name().toLowerCase(Locale.ENGLISH)
+            + " ("
+            + percent.toPlainString()
+            + ")";
+    return seed == null ? clause : clause + " repeatable (" + seed + ")";
+  }
+
   public final int getListMaxSize() {
     return listMaxSize;
   }
@@ -796,6 +857,22 @@ public class SQLTemplates extends Templates {
 
   public final boolean isBatchToBulkSupported() {
     return batchToBulkSupported;
+  }
+
+  public boolean isReturningSupported(DMLType type) {
+    return returningSupported.contains(type);
+  }
+
+  public final String getReturning() {
+    return returning;
+  }
+
+  public final boolean isOnConflictSupported() {
+    return onConflictSupported;
+  }
+
+  public final boolean isOnConflictOnConstraintSupported() {
+    return onConflictOnConstraintSupported;
   }
 
   public final QueryFlag getForShareFlag() {
@@ -1007,6 +1084,29 @@ public class SQLTemplates extends Templates {
 
     if (!metadata.getFlags().isEmpty()) {
       context.serialize(Position.END, metadata.getFlags());
+    }
+  }
+
+  public void serializeReturningStart(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {
+    if (returningViaDataChangeTable) {
+      context.append(select);
+      context.serializeReturningList(returning, null);
+      context.append(from);
+      context.append(type == DMLType.DELETE ? "old table (" : "final table (");
+    }
+  }
+
+  public void serializeReturningInline(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {}
+
+  public void serializeReturningEnd(
+      DMLType type, List<? extends Expression<?>> returning, SQLSerializer context) {
+    if (returningViaDataChangeTable) {
+      context.append(")");
+    } else {
+      context.append(this.returning);
+      context.serializeReturningList(returning, null);
     }
   }
 
@@ -1244,6 +1344,18 @@ public class SQLTemplates extends Templates {
     this.arraysSupported = b;
   }
 
+  protected void setLateralSupported(boolean b) {
+    this.lateralSupported = b;
+  }
+
+  protected void setTableSampleSupported(boolean b) {
+    this.tableSampleSupported = b;
+  }
+
+  protected void setTableSampleBeforeAlias(boolean b) {
+    this.tableSampleBeforeAlias = b;
+  }
+
   protected void setListMaxSize(int i) {
     listMaxSize = i;
   }
@@ -1258,6 +1370,27 @@ public class SQLTemplates extends Templates {
 
   protected void setBatchToBulkSupported(boolean b) {
     this.batchToBulkSupported = b;
+  }
+
+  protected void setReturningSupported(DMLType... types) {
+    returningSupported.clear();
+    returningSupported.addAll(Arrays.asList(types));
+  }
+
+  protected void setReturning(String returning) {
+    this.returning = returning;
+  }
+
+  protected void setReturningViaDataChangeTable(boolean b) {
+    this.returningViaDataChangeTable = b;
+  }
+
+  protected void setOnConflictSupported(boolean b) {
+    this.onConflictSupported = b;
+  }
+
+  protected void setOnConflictOnConstraintSupported(boolean b) {
+    this.onConflictOnConstraintSupported = b;
   }
 
   protected void setForShareFlag(QueryFlag flag) {

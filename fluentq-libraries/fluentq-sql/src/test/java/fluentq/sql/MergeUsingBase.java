@@ -14,6 +14,7 @@
 package fluentq.sql;
 
 import static fluentq.core.Target.DB2;
+import static fluentq.core.Target.DUCKDB;
 import static fluentq.core.Target.H2;
 import static fluentq.core.Target.POSTGRESQL;
 import static fluentq.core.Target.SQLSERVER;
@@ -51,7 +52,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using() {
     var usingSubqueryAlias = new QSurvey("USING_SUBSELECT");
     var merge =
@@ -78,7 +79,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using_insert() {
     var usingSubqueryAlias = new QSurvey("USING_SUBSELECT");
     var merge =
@@ -98,7 +99,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using_delete() {
     var usingSubqueryAlias = new QSurvey("USING_SUBSELECT");
     var merge =
@@ -112,7 +113,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using_update() {
     var usingSubqueryAlias = new QSurvey("USING_SUBSELECT");
     var merge =
@@ -130,7 +131,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using_extra_filter() {
     var usingSubqueryAlias = new QSurvey("USING_SUBSELECT");
     var merge =
@@ -145,7 +146,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using_direct_table_with_alias() {
     var merge =
         merge(survey).using(employee).on(survey.id.eq(employee.id)).whenMatched().thenDelete();
@@ -154,7 +155,7 @@ public class MergeUsingBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL})
+  @IncludeIn({DB2, SQLSERVER, H2, POSTGRESQL, DUCKDB})
   public void merge_with_using_direct_table_no_alias() {
     var merge =
         merge(survey)

@@ -18,11 +18,13 @@ import fluentq.core.JoinType;
 import fluentq.core.QueryFlag;
 import fluentq.core.QueryFlag.Position;
 import fluentq.core.QueryMetadata;
+import fluentq.core.Tuple;
 import fluentq.core.dml.InsertClause;
 import fluentq.core.types.ConstantImpl;
 import fluentq.core.types.Expression;
 import fluentq.core.types.ParamExpression;
 import fluentq.core.types.Path;
+import fluentq.core.types.Projections;
 import fluentq.core.types.SubQueryExpression;
 import fluentq.core.util.CollectionUtils;
 import fluentq.core.util.ResultSetAdapter;
@@ -79,6 +81,8 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
   protected transient List<Object> constants;
 
   protected transient boolean batchToBulk;
+
+  @Nullable private SQLOnConflict<C> onConflict;
 
   public AbstractSQLInsertClause(
       Connection connection,
@@ -175,6 +179,27 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
     return (C) this;
   }
 
+  /** Without columns any conflict matches; PostgreSQL accepts this only with DO NOTHING. */
+  public SQLOnConflict<C> onConflict(Path<?>... columns) {
+    return new SQLOnConflict<>((C) this, Arrays.asList(columns), null);
+  }
+
+  public SQLOnConflict<C> onConflictOnConstraint(String constraint) {
+    return new SQLOnConflict<>((C) this, Collections.emptyList(), constraint);
+  }
+
+  C setOnConflict(SQLOnConflict<C> onConflict) {
+    this.onConflict = onConflict;
+    return (C) this;
+  }
+
+  @Override
+  protected SQLSerializer createSerializer() {
+    var serializer = super.createSerializer();
+    serializer.setOnConflict(onConflict);
+    return serializer;
+  }
+
   /**
    * Execute the clause and return the generated key with the type of the given path. If no rows
    * were created, null is returned, otherwise the key of the first row is returned.
@@ -255,6 +280,62 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
       }
       reset();
     }
+  }
+
+  /** Return the given projection for each inserted row, where the dialect supports RETURNING */
+  public <T> SQLReturning<T> returning(Expression<T> expr) {
+    var projection = SQLReturning.projection(expr);
+    return new SQLReturning<>(
+        () ->
+            executeReturning(
+                metadata,
+                entity,
+                () -> serializeReturning(projection),
+                projection,
+                () -> {
+                  if (batches.isEmpty()) {
+                    listeners.notifyInsert(entity, metadata, columns, values, subQuery);
+                  } else {
+                    listeners.notifyInserts(entity, metadata, batches);
+                  }
+                }),
+        () -> createBindings(metadata, serializeReturning(projection)));
+  }
+
+  public SQLReturning<Tuple> returning(Expression<?>... exprs) {
+    return returning(Projections.tuple(exprs));
+  }
+
+  protected List<SQLSerializer> serializeReturning(Expression<?> projection) {
+    var returningMetadata = metadata.clone();
+    returningMetadata.setProjection(projection);
+    List<SQLSerializer> rv = new ArrayList<>();
+    if (batches.isEmpty()) {
+      var serializer = createSerializer();
+      if (subQueryBuilder != null) {
+        serializer.serializeInsert(
+            returningMetadata,
+            entity,
+            columns,
+            Collections.emptyList(),
+            subQueryBuilder.select(values.toArray(new Expression[0])).clone());
+      } else {
+        serializer.serializeInsert(returningMetadata, entity, columns, values, subQuery);
+      }
+      rv.add(serializer);
+    } else if (batchToBulk) {
+      var serializer = createSerializer();
+      serializer.serializeInsert(returningMetadata, entity, batches);
+      rv.add(serializer);
+    } else {
+      for (SQLInsertBatch batch : batches) {
+        var serializer = createSerializer();
+        serializer.serializeInsert(
+            returningMetadata, entity, batch.getColumns(), batch.getValues(), batch.getSubQuery());
+        rv.add(serializer);
+      }
+    }
+    return rv;
   }
 
   protected PreparedStatement createStatement(boolean withKeys) throws SQLException {

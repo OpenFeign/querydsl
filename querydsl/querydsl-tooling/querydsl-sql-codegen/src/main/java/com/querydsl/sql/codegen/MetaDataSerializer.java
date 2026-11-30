@@ -33,6 +33,8 @@ import com.querydsl.codegen.utils.model.Types;
 import com.querydsl.sql.ColumnMetadata;
 import com.querydsl.sql.ForeignKey;
 import com.querydsl.sql.PrimaryKey;
+import com.querydsl.sql.RelationalPathBase;
+import com.querydsl.sql.SQLArrayPath;
 import com.querydsl.sql.codegen.support.ForeignKeyData;
 import com.querydsl.sql.codegen.support.InverseForeignKeyData;
 import com.querydsl.sql.codegen.support.KeyData;
@@ -61,6 +63,9 @@ import java.util.Set;
  */
 @Deprecated
 public class MetaDataSerializer extends DefaultEntitySerializer {
+
+  /** Property data key for a path type that replaces the default one of the column */
+  public static final String PATH_TYPE = "PATH_TYPE";
 
   private static final Map<Integer, String> typeConstants = new HashMap<>();
 
@@ -254,6 +259,11 @@ public class MetaDataSerializer extends DefaultEntitySerializer {
 
     writer.imports(ColumnMetadata.class, java.sql.Types.class);
 
+    if (hasSQLArrayFactory()
+        && model.getProperties().stream().anyMatch(property -> isArray(property.getType()))) {
+      writer.imports(SQLArrayPath.class);
+    }
+
     if (!entityPathType.getPackage().equals(ColumnMetadata.class.getPackage())) {
       writer.imports(entityPathType);
     }
@@ -385,6 +395,7 @@ public class MetaDataSerializer extends DefaultEntitySerializer {
         serializeForeignKeys(model, writer, inverseForeignKeys, true);
       }
     }
+    serializeAdditionalFields(model, writer);
   }
 
   @Override
@@ -401,6 +412,48 @@ public class MetaDataSerializer extends DefaultEntitySerializer {
     } else {
       super.customField(model, field, config, writer);
     }
+  }
+
+  @Override
+  protected void serialize(
+      EntityType model,
+      Property field,
+      Type type,
+      CodeWriter writer,
+      String factoryMethod,
+      String... args)
+      throws IOException {
+    if (field.getData().get(PATH_TYPE) instanceof Type pathType) {
+      writer.publicFinal(
+          pathType,
+          field.getEscapedName(),
+          NEW + writer.getRawName(pathType) + "(forProperty(\"" + field.getName() + "\"))");
+    } else if ("createSimple".equals(factoryMethod)
+        && isArray(field.getType())
+        && hasSQLArrayFactory()) {
+      var arrayType =
+          new ClassType(SQLArrayPath.class, field.getType(), field.getType().getComponentType());
+      super.serialize(model, field, arrayType, writer, "createSQLArray", args);
+    } else {
+      super.serialize(model, field, type, writer, factoryMethod, args);
+    }
+  }
+
+  private void serializeAdditionalFields(EntityType model, CodeWriter writer) throws IOException {
+    if (model.getData().get(AdditionalField.class) != null) {
+      for (AdditionalField field : AdditionalField.of(model)) {
+        writer.publicFinal(field.type(), field.name(), field.value());
+      }
+    }
+  }
+
+  private boolean hasSQLArrayFactory() {
+    return RelationalPathBase.class.isAssignableFrom(entityPathType);
+  }
+
+  private static boolean isArray(Type type) {
+    var componentType = type.getComponentType();
+    return componentType != null && !componentType.isPrimitive();
   }
 
   private boolean hasEntityPathFactory(String methodName) {
