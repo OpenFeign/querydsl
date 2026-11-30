@@ -24,18 +24,19 @@ import com.querydsl.sql.PostgreSQLTemplates;
 import com.querydsl.sql.SQLQuery;
 import com.querydsl.sql.SQLTemplates;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
-import com.querydsl.sql.schema.StandardType;
+import com.querydsl.sql.schema.DdlGenerator;
+import com.querydsl.sql.schema.PortableSqlType;
 import com.querydsl.sql.schema.Table;
 import com.querydsl.sql.schema.UnsupportedDdlException;
 import com.querydsl.vector.VectorPath;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class VectorSchemaTest {
 
   @Test
-  void postgresql() {
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(embedding))
+  void rendersHnswIndexOnPostgreSQL() {
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(embedding))
         .containsExactly(
             """
             create table ddl_embedding (
@@ -48,8 +49,8 @@ class VectorSchemaTest {
   }
 
   @Test
-  void mariadb() {
-    assertThat(SchemaDdl.of(DdlDialect.MARIADB).create(embedding))
+  void rendersVectorIndexOnMariaDB() {
+    assertThat(DdlGenerator.of(DdlDialect.MARIADB).createStatements(embedding))
         .last()
         .isEqualTo(
             "create vector index ix_ddl_embedding_vector on ddl_embedding (`vector`)"
@@ -58,11 +59,11 @@ class VectorSchemaTest {
 
   @Test
   void mysqlHasVectorColumnsButNoVectorIndex() {
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(unindexed))
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(unindexed))
         .singleElement()
         .asString()
         .contains("vector vector(3) not null");
-    assertThatThrownBy(() -> SchemaDdl.of(DdlDialect.MYSQL).create(embedding))
+    assertThatThrownBy(() -> DdlGenerator.of(DdlDialect.MYSQL).createStatements(embedding))
         .isInstanceOf(UnsupportedDdlException.class)
         .hasMessage("MYSQL does not support vector indexes");
   }
@@ -74,14 +75,14 @@ class VectorSchemaTest {
           final VectorPath vector = column("vector", VectorColumnTypes.vector(2));
 
           {
-            index("ix_t", vector).using(VectorIndexMethod.INNER_PRODUCT);
+            index("ix_t", List.of(vector), index -> index.using(VectorIndexMethod.INNER_PRODUCT));
           }
         };
 
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(table))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(table))
         .last()
         .isEqualTo("create index ix_t on t using hnsw (vector vector_ip_ops)");
-    assertThatThrownBy(() -> SchemaDdl.of(DdlDialect.MARIADB).create(table))
+    assertThatThrownBy(() -> DdlGenerator.of(DdlDialect.MARIADB).createStatements(table))
         .isInstanceOf(UnsupportedDdlException.class)
         .hasMessage("MARIADB does not support inner product vector indexes");
   }
@@ -103,27 +104,27 @@ class VectorSchemaTest {
     var other =
         new DdlDialect() {
           @Override
-          public String name() {
+          public String getName() {
             return "OTHER";
           }
 
           @Override
-          public SQLTemplates templates() {
+          public SQLTemplates getDefaultTemplates() {
             return PostgreSQLTemplates.DEFAULT;
           }
 
           @Override
-          public String typeName(StandardType type, int size, int digits) {
+          public String renderTypeName(PortableSqlType type, int size, int digits) {
             return "int";
           }
 
           @Override
-          public String identityColumn(String typeName) {
+          public String appendIdentityClause(String typeName) {
             return typeName;
           }
         };
 
-    assertThatThrownBy(() -> VectorColumnTypes.vector(3).ddlType(other))
+    assertThatThrownBy(() -> VectorColumnTypes.vector(3).getDdlTypeName(other))
         .isInstanceOf(UnsupportedDdlException.class)
         .hasMessage("OTHER does not support vector columns");
   }

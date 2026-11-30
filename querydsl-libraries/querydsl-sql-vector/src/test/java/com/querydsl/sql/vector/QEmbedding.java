@@ -18,6 +18,7 @@ import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.sql.PrimaryKey;
 import com.querydsl.sql.schema.Table;
 import com.querydsl.vector.VectorPath;
+import java.util.List;
 
 public class QEmbedding extends Table<Tuple> {
 
@@ -34,7 +35,10 @@ public class QEmbedding extends Table<Tuple> {
   public QEmbedding(String variable, boolean indexed) {
     super(Tuple.class, variable, null, "ddl_embedding");
     if (indexed) {
-      index("ix_ddl_embedding_vector", vector).using(VectorIndexMethod.COSINE);
+      index(
+          "ix_ddl_embedding_vector",
+          List.of(vector),
+          index -> index.using(VectorIndexMethod.COSINE));
     }
   }
 }

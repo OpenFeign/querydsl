@@ -30,7 +30,7 @@ import java.io.ObjectOutputStream;
 import java.sql.Types;
 import org.junit.jupiter.api.Test;
 
-class SchemaReaderTest {
+class QueryTypeSchemaReaderTest {
 
   public static class QNoInstance extends Table<Tuple> {
 
@@ -41,22 +41,22 @@ class SchemaReaderTest {
     }
   }
 
-  static class QHidden extends Table<Tuple> {
+  static class QNotInstantiable extends Table<Tuple> {
 
     final NumberPath<Long> id = bigint("id");
 
-    QHidden(String variable) {
+    QNotInstantiable(String variable) {
       super(Tuple.class, variable, null, "hidden");
     }
   }
 
-  static class QDangling extends Table<Tuple> {
+  static class QReferencesConstructibleTarget extends Table<Tuple> {
 
     final NumberPath<Long> ref = bigint("ref");
 
     final ForeignKey<Tuple> fk = foreignKey("fk_dangling", ref, QNoInstance.class, "id");
 
-    QDangling() {
+    QReferencesConstructibleTarget() {
       super(Tuple.class, "dangling", null, "dangling");
     }
   }
@@ -65,7 +65,7 @@ class SchemaReaderTest {
 
     final NumberPath<Long> ref = bigint("ref");
 
-    final ForeignKey<Tuple> fk = foreignKey("fk_unreachable", ref, QHidden.class, "id");
+    final ForeignKey<Tuple> fk = foreignKey("fk_unreachable", ref, QNotInstantiable.class, "id");
 
     QUnreachable() {
       super(Tuple.class, "unreachable", null, "unreachable");
@@ -84,29 +84,37 @@ class SchemaReaderTest {
     }
   }
 
+  static class QColumnNameTarget extends Table<Tuple> {
+
+    final NumberPath<Long> ref = bigint("ref");
+
+    final ForeignKey<QLegacyAccount> fk =
+        foreignKey("fk_column_name", ref, QLegacyAccount.class, "ACCOUNT_ID");
+
+    QColumnNameTarget() {
+      super(Tuple.class, "column_name", null, "column_name");
+    }
+  }
+
   @Test
-  void keyedBySchemaAndTable() {
-    var schema = SchemaReader.read(customer, order);
+  void resolvedSchemaIsKeyedBySchemaAndTable() {
+    var schema = QueryTypeSchemaReader.read(customer, order);
 
     assertThat(schema.getTable(new SchemaAndTable("public", "ddl_orders")))
-        .extracting(TableModel::getSchemaAndTable)
+        .extracting(ResolvedTable::schemaAndTable)
         .isEqualTo(order.getSchemaAndTable());
     assertThat(schema.getTables())
-        .extracting(TableModel::getSchemaAndTable)
+        .extracting(ResolvedTable::schemaAndTable)
         .containsExactly(customer.getSchemaAndTable(), order.getSchemaAndTable());
   }
 
   @Test
-  void aliasInstancesDescribeTheSameTable() {
+  void aliasInstancesAreRejectedAsDuplicateTable() {
     var alias = new QOrder("o2");
 
-    assertThat(alias.getDefinition().getColumns())
-        .extracting(ColumnDefinition::getName)
-        .containsExactly("id", "customer_id", "status", "total", "created_at");
-    assertThat(alias.getDefinition().getColumns())
-        .extracting(ColumnDefinition::getProperty)
-        .containsExactly("id", "customerId", "status", "total", "createdAt");
-    assertThatThrownBy(() -> SchemaReader.read(order, alias))
+    assertThat(alias.getDeclaration().getColumns())
+        .containsOnlyKeys("id", "customer_id", "status", "total", "created_at");
+    assertThatThrownBy(() -> QueryTypeSchemaReader.read(order, alias))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageStartingWith("Duplicate table");
   }
@@ -130,39 +138,49 @@ class SchemaReaderTest {
 
   @Test
   void foreignKeyTargetPropertyResolvesToColumnOfClassicQClass() {
-    var payment = SchemaReader.read(new QPayment("p")).getTables().get(0);
+    var payment = QueryTypeSchemaReader.read(new QPayment("p")).getTables().get(0);
 
-    assertThat(payment.getForeignKeys())
+    assertThat(payment.foreignKeys())
         .singleElement()
         .satisfies(
             fk -> {
-              assertThat(fk.getColumns()).containsExactly("account_ref");
-              assertThat(fk.getTarget()).isEqualTo(legacyAccount.getSchemaAndTable());
-              assertThat(fk.getTargetColumns()).containsExactly("ACCOUNT_ID");
+              assertThat(fk.columnNames()).containsExactly("account_ref");
+              assertThat(fk.targetTable()).isEqualTo(legacyAccount.getSchemaAndTable());
+              assertThat(fk.targetColumnNames()).containsExactly("ACCOUNT_ID");
             });
   }
 
   @Test
-  void foreignKeyTargetWithoutStaticInstanceIsConstructed() {
-    var dangling = SchemaReader.read(new QDangling()).getTables().get(0);
+  void foreignKeyTargetMustBeAPropertyName() {
+    assertThatThrownBy(() -> QueryTypeSchemaReader.read(new QColumnNameTarget()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "Foreign key fk_column_name references unknown property ACCOUNT_ID of "
+                + QLegacyAccount.class.getName());
+  }
 
-    assertThat(dangling.getForeignKeys().get(0).getTarget())
+  @Test
+  void foreignKeyTargetWithoutStaticInstanceIsConstructed() {
+    var dangling =
+        QueryTypeSchemaReader.read(new QReferencesConstructibleTarget()).getTables().get(0);
+
+    assertThat(dangling.foreignKeys().get(0).targetTable())
         .isEqualTo(new SchemaAndTable(null, "no_instance"));
   }
 
   @Test
   void unreachableTargetFailsFast() {
-    assertThatThrownBy(() -> SchemaReader.read(new QUnreachable()))
+    assertThatThrownBy(() -> QueryTypeSchemaReader.read(new QUnreachable()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
             "Foreign key fk_unreachable targets "
-                + QHidden.class.getName()
+                + QNotInstantiable.class.getName()
                 + ", which has neither a public static instance nor a public (String) constructor");
   }
 
   @Test
   void unknownTargetPropertyFailsFast() {
-    assertThatThrownBy(() -> SchemaReader.read(new QTypo()))
+    assertThatThrownBy(() -> QueryTypeSchemaReader.read(new QTypo()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
             "Foreign key fk_typo references unknown property identifier of "
@@ -177,30 +195,30 @@ class SchemaReaderTest {
               addMetadata(createNumber("id", Long.class), ColumnMetadata.named("ID"));
         };
 
-    assertThatThrownBy(() -> SchemaReader.read(untyped))
+    assertThatThrownBy(() -> QueryTypeSchemaReader.read(untyped))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("has no JDBC type");
   }
 
   @Test
   void classicQClassWithVendorTypeFailsFast() {
-    var vendor =
+    var vendorTypedTable =
         new RelationalPathBase<Tuple>(Tuple.class, "v", null, "vendor") {
           final NumberPath<Long> id =
               addMetadata(
                   createNumber("id", Long.class), ColumnMetadata.named("ID").ofType(Types.OTHER));
         };
 
-    assertThatThrownBy(() -> SchemaReader.read(vendor))
+    assertThatThrownBy(() -> QueryTypeSchemaReader.read(vendorTypedTable))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("without a portable DDL type");
   }
 
   @Test
-  void definitionsAreSerializable() throws Exception {
+  void resolvedSchemaIsSerializable() throws Exception {
     var bytes = new ByteArrayOutputStream();
     try (var out = new ObjectOutputStream(bytes)) {
-      out.writeObject(SchemaReader.read(customer, order));
+      out.writeObject(QueryTypeSchemaReader.read(customer, order));
     }
 
     assertThat(bytes.size()).isPositive();

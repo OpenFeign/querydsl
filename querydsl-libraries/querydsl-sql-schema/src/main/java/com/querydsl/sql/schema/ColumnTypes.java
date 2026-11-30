@@ -36,73 +36,76 @@ public final class ColumnTypes {
   private ColumnTypes() {}
 
   public static ColumnType<NumberPath<Short>> smallint() {
-    return of(StandardType.SMALLINT, Short.class, Types.SMALLINT);
+    return unsizedColumnType(PortableSqlType.SMALLINT, Short.class, Types.SMALLINT);
   }
 
   public static ColumnType<NumberPath<Integer>> integer() {
-    return of(StandardType.INTEGER, Integer.class, Types.INTEGER);
+    return unsizedColumnType(PortableSqlType.INTEGER, Integer.class, Types.INTEGER);
   }
 
   public static ColumnType<NumberPath<Long>> bigint() {
-    return of(StandardType.BIGINT, Long.class, Types.BIGINT);
+    return unsizedColumnType(PortableSqlType.BIGINT, Long.class, Types.BIGINT);
   }
 
   public static ColumnType<NumberPath<BigDecimal>> decimal(int precision, int scale) {
     return new StandardColumnType<>(
-        StandardType.DECIMAL, BigDecimal.class, Types.DECIMAL, precision, scale);
+        PortableSqlType.DECIMAL, BigDecimal.class, Types.DECIMAL, precision, scale);
   }
 
   public static ColumnType<NumberPath<Float>> real() {
-    return of(StandardType.REAL, Float.class, Types.REAL);
+    return unsizedColumnType(PortableSqlType.REAL, Float.class, Types.REAL);
   }
 
   public static ColumnType<NumberPath<Double>> doublePrecision() {
-    return of(StandardType.DOUBLE, Double.class, Types.DOUBLE);
+    return unsizedColumnType(PortableSqlType.DOUBLE, Double.class, Types.DOUBLE);
   }
 
   public static ColumnType<BooleanPath> bool() {
-    return of(StandardType.BOOLEAN, Boolean.class, Types.BOOLEAN);
+    return unsizedColumnType(PortableSqlType.BOOLEAN, Boolean.class, Types.BOOLEAN);
   }
 
   public static ColumnType<StringPath> character(int length) {
-    return new StandardColumnType<>(StandardType.CHAR, String.class, Types.CHAR, length, 0);
+    return new StandardColumnType<>(PortableSqlType.CHAR, String.class, Types.CHAR, length, 0);
   }
 
   public static ColumnType<StringPath> varchar(int length) {
-    return new StandardColumnType<>(StandardType.VARCHAR, String.class, Types.VARCHAR, length, 0);
+    return new StandardColumnType<>(
+        PortableSqlType.VARCHAR, String.class, Types.VARCHAR, length, 0);
   }
 
   public static ColumnType<StringPath> text() {
-    return of(StandardType.TEXT, String.class, Types.LONGVARCHAR);
+    return unsizedColumnType(PortableSqlType.TEXT, String.class, Types.LONGVARCHAR);
   }
 
   public static ColumnType<DatePath<LocalDate>> date() {
-    return of(StandardType.DATE, LocalDate.class, Types.DATE);
+    return unsizedColumnType(PortableSqlType.DATE, LocalDate.class, Types.DATE);
   }
 
   public static ColumnType<TimePath<LocalTime>> time() {
-    return of(StandardType.TIME, LocalTime.class, Types.TIME);
+    return unsizedColumnType(PortableSqlType.TIME, LocalTime.class, Types.TIME);
   }
 
   public static ColumnType<DateTimePath<LocalDateTime>> timestamp() {
-    return of(StandardType.TIMESTAMP, LocalDateTime.class, Types.TIMESTAMP);
+    return unsizedColumnType(PortableSqlType.TIMESTAMP, LocalDateTime.class, Types.TIMESTAMP);
   }
 
   public static ColumnType<DateTimePath<OffsetDateTime>> timestampWithTimeZone() {
-    return of(
-        StandardType.TIMESTAMP_WITH_TIME_ZONE, OffsetDateTime.class, Types.TIMESTAMP_WITH_TIMEZONE);
+    return unsizedColumnType(
+        PortableSqlType.TIMESTAMP_WITH_TIME_ZONE,
+        OffsetDateTime.class,
+        Types.TIMESTAMP_WITH_TIMEZONE);
   }
 
   public static ColumnType<ComparablePath<UUID>> uuid() {
-    return of(StandardType.UUID, UUID.class, Types.OTHER);
+    return unsizedColumnType(PortableSqlType.UUID, UUID.class, Types.OTHER);
   }
 
   public static ColumnType<SimplePath<byte[]>> bytes() {
-    return of(StandardType.BYTES, byte[].class, Types.VARBINARY);
+    return unsizedColumnType(PortableSqlType.BYTES, byte[].class, Types.VARBINARY);
   }
 
-  private static <P extends Path<?>> ColumnType<P> of(
-      StandardType type, Class<?> javaType, int jdbcType) {
-    return new StandardColumnType<>(type, javaType, jdbcType, 0, 0);
+  private static <P extends Path<?>> ColumnType<P> unsizedColumnType(
+      PortableSqlType portableType, Class<?> javaType, int jdbcType) {
+    return new StandardColumnType<>(portableType, javaType, jdbcType, 0, 0);
   }
 }

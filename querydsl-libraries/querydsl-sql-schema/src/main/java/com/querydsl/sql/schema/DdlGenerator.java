@@ -22,46 +22,50 @@ import java.util.List;
  * Renders DDL for tables in one dialect. Identifiers, schema printing and name overrides follow the
  * {@link Configuration}, so the DDL names what the queries of that configuration use.
  */
-public final class SchemaDdl {
+public final class DdlGenerator {
 
   private final DdlRenderer renderer;
 
-  private SchemaDdl(DdlDialect dialect, Configuration configuration) {
+  private DdlGenerator(DdlDialect dialect, Configuration configuration) {
     this.renderer = new DdlRenderer(dialect, configuration);
   }
 
-  public static SchemaDdl of(DdlDialect dialect) {
-    return new SchemaDdl(dialect, new Configuration(dialect.templates()));
+  public static DdlGenerator of(DdlDialect dialect) {
+    return new DdlGenerator(dialect, new Configuration(dialect.getDefaultTemplates()));
   }
 
-  public static SchemaDdl of(DdlDialect dialect, Configuration configuration) {
-    return new SchemaDdl(dialect, configuration);
+  public static DdlGenerator of(DdlDialect dialect, Configuration configuration) {
+    return new DdlGenerator(dialect, configuration);
   }
 
-  public List<String> create(RelationalPath<?>... tables) {
-    return create(SchemaReader.read(tables));
+  public List<String> createStatements(RelationalPath<?>... tables) {
+    return createStatements(QueryTypeSchemaReader.read(tables));
   }
 
-  public List<String> create(Collection<? extends RelationalPath<?>> tables) {
-    return create(SchemaReader.read(tables));
+  public List<String> createStatements(Collection<? extends RelationalPath<?>> tables) {
+    return createStatements(QueryTypeSchemaReader.read(tables));
   }
 
-  public List<String> create(SchemaModel schema) {
-    return renderer.create(schema);
+  public List<String> createStatements(ResolvedSchema schema) {
+    return renderer.renderCreateStatements(schema);
   }
 
-  public List<String> drop(RelationalPath<?>... tables) {
-    return drop(SchemaReader.read(tables));
+  public List<String> dropStatements(RelationalPath<?>... tables) {
+    return dropStatements(QueryTypeSchemaReader.read(tables));
   }
 
-  public List<String> drop(SchemaModel schema) {
-    return renderer.drop(schema);
+  public List<String> dropStatements(Collection<? extends RelationalPath<?>> tables) {
+    return dropStatements(QueryTypeSchemaReader.read(tables));
+  }
+
+  public List<String> dropStatements(ResolvedSchema schema) {
+    return renderer.renderDropStatements(schema);
   }
 
   /** The create statements, each terminated by {@code delimiter} and a line break. */
-  public String script(SchemaModel schema, String delimiter) {
+  public String createScript(ResolvedSchema schema, String delimiter) {
     var script = new StringBuilder();
-    for (String statement : create(schema)) {
+    for (String statement : createStatements(schema)) {
       script.append(statement).append(delimiter).append('\n');
     }
     return script.toString();

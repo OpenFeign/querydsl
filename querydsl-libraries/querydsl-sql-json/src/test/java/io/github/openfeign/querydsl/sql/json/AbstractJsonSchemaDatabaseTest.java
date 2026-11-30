@@ -17,7 +17,7 @@ import static io.github.openfeign.querydsl.sql.json.QJsonRecord.jsonRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Locale;
@@ -27,19 +27,19 @@ abstract class AbstractJsonSchemaDatabaseTest {
 
   protected abstract Connection connect() throws SQLException;
 
-  protected abstract DdlDialect dialect();
+  protected abstract DdlDialect getDialect();
 
-  protected abstract String reportedJsonbType();
+  protected abstract String getReportedJsonbType();
 
   @Test
   void createsJsonColumnsThatAcceptDocuments() throws SQLException {
-    var ddl = SchemaDdl.of(dialect());
+    var ddl = DdlGenerator.of(getDialect());
     try (var connection = connect();
         var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(jsonRecord)) {
+      for (String sql : ddl.dropStatements(jsonRecord)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(jsonRecord)) {
+      for (String sql : ddl.createStatements(jsonRecord)) {
         statement.execute(sql);
       }
       try {
@@ -49,7 +49,7 @@ abstract class AbstractJsonSchemaDatabaseTest {
                 .getColumns(connection.getCatalog(), null, "ddl_json_record", "data")) {
           assertThat(columns.next()).isTrue();
           assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
-              .isEqualTo(reportedJsonbType());
+              .isEqualTo(getReportedJsonbType());
         }
         statement.execute(
             "insert into ddl_json_record (id, data, raw) values (1, '{\"gift\": true}', '[1, 2]')");
@@ -58,7 +58,7 @@ abstract class AbstractJsonSchemaDatabaseTest {
           assertThat(rows.getInt(1)).isOne();
         }
       } finally {
-        for (String sql : ddl.drop(jsonRecord)) {
+        for (String sql : ddl.dropStatements(jsonRecord)) {
           statement.execute(sql);
         }
       }
