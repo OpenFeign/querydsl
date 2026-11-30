@@ -238,7 +238,7 @@ public class SchemaTableSerializer implements Serializer {
       spec.add("notNull()");
     }
     if (!property.getName().equals(column.getName())) {
-      spec.add("property(" + literal(property.getName()) + ")");
+      spec.add("propertyName(" + literal(property.getName()) + ")");
     }
 
     var mapping = typeName != null ? schemaTypeMappings.get(typeName) : null;

@@ -16,8 +16,8 @@ package com.querydsl.sql.vector;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.IndexDefinition;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
+import com.querydsl.sql.schema.DeclaredIndex;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -29,24 +29,25 @@ abstract class AbstractVectorSchemaDatabaseTest {
 
   protected abstract Connection connect() throws SQLException;
 
-  protected abstract DdlDialect dialect();
+  protected abstract DdlDialect getDialect();
 
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.embedding;
   }
 
-  protected void prepare(Connection connection) throws SQLException {}
+  protected void prepareDatabase(Connection connection) throws SQLException {}
 
   @Test
   void createsVectorColumnAndIndex() throws SQLException {
-    var ddl = SchemaDdl.of(dialect());
+    var ddl = DdlGenerator.of(getDialect());
+    var table = getTableUnderTest();
     try (var connection = connect();
         var statement = connection.createStatement()) {
-      prepare(connection);
-      for (String sql : ddl.drop(table())) {
+      prepareDatabase(connection);
+      for (String sql : ddl.dropStatements(table)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(table())) {
+      for (String sql : ddl.createStatements(table)) {
         statement.execute(sql);
       }
       try {
@@ -65,11 +66,9 @@ abstract class AbstractVectorSchemaDatabaseTest {
         }
         assertThat(indexes)
             .containsAll(
-                table().getDefinition().getIndexes().stream()
-                    .map(IndexDefinition::getName)
-                    .toList());
+                table.getDeclaration().getIndexes().stream().map(DeclaredIndex::name).toList());
       } finally {
-        for (String sql : ddl.drop(table())) {
+        for (String sql : ddl.dropStatements(table)) {
           statement.execute(sql);
         }
       }

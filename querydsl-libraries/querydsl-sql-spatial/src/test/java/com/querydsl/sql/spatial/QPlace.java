@@ -21,6 +21,7 @@ import com.querydsl.spatial.PointPath;
 import com.querydsl.spatial.PolygonPath;
 import com.querydsl.sql.PrimaryKey;
 import com.querydsl.sql.schema.Table;
+import java.util.List;
 import org.geolatte.geom.Geometry;
 import org.geolatte.geom.LineString;
 import org.geolatte.geom.Point;
@@ -45,6 +46,9 @@ public class QPlace extends Table<Tuple> {
 
   public QPlace(String variable) {
     super(Tuple.class, variable, null, "ddl_place");
-    index("ix_ddl_place_location", location).using(SpatialIndexMethod.SPATIAL);
+    index(
+        "ix_ddl_place_location",
+        List.of(location),
+        index -> index.using(SpatialIndexMethod.SPATIAL));
   }
 }

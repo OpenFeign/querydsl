@@ -29,9 +29,9 @@ public interface DdlDialect {
     return List.of(POSTGRESQL, MYSQL, MARIADB);
   }
 
-  static DdlDialect named(String name) {
+  static DdlDialect forName(String name) {
     for (DdlDialect dialect : values()) {
-      if (dialect.name().equalsIgnoreCase(name)) {
+      if (dialect.getName().equalsIgnoreCase(name)) {
         return dialect;
       }
     }
@@ -39,34 +39,34 @@ public interface DdlDialect {
         "Unknown dialect "
             + name
             + ", expected one of "
-            + values().stream().map(DdlDialect::name).toList());
+            + values().stream().map(DdlDialect::getName).toList());
   }
 
-  String name();
+  String getName();
 
   /** Templates used for identifiers and expressions when no configuration is given. */
-  SQLTemplates templates();
+  SQLTemplates getDefaultTemplates();
 
   /**
    * @throws UnsupportedDdlException if the dialect has no equivalent type
    */
-  String typeName(StandardType type, int size, int digits);
+  String renderTypeName(PortableSqlType type, int size, int digits);
 
-  String identityColumn(String typeName);
+  String appendIdentityClause(String typeName);
 
-  default String foreignKeyAction(ForeignKeyAction action) {
-    return action.sql();
+  default String renderForeignKeyAction(ForeignKeyAction action) {
+    return action.toSql();
   }
 
   default boolean supportsPartialIndexes() {
     return true;
   }
 
-  default String defaultExpression(String sql) {
+  default String renderDefaultExpression(String sql) {
     return sql;
   }
 
-  default String dropTable(String table) {
-    return "drop table if exists " + table;
+  default String renderDropTable(String qualifiedTableName) {
+    return "drop table if exists " + qualifiedTableName;
   }
 }

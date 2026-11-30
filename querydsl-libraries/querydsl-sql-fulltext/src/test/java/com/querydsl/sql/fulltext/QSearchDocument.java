@@ -18,6 +18,7 @@ import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.sql.PrimaryKey;
 import com.querydsl.sql.schema.Table;
+import java.util.List;
 
 public class QSearchDocument extends Table<Tuple> {
 
@@ -33,6 +34,9 @@ public class QSearchDocument extends Table<Tuple> {
 
   public QSearchDocument(String variable) {
     super(Tuple.class, variable, null, "ddl_search_document");
-    index("ix_ddl_search_document_search", search).using(FullTextIndexMethod.FULL_TEXT);
+    index(
+        "ix_ddl_search_document_search",
+        List.of(search),
+        index -> index.using(FullTextIndexMethod.FULL_TEXT));
   }
 }

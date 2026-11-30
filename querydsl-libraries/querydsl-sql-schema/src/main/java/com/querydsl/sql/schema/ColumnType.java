@@ -26,18 +26,18 @@ public interface ColumnType<P extends Path<?>> extends Serializable {
 
   P createPath(PathMetadata metadata);
 
-  int jdbcType();
+  int getJdbcType();
 
-  default int size() {
+  default int getSize() {
     return 0;
   }
 
-  default int digits() {
+  default int getDigits() {
     return 0;
   }
 
   /**
    * @throws UnsupportedDdlException if the dialect has no equivalent type
    */
-  String ddlType(DdlDialect dialect);
+  String getDdlTypeName(DdlDialect dialect);
 }

@@ -29,12 +29,12 @@ class MariaDBSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MARIADB;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return null;
   }
 }

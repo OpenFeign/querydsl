@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -37,19 +37,19 @@ abstract class AbstractSchemaDslRoundTripTest {
 
   protected abstract Connection connect() throws SQLException;
 
-  protected abstract DdlDialect dialect();
+  protected abstract DdlDialect getDialect();
 
   @Nullable
-  protected abstract String schemaPattern();
+  protected abstract String getSchemaPattern();
 
   @Test
   void pulledDeclarationsRecreateTheSameSchema() throws Exception {
-    var ddl = SchemaDdl.of(dialect());
+    var ddl = DdlGenerator.of(getDialect());
     try (var connection = connect()) {
-      execute(connection, ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0])));
-      execute(connection, ddl.create(FIXTURE));
+      executeDdlStatements(connection, ddl.dropStatements(FIXTURE));
+      executeDdlStatements(connection, ddl.createStatements(FIXTURE));
       try {
-        var pulled = SchemaDslExport.export(connection, first, schemaPattern(), "rt_%");
+        var pulled = SchemaDslExport.export(connection, first, getSchemaPattern(), "rt_%");
         var tables = SchemaDslExport.compileAndLoad(first);
 
         assertThat(pulled.get("QRtCustomer.java"))
@@ -58,22 +58,23 @@ abstract class AbstractSchemaDslRoundTripTest {
         assertThat(pulled.get("QRtOrder.java"))
             .contains(
                 "public final NumberPath<Long> customerId = bigint(\"customer_id\", c ->"
-                    + " c.notNull().property(\"customerId\"));")
+                    + " c.notNull().propertyName(\"customerId\"));")
             .contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)")
             .contains("index(\"ix_rt_order_customer\", customerId, createdAt);");
 
-        execute(connection, ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0])));
-        execute(connection, ddl.create(tables));
+        executeDdlStatements(connection, ddl.dropStatements(FIXTURE));
+        executeDdlStatements(connection, ddl.createStatements(tables));
 
-        assertThat(SchemaDslExport.export(connection, second, schemaPattern(), "rt_%"))
+        assertThat(SchemaDslExport.export(connection, second, getSchemaPattern(), "rt_%"))
             .isEqualTo(pulled);
       } finally {
-        execute(connection, ddl.drop(FIXTURE.toArray(new RelationalPath<?>[0])));
+        executeDdlStatements(connection, ddl.dropStatements(FIXTURE));
       }
     }
   }
 
-  private static void execute(Connection connection, List<String> statements) throws SQLException {
+  private static void executeDdlStatements(Connection connection, List<String> statements)
+      throws SQLException {
     try (var statement = connection.createStatement()) {
       for (String sql : statements) {
         statement.execute(sql);

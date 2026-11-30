@@ -25,16 +25,18 @@ class PostGISSchemaTest extends AbstractSpatialSchemaDatabaseTest {
   @Override
   protected Connection connect() throws SQLException {
     return DriverManager.getConnection(
-        url("postgresql", "jdbc:postgresql://localhost:5432/querydsl"), "querydsl", "querydsl");
+        resolveUrl("postgresql", "jdbc:postgresql://localhost:5432/querydsl"),
+        "querydsl",
+        "querydsl");
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.POSTGRESQL;
   }
 
   @Override
-  protected String reportedPointType() {
+  protected String getReportedPointType() {
     return "geometry";
   }
 }

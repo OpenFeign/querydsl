@@ -21,7 +21,7 @@ import com.querydsl.sql.codegen.MetadataExporterConfigImpl;
 import com.querydsl.sql.codegen.SQLCodegenModule;
 import com.querydsl.sql.codegen.SchemaTypeMappings;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.io.File;
 import java.nio.file.Files;
 import java.sql.DriverManager;
@@ -45,19 +45,19 @@ class SpatialSchemaPullTest {
 
   @Test
   @Tag("com.querydsl.core.testutil.PostgreSQL")
-  void postgis() throws Exception {
-    var ddl = SchemaDdl.of(DdlDialect.POSTGRESQL);
+  void pullsGeometryColumnsFromPostGIS() throws Exception {
+    var ddl = DdlGenerator.of(DdlDialect.POSTGRESQL);
     try (var connection =
             DriverManager.getConnection(
-                AbstractSpatialSchemaDatabaseTest.url(
+                AbstractSpatialSchemaDatabaseTest.resolveUrl(
                     "postgresql", "jdbc:postgresql://localhost:5432/querydsl"),
                 "querydsl",
                 "querydsl");
         var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(place)) {
+      for (String sql : ddl.dropStatements(place)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(place)) {
+      for (String sql : ddl.createStatements(place)) {
         statement.execute(sql);
       }
       try {
@@ -75,7 +75,7 @@ class SpatialSchemaPullTest {
                 "public final GeometryPath<Geometry> location = column(\"location\","
                     + " SpatialColumnTypes.geometry(0), c -> c.notNull());");
       } finally {
-        for (String sql : ddl.drop(place)) {
+        for (String sql : ddl.dropStatements(place)) {
           statement.execute(sql);
         }
       }

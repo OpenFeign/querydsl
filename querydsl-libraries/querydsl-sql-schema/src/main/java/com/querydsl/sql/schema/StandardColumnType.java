@@ -22,7 +22,7 @@ final class StandardColumnType<P extends Path<?>> implements ColumnType<P> {
 
   @Serial private static final long serialVersionUID = -4430786016858937465L;
 
-  private final StandardType type;
+  private final PortableSqlType portableType;
 
   private final Class<?> javaType;
 
@@ -32,54 +32,52 @@ final class StandardColumnType<P extends Path<?>> implements ColumnType<P> {
 
   private final int digits;
 
-  StandardColumnType(StandardType type, Class<?> javaType, int jdbcType, int size, int digits) {
-    this.type = type;
+  StandardColumnType(
+      PortableSqlType portableType, Class<?> javaType, int jdbcType, int size, int digits) {
+    this.portableType = portableType;
     this.javaType = javaType;
     this.jdbcType = jdbcType;
     this.size = size;
     this.digits = digits;
   }
 
-  StandardType type() {
-    return type;
-  }
-
   @SuppressWarnings({"unchecked", "rawtypes"})
   @Override
   public P createPath(PathMetadata metadata) {
-    Class raw = javaType;
+    Class rawJavaType = javaType;
     Path<?> path =
-        switch (type) {
+        switch (portableType) {
           case SMALLINT, INTEGER, BIGINT, DECIMAL, REAL, DOUBLE ->
-              Expressions.numberPath(raw, metadata);
+              Expressions.numberPath(rawJavaType, metadata);
           case BOOLEAN -> Expressions.booleanPath(metadata);
           case CHAR, VARCHAR, TEXT -> Expressions.stringPath(metadata);
-          case DATE -> Expressions.datePath(raw, metadata);
-          case TIME -> Expressions.timePath(raw, metadata);
-          case TIMESTAMP, TIMESTAMP_WITH_TIME_ZONE -> Expressions.dateTimePath(raw, metadata);
-          case UUID -> Expressions.comparablePath(raw, metadata);
-          case BYTES -> Expressions.simplePath(raw, metadata);
+          case DATE -> Expressions.datePath(rawJavaType, metadata);
+          case TIME -> Expressions.timePath(rawJavaType, metadata);
+          case TIMESTAMP, TIMESTAMP_WITH_TIME_ZONE ->
+              Expressions.dateTimePath(rawJavaType, metadata);
+          case UUID -> Expressions.comparablePath(rawJavaType, metadata);
+          case BYTES -> Expressions.simplePath(rawJavaType, metadata);
         };
     return (P) path;
   }
 
   @Override
-  public int jdbcType() {
+  public int getJdbcType() {
     return jdbcType;
   }
 
   @Override
-  public int size() {
+  public int getSize() {
     return size;
   }
 
   @Override
-  public int digits() {
+  public int getDigits() {
     return digits;
   }
 
   @Override
-  public String ddlType(DdlDialect dialect) {
-    return dialect.typeName(type, size, digits);
+  public String getDdlTypeName(DdlDialect dialect) {
+    return dialect.renderTypeName(portableType, size, digits);
   }
 }
