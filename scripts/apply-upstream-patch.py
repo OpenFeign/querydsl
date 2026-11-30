@@ -100,28 +100,39 @@ def load_split_map():
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
 
-def translated_path(original_path):
+def destination_path(original_path, entry):
+    if entry.get('porting') == 'move':
+        return entry['destination_files'][0]
     return translate_paths_in_line(original_path)
 
-def report_split_files(blocks, split_map):
-    flagged = False
-    for original_path, _ in blocks:
-        entry = split_map.get(original_path)
-        if entry is None:
-            continue
-        target = translated_path(original_path)
-        rejected = os.path.exists(target + '.rej')
-        if entry['mode'] == 'moved' or rejected:
-            flagged = True
+def redirect_moved_file(file_patch, entry):
+    original_path, text = file_patch
+    return original_path, text.replace(translate_paths_in_line(original_path), entry['destination_files'][0])
+
+def git_apply(file_patches, *flags):
+    if not any(path for path, _ in file_patches):
+        return True, None
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as temp:
+        temp.write(''.join(text for _, text in file_patches))
+    return subprocess.call(['git', 'apply', *flags, temp.name]) == 0, temp.name
+
+def report_split_files_needing_manual_port(file_patches, split_map):
+    needs_manual_port = False
+    for original_path, _ in file_patches:
+        entry = split_map[original_path]
+        translated_file_path = destination_path(original_path, entry)
+        rejected = os.path.exists(translated_file_path + '.rej')
+        if entry['porting'] == 'manual' or rejected:
+            needs_manual_port = True
             print(f"PORT MANUALLY: {original_path}")
         else:
             print(f"CHECK: {original_path}")
-        for t in entry['targets']:
-            print(f"    -> {t}")
-        print(f"    {entry['hint']}")
+        for destination_file in entry['destination_files']:
+            print(f"    -> {destination_file}")
+        print(f"    {entry['porting_note']}")
         if rejected:
-            print(f"    rejected hunks: {target}.rej")
-    return flagged
+            print(f"    rejected hunks: {translated_file_path}.rej")
+    return needs_manual_port
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'):
@@ -147,42 +158,41 @@ def main():
             
     # 2. Translate patch
     print("Translating paths and package namespaces to fluentQ...")
-    blocks = translate_patch(patch_text)
+    file_patches = translate_patch(patch_text)
     split_map = load_split_map()
-    mapped = [b for b in blocks if b[0] in split_map]
-    moved = [b for b in mapped if split_map[b[0]]['mode'] == 'moved']
-    applicable = [b for b in blocks if b not in moved]
+    by_porting = {'manual': [], 'check': [], 'move': [], None: []}
+    for file_patch in file_patches:
+        by_porting[split_map.get(file_patch[0], {}).get('porting')].append(file_patch)
+    manual_file_patches = by_porting['manual']
+    split_file_blocks = by_porting['check'] + [
+        redirect_moved_file(file_patch, split_map[file_patch[0]]) for file_patch in by_porting['move']]
 
-    if moved:
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.manual.patch', delete=False, encoding='utf-8') as manual:
-            manual.write(''.join(text for _, text in moved))
-            print(f"Hunks for classes split into mix-ins on 8.x were not applied, see: {manual.name}")
-
-    # 3. Write to temp file and apply
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.patch', delete=False, encoding='utf-8') as temp:
-        temp.write(''.join(text for _, text in applicable))
-        temp_path = temp.name
-
+    # 3. Apply the unmapped files atomically, then the split files with --reject
     print(f"Applying translated patch to the working tree...")
-    apply_cmd = ['git', 'apply', '--reject', temp_path] if mapped else ['git', 'apply', temp_path]
-    applied = not any(path for path, _ in applicable) or subprocess.call(apply_cmd) == 0
-    flagged = report_split_files(mapped, split_map)
+    applied, temp_path = git_apply(by_porting[None])
     if not applied:
-        print("Error: Failed to apply the translated patch." if not mapped else "Some hunks were rejected, see the *.rej files.")
+        print("Error: Failed to apply the translated patch, the working tree is untouched.")
         print("Please check the generated patch file at:")
         print(f"  {temp_path}")
-    if flagged:
-        print("\nPort the PORT MANUALLY entries by hand (see AGENTS.md, 'Porting master changes after the split'),")
+        sys.exit(1)
+    for original_path, _ in split_file_blocks:
+        stale_rej = destination_path(original_path, split_map[original_path]) + '.rej'
+        if os.path.exists(stale_rej):
+            os.remove(stale_rej)
+    git_apply(split_file_blocks, '--reject')
+
+    if manual_file_patches:
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.manual.patch', delete=False, encoding='utf-8') as manual:
+            manual.write(''.join(text for _, text in manual_file_patches))
+            print(f"Hunks for classes split into mix-ins on 8.x were not applied, see: {manual.name}")
+    if report_split_files_needing_manual_port(manual_file_patches + split_file_blocks, split_map):
+        print("\nPort the PORT MANUALLY entries by hand (see scripts/split-map.json),")
         print("then run: python3 scripts/generate-compat-wrappers.py")
-    if flagged or not applied:
-        sys.exit(2 if mapped else 1)
+        sys.exit(2)
     print("Patch applied successfully!")
 
-    # Clean up temp file on success
-    try:
+    if temp_path:
         os.remove(temp_path)
-    except OSError:
-        pass
 
     # 4. Regenerate compatibility wrappers
     print("Regenerating compatibility wrappers...")

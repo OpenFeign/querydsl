@@ -1,22 +1,21 @@
-package com.querydsl.sql;
+package fluentq.sql;
 
-import com.querydsl.core.QueryFlag;
-import com.querydsl.core.QueryFlag.Position;
-import com.querydsl.core.types.EntityPath;
-import com.querydsl.core.types.Expression;
-import com.querydsl.core.types.ExpressionUtils;
-import com.querydsl.core.types.Path;
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.SubQueryExpression;
-import com.querydsl.core.types.dsl.Expressions;
+import fluentq.core.QueryFlag;
+import fluentq.core.QueryFlag.Position;
+import fluentq.core.types.EntityPath;
+import fluentq.core.types.Expression;
+import fluentq.core.types.ExpressionUtils;
+import fluentq.core.types.Path;
+import fluentq.core.types.Predicate;
+import fluentq.core.types.SubQueryExpression;
+import fluentq.core.types.dsl.Expressions;
 
 /**
  * Joins and common table expressions shared by the JDBC and the R2DBC queries
  *
  * @param <Q> concrete query type
  */
-@Deprecated
-public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q> {
+public interface SQLJoinableQuery<Q extends SQLJoinableQuery<Q>> extends FlaggedSQLQuery<Q> {
 
   /**
    * Defines the source of the query
@@ -25,7 +24,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q from(Expression<?> arg) {
-    return queryMixin().from(arg);
+    return getQueryMixin().from(arg);
   }
 
   /**
@@ -37,7 +36,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    */
   @SuppressWarnings({"unchecked", "rawtypes"})
   default Q from(SubQueryExpression<?> subQuery, Path<?> alias) {
-    return queryMixin().from(ExpressionUtils.as((Expression) subQuery, alias));
+    return getQueryMixin().from(ExpressionUtils.as((Expression) subQuery, alias));
   }
 
   /**
@@ -47,7 +46,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q fullJoin(EntityPath<?> o) {
-    return queryMixin().fullJoin(o);
+    return getQueryMixin().fullJoin(o);
   }
 
   /**
@@ -59,7 +58,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q fullJoin(EntityPath<E> o, Path<E> alias) {
-    return queryMixin().fullJoin(o, alias);
+    return getQueryMixin().fullJoin(o, alias);
   }
 
   /**
@@ -71,7 +70,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q fullJoin(ForeignKey<E> key, RelationalPath<E> entity) {
-    return queryMixin().fullJoin(entity).on(key.on(entity));
+    return getQueryMixin().fullJoin(entity).on(key.on(entity));
   }
 
   /**
@@ -82,7 +81,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q fullJoin(SubQueryExpression<?> o, Path<?> alias) {
-    return queryMixin().fullJoin(o, alias);
+    return getQueryMixin().fullJoin(o, alias);
   }
 
   /**
@@ -92,7 +91,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q innerJoin(EntityPath<?> o) {
-    return queryMixin().innerJoin(o);
+    return getQueryMixin().innerJoin(o);
   }
 
   /**
@@ -104,7 +103,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q innerJoin(EntityPath<E> o, Path<E> alias) {
-    return queryMixin().innerJoin(o, alias);
+    return getQueryMixin().innerJoin(o, alias);
   }
 
   /**
@@ -116,7 +115,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q innerJoin(ForeignKey<E> foreign, RelationalPath<E> entity) {
-    return queryMixin().innerJoin(entity).on(foreign.on(entity));
+    return getQueryMixin().innerJoin(entity).on(foreign.on(entity));
   }
 
   /**
@@ -127,7 +126,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q innerJoin(SubQueryExpression<?> o, Path<?> alias) {
-    return queryMixin().innerJoin(o, alias);
+    return getQueryMixin().innerJoin(o, alias);
   }
 
   /**
@@ -137,7 +136,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q join(EntityPath<?> o) {
-    return queryMixin().join(o);
+    return getQueryMixin().join(o);
   }
 
   /**
@@ -149,7 +148,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q join(EntityPath<E> o, Path<E> alias) {
-    return queryMixin().join(o, alias);
+    return getQueryMixin().join(o, alias);
   }
 
   /**
@@ -161,7 +160,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q join(ForeignKey<E> foreign, RelationalPath<E> entity) {
-    return queryMixin().join(entity).on(foreign.on(entity));
+    return getQueryMixin().join(entity).on(foreign.on(entity));
   }
 
   /**
@@ -172,7 +171,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q join(SubQueryExpression<?> o, Path<?> alias) {
-    return queryMixin().join(o, alias);
+    return getQueryMixin().join(o, alias);
   }
 
   /**
@@ -182,7 +181,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q leftJoin(EntityPath<?> o) {
-    return queryMixin().leftJoin(o);
+    return getQueryMixin().leftJoin(o);
   }
 
   /**
@@ -194,7 +193,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q leftJoin(EntityPath<E> o, Path<E> alias) {
-    return queryMixin().leftJoin(o, alias);
+    return getQueryMixin().leftJoin(o, alias);
   }
 
   /**
@@ -206,7 +205,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q leftJoin(ForeignKey<E> foreign, RelationalPath<E> entity) {
-    return queryMixin().leftJoin(entity).on(foreign.on(entity));
+    return getQueryMixin().leftJoin(entity).on(foreign.on(entity));
   }
 
   /**
@@ -217,7 +216,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q leftJoin(SubQueryExpression<?> o, Path<?> alias) {
-    return queryMixin().leftJoin(o, alias);
+    return getQueryMixin().leftJoin(o, alias);
   }
 
   /**
@@ -227,7 +226,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q rightJoin(EntityPath<?> o) {
-    return queryMixin().rightJoin(o);
+    return getQueryMixin().rightJoin(o);
   }
 
   /**
@@ -239,7 +238,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q rightJoin(EntityPath<E> o, Path<E> alias) {
-    return queryMixin().rightJoin(o, alias);
+    return getQueryMixin().rightJoin(o, alias);
   }
 
   /**
@@ -251,7 +250,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default <E> Q rightJoin(ForeignKey<E> foreign, RelationalPath<E> entity) {
-    return queryMixin().rightJoin(entity).on(foreign.on(entity));
+    return getQueryMixin().rightJoin(entity).on(foreign.on(entity));
   }
 
   /**
@@ -262,7 +261,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q rightJoin(SubQueryExpression<?> o, Path<?> alias) {
-    return queryMixin().rightJoin(o, alias);
+    return getQueryMixin().rightJoin(o, alias);
   }
 
   /**
@@ -272,7 +271,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q on(Predicate condition) {
-    return queryMixin().on(condition);
+    return getQueryMixin().on(condition);
   }
 
   /**
@@ -282,7 +281,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q on(Predicate... conditions) {
-    return queryMixin().on(conditions);
+    return getQueryMixin().on(conditions);
   }
 
   /**
@@ -300,8 +299,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q with(Path<?> alias, SubQueryExpression<?> o) {
-    Expression<?> expr = ExpressionUtils.operation(alias.getType(), SQLOps.WITH_ALIAS, alias, o);
-    return addFlag(new QueryFlag(Position.WITH, expr));
+    return with(alias, (Expression<?>) o);
   }
 
   /**
@@ -342,7 +340,7 @@ public interface SQLJoinOps<Q extends SQLJoinOps<Q>> extends SQLQueryFeatures<Q>
     Expression<?> columnsCombined = ExpressionUtils.list(Object.class, columns);
     Expression<?> aliasCombined =
         Expressions.operation(alias.getType(), SQLOps.WITH_COLUMNS, alias, columnsCombined);
-    return new WithBuilder<>(queryMixin(), aliasCombined);
+    return new WithBuilder<>(getQueryMixin(), aliasCombined);
   }
 
   /**

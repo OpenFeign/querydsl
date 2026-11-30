@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  * @param <T> the result type
  */
 public class MySQLQuery<T> extends AbstractSQLQuery<T, MySQLQuery<T>>
-    implements MySQLQueryOps<MySQLQuery<T>> {
+    implements MySQLCommonQuery<MySQLQuery<T>> {
   public MySQLQuery(Connection conn) {
     this(conn, new Configuration(MySQLTemplates.DEFAULT), new DefaultQueryMetadata());
   }

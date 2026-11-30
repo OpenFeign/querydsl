@@ -1,9 +1,11 @@
 package com.querydsl.sql.postgresql;
 
 import com.querydsl.core.QueryFlag.Position;
-import com.querydsl.sql.DistinctOn;
+import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.ExpressionUtils;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.RelationalPath;
-import com.querydsl.sql.RowLocking;
+import com.querydsl.sql.RowLockingQuery;
 
 /**
  * PostgreSQL extensions, shared by the JDBC and the R2DBC queries
@@ -11,8 +13,8 @@ import com.querydsl.sql.RowLocking;
  * @param <Q> concrete query type
  */
 @Deprecated
-public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
-    extends RowLocking<Q>, DistinctOn<Q> {
+public interface PostgreSQLCommonQuery<Q extends PostgreSQLCommonQuery<Q>>
+    extends RowLockingQuery<Q> {
 
   /**
    * With NOWAIT, the statement reports an error, rather than waiting, if a selected row cannot be
@@ -21,7 +23,7 @@ public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
    * @return the current object
    */
   default Q noWait() {
-    return addFlag(rowLockingFlags().noWait());
+    return addFlag(getRowLockingSyntax().noWaitFlag());
   }
 
   /**
@@ -31,7 +33,7 @@ public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
    * @return the current object
    */
   default Q of(RelationalPath<?>... paths) {
-    var quoter = rowLockingFlags().identifierQuoter();
+    var quoter = getRowLockingSyntax().identifierQuoter();
     var builder = new StringBuilder(" of ");
     for (RelationalPath<?> path : paths) {
       if (builder.length() > 4) {
@@ -40,5 +42,18 @@ public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
       builder.append(quoter.apply(path.getTableName()));
     }
     return addFlag(Position.END, builder.toString());
+  }
+
+  /**
+   * adds a DISTINCT ON clause
+   *
+   * @param exprs
+   * @return
+   */
+  default Q distinctOn(Expression<?>... exprs) {
+    return addFlag(
+        Position.AFTER_SELECT,
+        Expressions.template(
+            Object.class, "distinct on({0}) ", ExpressionUtils.list(Object.class, exprs)));
   }
 }

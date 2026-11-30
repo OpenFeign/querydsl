@@ -48,7 +48,7 @@ import org.jetbrains.annotations.Range;
  */
 @Deprecated
 public abstract class AbstractSQLDeleteClause<C extends AbstractSQLDeleteClause<C>>
-    extends AbstractSQLClause<C> implements DeleteClause<C>, ReturningClause {
+    extends AbstractSQLClause<C> implements DeleteClause<C>, DmlClauseWithReturning {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLDeleteClause.class.getName());
 

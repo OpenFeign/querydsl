@@ -51,7 +51,7 @@ import org.jetbrains.annotations.Range;
  */
 @Deprecated
 public abstract class AbstractSQLUpdateClause<C extends AbstractSQLUpdateClause<C>>
-    extends AbstractSQLClause<C> implements UpdateClause<C>, ReturningClause {
+    extends AbstractSQLClause<C> implements UpdateClause<C>, DmlClauseWithReturning {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLUpdateClause.class.getName());
 

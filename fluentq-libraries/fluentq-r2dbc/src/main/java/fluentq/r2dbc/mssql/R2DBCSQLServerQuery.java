@@ -22,7 +22,7 @@ import fluentq.r2dbc.Configuration;
 import fluentq.r2dbc.R2DBCConnectionProvider;
 import fluentq.r2dbc.SQLServerTemplates;
 import fluentq.r2dbc.SQLTemplates;
-import fluentq.sql.mssql.SQLServerQueryOps;
+import fluentq.sql.mssql.SQLServerCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -34,7 +34,7 @@ import io.r2dbc.spi.Connection;
  * @author mc_fish
  */
 public class R2DBCSQLServerQuery<T> extends AbstractR2DBCQuery<T, R2DBCSQLServerQuery<T>>
-    implements SQLServerQueryOps<R2DBCSQLServerQuery<T>> {
+    implements SQLServerCommonQuery<R2DBCSQLServerQuery<T>> {
 
   public R2DBCSQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());

@@ -1,17 +1,19 @@
 package fluentq.sql.postgresql;
 
 import fluentq.core.QueryFlag.Position;
-import fluentq.sql.DistinctOn;
+import fluentq.core.types.Expression;
+import fluentq.core.types.ExpressionUtils;
+import fluentq.core.types.dsl.Expressions;
 import fluentq.sql.RelationalPath;
-import fluentq.sql.RowLocking;
+import fluentq.sql.RowLockingQuery;
 
 /**
  * PostgreSQL extensions, shared by the JDBC and the R2DBC queries
  *
  * @param <Q> concrete query type
  */
-public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
-    extends RowLocking<Q>, DistinctOn<Q> {
+public interface PostgreSQLCommonQuery<Q extends PostgreSQLCommonQuery<Q>>
+    extends RowLockingQuery<Q> {
 
   /**
    * With NOWAIT, the statement reports an error, rather than waiting, if a selected row cannot be
@@ -20,7 +22,7 @@ public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
    * @return the current object
    */
   default Q noWait() {
-    return addFlag(rowLockingFlags().noWait());
+    return addFlag(getRowLockingSyntax().noWaitFlag());
   }
 
   /**
@@ -30,7 +32,7 @@ public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
    * @return the current object
    */
   default Q of(RelationalPath<?>... paths) {
-    var quoter = rowLockingFlags().identifierQuoter();
+    var quoter = getRowLockingSyntax().identifierQuoter();
     var builder = new StringBuilder(" of ");
     for (RelationalPath<?> path : paths) {
       if (builder.length() > 4) {
@@ -39,5 +41,18 @@ public interface PostgreSQLQueryOps<Q extends PostgreSQLQueryOps<Q>>
       builder.append(quoter.apply(path.getTableName()));
     }
     return addFlag(Position.END, builder.toString());
+  }
+
+  /**
+   * adds a DISTINCT ON clause
+   *
+   * @param exprs
+   * @return
+   */
+  default Q distinctOn(Expression<?>... exprs) {
+    return addFlag(
+        Position.AFTER_SELECT,
+        Expressions.template(
+            Object.class, "distinct on({0}) ", ExpressionUtils.list(Object.class, exprs)));
   }
 }

@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  */
 @Deprecated
 public class SQLServerQuery<T> extends AbstractSQLQuery<T, SQLServerQuery<T>>
-    implements SQLServerQueryOps<SQLServerQuery<T>> {
+    implements SQLServerCommonQuery<SQLServerQuery<T>> {
 
   public SQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());

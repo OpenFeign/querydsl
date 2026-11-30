@@ -22,7 +22,7 @@ import fluentq.r2dbc.Configuration;
 import fluentq.r2dbc.PostgreSQLTemplates;
 import fluentq.r2dbc.R2DBCConnectionProvider;
 import fluentq.r2dbc.SQLTemplates;
-import fluentq.sql.postgresql.PostgreSQLQueryOps;
+import fluentq.sql.postgresql.PostgreSQLCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -33,7 +33,7 @@ import io.r2dbc.spi.Connection;
  * @param <T> the result type
  */
 public class R2DBCPostgreQuery<T> extends AbstractR2DBCQuery<T, R2DBCPostgreQuery<T>>
-    implements PostgreSQLQueryOps<R2DBCPostgreQuery<T>> {
+    implements PostgreSQLCommonQuery<R2DBCPostgreQuery<T>> {
 
   public R2DBCPostgreQuery(Connection conn) {
     this(conn, new Configuration(PostgreSQLTemplates.DEFAULT), new DefaultQueryMetadata());

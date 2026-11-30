@@ -8,10 +8,10 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * @param <Q> concrete query type
  */
-public interface RowLocking<Q extends RowLocking<Q>> extends SQLQueryFeatures<Q> {
+public interface RowLockingQuery<Q extends RowLockingQuery<Q>> extends FlaggedSQLQuery<Q> {
 
   @ApiStatus.Internal
-  RowLockingFlags rowLockingFlags();
+  RowLockingSyntax getRowLockingSyntax();
 
   /**
    * If you use forUpdate() with a backend that uses page or row locks, rows examined by the query
@@ -22,7 +22,7 @@ public interface RowLocking<Q extends RowLocking<Q>> extends SQLQueryFeatures<Q>
    * @return the current object
    */
   default Q forUpdate() {
-    return addFlag(rowLockingFlags().forUpdate());
+    return addFlag(getRowLockingSyntax().forUpdateFlag());
   }
 
   /**
@@ -49,9 +49,9 @@ public interface RowLocking<Q extends RowLocking<Q>> extends SQLQueryFeatures<Q>
    *     to <code>false</code>.
    */
   default Q forShare(boolean fallbackToForUpdate) {
-    var flags = rowLockingFlags();
-    if (flags.forShareSupported()) {
-      return addFlag(flags.forShare());
+    var syntax = getRowLockingSyntax();
+    if (syntax.forShareSupported()) {
+      return addFlag(syntax.forShareFlag());
     }
     if (fallbackToForUpdate) {
       return forUpdate();

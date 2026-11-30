@@ -53,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
  */
 @Deprecated
 public abstract class AbstractSQLQuery<T, Q extends AbstractSQLQuery<T, Q>>
-    extends ProjectableSQLQuery<T, Q> implements RowLocking<Q> {
+    extends ProjectableSQLQuery<T, Q> implements RowLockingQuery<Q> {
 
   protected static final String PARENT_CONTEXT =
       AbstractSQLQuery.class.getName() + "#PARENT_CONTEXT";
@@ -147,9 +147,9 @@ public abstract class AbstractSQLQuery<T, Q extends AbstractSQLQuery<T, Q>>
   }
 
   @Override
-  public RowLockingFlags rowLockingFlags() {
+  public RowLockingSyntax getRowLockingSyntax() {
     var templates = configuration.getTemplates();
-    return new RowLockingFlags(
+    return new RowLockingSyntax(
         templates.getForUpdateFlag(),
         templates.getForShareFlag(),
         templates.isForShareSupported(),

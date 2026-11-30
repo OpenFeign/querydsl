@@ -3,7 +3,7 @@ package com.querydsl.sql.oracle;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Predicate;
-import com.querydsl.sql.SQLQueryFeatures;
+import com.querydsl.sql.FlaggedSQLQuery;
 
 /**
  * Oracle hierarchical query extensions
@@ -11,7 +11,7 @@ import com.querydsl.sql.SQLQueryFeatures;
  * @param <Q> concrete query type
  */
 @Deprecated
-public interface OracleQueryOps<Q extends OracleQueryOps<Q>> extends SQLQueryFeatures<Q> {
+public interface OracleCommonQuery<Q extends OracleCommonQuery<Q>> extends FlaggedSQLQuery<Q> {
 
   /**
    * CONNECT BY specifies the relationship between parent rows and child rows of the hierarchy.
@@ -49,7 +49,7 @@ public interface OracleQueryOps<Q extends OracleQueryOps<Q>> extends SQLQueryFea
    * @param cond condition
    * @return the current object
    */
-  default <A> Q startWith(Predicate cond) {
+  default Q startWith(Predicate cond) {
     return addFlag(Position.BEFORE_ORDER, "\nstart with ", cond);
   }
 

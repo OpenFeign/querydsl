@@ -3,10 +3,10 @@ package com.querydsl.sql;
 import com.querydsl.core.QueryFlag;
 import java.util.function.UnaryOperator;
 
-/** Dialect flags used by {@link RowLocking} */
-public record RowLockingFlags(
-    QueryFlag forUpdate,
-    QueryFlag forShare,
+/** Dialect syntax used by {@link RowLockingQuery} */
+public record RowLockingSyntax(
+    QueryFlag forUpdateFlag,
+    QueryFlag forShareFlag,
     boolean forShareSupported,
-    QueryFlag noWait,
+    QueryFlag noWaitFlag,
     UnaryOperator<String> identifierQuoter) {}

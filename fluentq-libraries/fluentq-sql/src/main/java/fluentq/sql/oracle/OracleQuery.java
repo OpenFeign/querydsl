@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  * @param <T> result type
  */
 public class OracleQuery<T> extends AbstractSQLQuery<T, OracleQuery<T>>
-    implements OracleQueryOps<OracleQuery<T>> {
+    implements OracleCommonQuery<OracleQuery<T>> {
   public OracleQuery(Connection conn) {
     this(conn, OracleTemplates.DEFAULT, new DefaultQueryMetadata());
   }

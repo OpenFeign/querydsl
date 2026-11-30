@@ -25,7 +25,7 @@ import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.Configuration;
 import fluentq.sql.SQLTemplates;
-import fluentq.sql.postgresql.PostgreSQLQueryOps;
+import fluentq.sql.postgresql.PostgreSQLCommonQuery;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.function.Supplier;
@@ -36,7 +36,7 @@ import java.util.function.Supplier;
  * @param <T> the result type
  */
 public class CockroachDBQuery<T> extends AbstractSQLQuery<T, CockroachDBQuery<T>>
-    implements PostgreSQLQueryOps<CockroachDBQuery<T>> {
+    implements PostgreSQLCommonQuery<CockroachDBQuery<T>> {
 
   private static final String AS_OF_SYSTEM_TIME_CLAUSE = "\nas of system time {0s}";
 

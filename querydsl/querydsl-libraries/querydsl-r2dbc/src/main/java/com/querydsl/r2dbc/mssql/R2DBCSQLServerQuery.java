@@ -22,7 +22,7 @@ import com.querydsl.r2dbc.Configuration;
 import com.querydsl.r2dbc.R2DBCConnectionProvider;
 import com.querydsl.r2dbc.SQLServerTemplates;
 import com.querydsl.r2dbc.SQLTemplates;
-import com.querydsl.sql.mssql.SQLServerQueryOps;
+import com.querydsl.sql.mssql.SQLServerCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -35,7 +35,7 @@ import io.r2dbc.spi.Connection;
  */
 @Deprecated
 public class R2DBCSQLServerQuery<T> extends AbstractR2DBCQuery<T, R2DBCSQLServerQuery<T>>
-    implements SQLServerQueryOps<R2DBCSQLServerQuery<T>> {
+    implements SQLServerCommonQuery<R2DBCSQLServerQuery<T>> {
 
   public R2DBCSQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());

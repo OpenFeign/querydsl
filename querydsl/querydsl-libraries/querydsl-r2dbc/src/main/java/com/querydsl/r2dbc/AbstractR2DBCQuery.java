@@ -28,8 +28,8 @@ import com.querydsl.core.types.dsl.Wildcard;
 import com.querydsl.r2dbc.binding.BindMarkers;
 import com.querydsl.r2dbc.binding.BindTarget;
 import com.querydsl.r2dbc.binding.StatementWrapper;
-import com.querydsl.sql.RowLocking;
-import com.querydsl.sql.RowLockingFlags;
+import com.querydsl.sql.RowLockingQuery;
+import com.querydsl.sql.RowLockingSyntax;
 import com.querydsl.sql.StatementOptions;
 import io.r2dbc.spi.ColumnMetadata;
 import io.r2dbc.spi.Connection;
@@ -59,7 +59,7 @@ import reactor.core.publisher.Mono;
  */
 @Deprecated
 public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
-    extends ProjectableR2DBCQuery<T, Q> implements RowLocking<Q> {
+    extends ProjectableR2DBCQuery<T, Q> implements RowLockingQuery<Q> {
 
   protected static final String PARENT_CONTEXT =
       AbstractR2DBCQuery.class.getName() + "#PARENT_CONTEXT";
@@ -130,9 +130,9 @@ public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
   }
 
   @Override
-  public RowLockingFlags rowLockingFlags() {
+  public RowLockingSyntax getRowLockingSyntax() {
     var templates = configuration.getTemplates();
-    return new RowLockingFlags(
+    return new RowLockingSyntax(
         templates.getForUpdateFlag(),
         templates.getForShareFlag(),
         templates.isForShareSupported(),

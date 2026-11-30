@@ -2,7 +2,7 @@ package fluentq.sql.mysql;
 
 import fluentq.core.JoinFlag;
 import fluentq.core.QueryFlag.Position;
-import fluentq.sql.SQLQueryFeatures;
+import fluentq.sql.FlaggedSQLQuery;
 import java.io.File;
 
 /**
@@ -10,7 +10,7 @@ import java.io.File;
  *
  * @param <Q> concrete query type
  */
-public interface MySQLQueryOps<Q extends MySQLQueryOps<Q>> extends SQLQueryFeatures<Q> {
+public interface MySQLCommonQuery<Q extends MySQLCommonQuery<Q>> extends FlaggedSQLQuery<Q> {
 
   /**
    * For SQL_BIG_RESULT, MySQL directly uses disk-based temporary tables if needed, and prefers

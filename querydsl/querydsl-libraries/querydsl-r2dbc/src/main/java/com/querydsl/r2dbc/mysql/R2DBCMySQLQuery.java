@@ -22,7 +22,7 @@ import com.querydsl.r2dbc.Configuration;
 import com.querydsl.r2dbc.MySQLTemplates;
 import com.querydsl.r2dbc.R2DBCConnectionProvider;
 import com.querydsl.r2dbc.SQLTemplates;
-import com.querydsl.sql.mysql.MySQLQueryOps;
+import com.querydsl.sql.mysql.MySQLCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -34,7 +34,7 @@ import io.r2dbc.spi.Connection;
  */
 @Deprecated
 public class R2DBCMySQLQuery<T> extends AbstractR2DBCQuery<T, R2DBCMySQLQuery<T>>
-    implements MySQLQueryOps<R2DBCMySQLQuery<T>> {
+    implements MySQLCommonQuery<R2DBCMySQLQuery<T>> {
   public R2DBCMySQLQuery(Connection conn) {
     this(conn, new Configuration(MySQLTemplates.DEFAULT), new DefaultQueryMetadata());
   }

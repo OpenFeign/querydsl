@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  */
 @Deprecated
 public class OracleQuery<T> extends AbstractSQLQuery<T, OracleQuery<T>>
-    implements OracleQueryOps<OracleQuery<T>> {
+    implements OracleCommonQuery<OracleQuery<T>> {
   public OracleQuery(Connection conn) {
     this(conn, OracleTemplates.DEFAULT, new DefaultQueryMetadata());
   }

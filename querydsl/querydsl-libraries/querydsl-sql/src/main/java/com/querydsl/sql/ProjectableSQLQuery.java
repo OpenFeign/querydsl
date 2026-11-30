@@ -78,7 +78,7 @@ public abstract class ProjectableSQLQuery<T, Q extends ProjectableSQLQuery<T, Q>
   }
 
   @Override
-  public QueryMixin<Q> queryMixin() {
+  public QueryMixin<Q> getQueryMixin() {
     return queryMixin;
   }
 

@@ -22,7 +22,7 @@ import fluentq.core.types.Path;
  * @author tiwe
  * @param <Q> concrete type
  */
-public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, SQLJoinOps<Q> {
+public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, SQLJoinableQuery<Q> {
 
   /**
    * Defines the sources of the query
@@ -31,7 +31,7 @@ public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, S
    * @return the current object
    */
   default Q from(RelationalPath<?>... o) {
-    return queryMixin().from(o);
+    return getQueryMixin().from(o);
   }
 
   /**
@@ -43,7 +43,7 @@ public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, S
    * @return the current object
    */
   default <E> Q fullJoin(RelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().fullJoin(o, alias);
+    return getQueryMixin().fullJoin(o, alias);
   }
 
   /**
@@ -55,7 +55,7 @@ public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, S
    * @return the current object
    */
   default <E> Q innerJoin(RelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().innerJoin(o, alias);
+    return getQueryMixin().innerJoin(o, alias);
   }
 
   /**
@@ -67,7 +67,7 @@ public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, S
    * @return the current object
    */
   default <E> Q join(RelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().join(o, alias);
+    return getQueryMixin().join(o, alias);
   }
 
   /**
@@ -79,7 +79,7 @@ public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, S
    * @return the current object
    */
   default <E> Q leftJoin(RelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().leftJoin(o, alias);
+    return getQueryMixin().leftJoin(o, alias);
   }
 
   /**
@@ -91,6 +91,6 @@ public interface SQLCommonQuery<Q extends SQLCommonQuery<Q>> extends Query<Q>, S
    * @return the current object
    */
   default <E> Q rightJoin(RelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().rightJoin(o, alias);
+    return getQueryMixin().rightJoin(o, alias);
   }
 }

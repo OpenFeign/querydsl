@@ -28,8 +28,8 @@ import fluentq.core.types.dsl.Wildcard;
 import fluentq.r2dbc.binding.BindMarkers;
 import fluentq.r2dbc.binding.BindTarget;
 import fluentq.r2dbc.binding.StatementWrapper;
-import fluentq.sql.RowLocking;
-import fluentq.sql.RowLockingFlags;
+import fluentq.sql.RowLockingQuery;
+import fluentq.sql.RowLockingSyntax;
 import fluentq.sql.StatementOptions;
 import io.r2dbc.spi.ColumnMetadata;
 import io.r2dbc.spi.Connection;
@@ -58,7 +58,7 @@ import reactor.core.publisher.Mono;
  * @author mc_fish
  */
 public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
-    extends ProjectableR2DBCQuery<T, Q> implements RowLocking<Q> {
+    extends ProjectableR2DBCQuery<T, Q> implements RowLockingQuery<Q> {
 
   protected static final String PARENT_CONTEXT =
       AbstractR2DBCQuery.class.getName() + "#PARENT_CONTEXT";
@@ -129,9 +129,9 @@ public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
   }
 
   @Override
-  public RowLockingFlags rowLockingFlags() {
+  public RowLockingSyntax getRowLockingSyntax() {
     var templates = configuration.getTemplates();
-    return new RowLockingFlags(
+    return new RowLockingSyntax(
         templates.getForUpdateFlag(),
         templates.getForShareFlag(),
         templates.isForShareSupported(),

@@ -57,7 +57,8 @@ import org.jetbrains.annotations.Nullable;
  */
 @Deprecated
 public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<C>>
-    extends AbstractSQLClause<C> implements InsertClause<C>, FlaggedClause<C>, ReturningClause {
+    extends AbstractSQLClause<C>
+    implements InsertClause<C>, FlaggedClause<C>, DmlClauseWithReturning {
 
   protected static final Logger logger = Logger.getLogger(AbstractSQLInsertClause.class.getName());
 

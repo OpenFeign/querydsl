@@ -27,31 +27,18 @@ This helper script will:
 
 ## Porting master changes after the split
 
-On 8.x the stateless parts of the SQL query, clause and factory hierarchies are interfaces with default methods (see `docs/design/query-mixins.md`). Master keeps the old class layout, so some master files no longer map one-to-one onto 8.x files:
+On 8.x the stateless parts of the SQL query, clause and factory hierarchies are interfaces with default methods, shared by JDBC and R2DBC. Master keeps the old class layout, so some master files no longer map one-to-one onto 8.x files. `scripts/split-map.json` is the porting map: for each affected master file it lists the 8.x destination files and a porting note.
 
-| Change on master in | Lands on 8.x in |
-|---|---|
-| `sql.mysql.AbstractMySQLQuery`, `r2dbc.mysql.AbstractR2DBCMySQLQuery` (deleted) | `fluentq.sql.mysql.MySQLQueryOps`, once for JDBC and R2DBC; state goes to the leaf `MySQLQuery` / `R2DBCMySQLQuery` |
-| `sql.postgresql.AbstractPostgreSQLQuery`, `r2dbc.postgresql.AbstractR2DBCPostgreQuery` (deleted) | `fluentq.sql.postgresql.PostgreSQLQueryOps`; `distinctOn` on `fluentq.sql.DistinctOn`; state on `PostgreSQLQuery` / `CockroachDBQuery` / `R2DBCPostgreQuery` |
-| `sql.oracle.AbstractOracleQuery` (deleted) | `fluentq.sql.oracle.OracleQueryOps`, or the leaf `OracleQuery` |
-| `sql.mssql.AbstractSQLServerQuery`, `r2dbc.mssql.AbstractR2DBCSQLServerQuery` (deleted) | `fluentq.sql.mssql.SQLServerQueryOps`, or the leaf `SQLServerQuery` / `R2DBCSQLServerQuery` |
-| `r2dbc.mssql.SQLServerTableHints`, `r2dbc.mssql.SQLServerGrammar` (deleted) | `fluentq.sql.mssql.SQLServerTableHints`, `fluentq.sql.mssql.SQLServerGrammar`, shared by JDBC and R2DBC |
-| `sql.teradata.AbstractTeradataQuery` (deleted) | `fluentq.sql.teradata.TeradataQuery` |
-| `forUpdate`/`forShare` in `AbstractSQLQuery`, `AbstractR2DBCQuery` | `fluentq.sql.RowLocking` |
-| joins, `on`, `with`, `withRecursive`, `addFlag`, `addJoinFlag`, `from(Expression)`, `from(SubQueryExpression, Path)` in `ProjectableSQLQuery`, `ProjectableR2DBCQuery`, `SQLCommonQuery`, `R2DBCCommonQuery` | `fluentq.sql.SQLJoinOps` and `fluentq.sql.SQLQueryFeatures`; `RelationalFunctionCall` joins and `from(RelationalPath...)` on `SQLCommonQuery`, the R2DBC variants on `R2DBCCommonQuery` |
-| `returning(Expression...)` in the `AbstractSQL{Insert,Update,Delete}Clause` | `fluentq.sql.dml.ReturningClause` |
-| insert variants in `MySQLCompatibleQueryFactory`, `R2DBCMySQLQueryFactory` | generic `fluentq.sql.mysql.MySQLCompatibleQueryFactory<I>`; `replace` on `MySQLQueryFactory` and `SingleStoreQueryFactory` |
-| state, execution, serialization, union, `crossJoin`, `lateral`, `tableSample` | unchanged class |
+The dialect leaf queries extend `AbstractSQLQuery` / `AbstractR2DBCQuery` directly and implement their dialect's `*CommonQuery` interface. If you make a new method for a specific dialect that only adds flags, put it on that dialect's `*CommonQuery` interface. If the method needs state or changes the result type `T`, put it in the leaf class.
 
-The dialect leaf queries extend `AbstractSQLQuery` / `AbstractR2DBCQuery` directly and implement their dialect's `*QueryOps`. A new per-dialect method that only adds flags goes on that interface; one that needs state or changes the result type `T` goes on the leaf class.
+`scripts/apply-upstream-patch.py` reads `scripts/split-map.json`:
 
-`scripts/split-map.json` lists these files. `scripts/apply-upstream-patch.py` reads it:
+- It applies the files that are not in the map first, in one step. If that fails, the script exits with status 1 and the working tree is untouched.
+- The script does not apply hunks of files marked `manual`. It prints `PORT MANUALLY: <master path>` with the 8.x destination files. It writes the translated hunks to a `*.manual.patch` file.
+- Files marked `check` are applied with `git apply --reject`. Files marked `move` are applied the same way, to their destination file. If a file has rejected hunks, it is reported as `PORT MANUALLY` with its `.rej` file. If a file applies cleanly, it is reported as `CHECK`.
+- If anything needs a manual port, the script exits with status 2. It does not regenerate the compat layer. Port the flagged hunks, delete the `.rej` files, and then run `python3 scripts/generate-compat-wrappers.py`.
 
-- hunks of `moved` files are not applied; the script prints `PORT MANUALLY: <master path>` with the 8.x targets and writes the translated hunks to a `*.manual.patch` file;
-- `split` files are applied with `git apply --reject`; a file with rejected hunks is reported as `PORT MANUALLY` with its `.rej` file, a clean one as `CHECK`;
-- when anything is flagged the script exits with status 2 and does not regenerate the compat layer; port the flagged hunks, delete the `.rej` files, then run `python3 scripts/generate-compat-wrappers.py`.
-
-Every PR that moves more methods into mix-ins must extend the table above and `scripts/split-map.json`.
+Every PR that moves more methods into these interfaces must update `scripts/split-map.json`.
 
 ## Build and Verification Commands
 

@@ -13,10 +13,10 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * @param <Q> concrete query type
  */
-public interface SQLQueryFeatures<Q extends SQLQueryFeatures<Q>> {
+public interface FlaggedSQLQuery<Q extends FlaggedSQLQuery<Q>> {
 
   @ApiStatus.Internal
-  QueryMixin<Q> queryMixin();
+  QueryMixin<Q> getQueryMixin();
 
   /**
    * Add the given query flag
@@ -25,7 +25,7 @@ public interface SQLQueryFeatures<Q extends SQLQueryFeatures<Q>> {
    * @return the current object
    */
   default Q addFlag(QueryFlag flag) {
-    return queryMixin().addFlag(flag);
+    return getQueryMixin().addFlag(flag);
   }
 
   /**
@@ -81,6 +81,6 @@ public interface SQLQueryFeatures<Q extends SQLQueryFeatures<Q>> {
    * @return the current object
    */
   default Q addJoinFlag(String flag, JoinFlag.Position position) {
-    return queryMixin().addJoinFlag(new JoinFlag(flag, position));
+    return getQueryMixin().addJoinFlag(new JoinFlag(flag, position));
   }
 }

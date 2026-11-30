@@ -1,15 +1,15 @@
-package com.querydsl.sql.mssql;
+package fluentq.sql.mssql;
 
-import com.querydsl.core.JoinFlag;
-import com.querydsl.sql.SQLQueryFeatures;
+import fluentq.core.JoinFlag;
+import fluentq.sql.FlaggedSQLQuery;
 
 /**
  * SQL Server extensions
  *
  * @param <Q> concrete query type
  */
-@Deprecated
-public interface SQLServerQueryOps<Q extends SQLServerQueryOps<Q>> extends SQLQueryFeatures<Q> {
+public interface SQLServerCommonQuery<Q extends SQLServerCommonQuery<Q>>
+    extends FlaggedSQLQuery<Q> {
 
   /**
    * Set the table hints
@@ -19,7 +19,7 @@ public interface SQLServerQueryOps<Q extends SQLServerQueryOps<Q>> extends SQLQu
    */
   default Q tableHints(SQLServerTableHints... tableHints) {
     if (tableHints.length == 0) {
-      return queryMixin().getSelf();
+      return getQueryMixin().getSelf();
     }
     return addJoinFlag(SQLServerGrammar.tableHints(tableHints), JoinFlag.Position.BEFORE_CONDITION);
   }

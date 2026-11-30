@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  */
 @Deprecated
 public class PostgreSQLQuery<T> extends AbstractSQLQuery<T, PostgreSQLQuery<T>>
-    implements PostgreSQLQueryOps<PostgreSQLQuery<T>> {
+    implements PostgreSQLCommonQuery<PostgreSQLQuery<T>> {
 
   public PostgreSQLQuery(Connection conn) {
     this(conn, new Configuration(PostgreSQLTemplates.DEFAULT), new DefaultQueryMetadata());

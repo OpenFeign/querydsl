@@ -22,7 +22,7 @@ import fluentq.r2dbc.Configuration;
 import fluentq.r2dbc.MySQLTemplates;
 import fluentq.r2dbc.R2DBCConnectionProvider;
 import fluentq.r2dbc.SQLTemplates;
-import fluentq.sql.mysql.MySQLQueryOps;
+import fluentq.sql.mysql.MySQLCommonQuery;
 import io.r2dbc.spi.Connection;
 
 /**
@@ -33,7 +33,7 @@ import io.r2dbc.spi.Connection;
  * @param <T> the result type
  */
 public class R2DBCMySQLQuery<T> extends AbstractR2DBCQuery<T, R2DBCMySQLQuery<T>>
-    implements MySQLQueryOps<R2DBCMySQLQuery<T>> {
+    implements MySQLCommonQuery<R2DBCMySQLQuery<T>> {
   public R2DBCMySQLQuery(Connection conn) {
     this(conn, new Configuration(MySQLTemplates.DEFAULT), new DefaultQueryMetadata());
   }

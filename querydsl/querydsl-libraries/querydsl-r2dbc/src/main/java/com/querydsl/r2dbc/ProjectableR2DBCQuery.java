@@ -78,7 +78,7 @@ public abstract class ProjectableR2DBCQuery<T, Q extends ProjectableR2DBCQuery<T
   }
 
   @Override
-  public QueryMixin<Q> queryMixin() {
+  public QueryMixin<Q> getQueryMixin() {
     return queryMixin;
   }
 

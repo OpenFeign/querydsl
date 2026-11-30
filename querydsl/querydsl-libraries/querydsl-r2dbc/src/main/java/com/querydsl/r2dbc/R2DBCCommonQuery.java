@@ -16,7 +16,7 @@ package com.querydsl.r2dbc;
 import com.querydsl.core.Query;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Path;
-import com.querydsl.sql.SQLJoinOps;
+import com.querydsl.sql.SQLJoinableQuery;
 
 /**
  * {@code SQLCommonQuery} is a common interface for SQLQuery and SQLSubQuery
@@ -25,7 +25,8 @@ import com.querydsl.sql.SQLJoinOps;
  * @author mc_fish
  */
 @Deprecated
-public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q>, SQLJoinOps<Q> {
+public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>>
+    extends Query<Q>, SQLJoinableQuery<Q> {
 
   /**
    * Defines the sources of the query
@@ -34,7 +35,7 @@ public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q
    * @return the current object
    */
   default Q from(Expression<?>... o) {
-    return queryMixin().from(o);
+    return getQueryMixin().from(o);
   }
 
   /**
@@ -46,7 +47,7 @@ public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q
    * @return the current object
    */
   default <E> Q fullJoin(R2DBCRelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().fullJoin(o, alias);
+    return getQueryMixin().fullJoin(o, alias);
   }
 
   /**
@@ -58,7 +59,7 @@ public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q
    * @return the current object
    */
   default <E> Q innerJoin(R2DBCRelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().innerJoin(o, alias);
+    return getQueryMixin().innerJoin(o, alias);
   }
 
   /**
@@ -70,7 +71,7 @@ public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q
    * @return the current object
    */
   default <E> Q join(R2DBCRelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().join(o, alias);
+    return getQueryMixin().join(o, alias);
   }
 
   /**
@@ -82,7 +83,7 @@ public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q
    * @return the current object
    */
   default <E> Q leftJoin(R2DBCRelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().leftJoin(o, alias);
+    return getQueryMixin().leftJoin(o, alias);
   }
 
   /**
@@ -94,6 +95,6 @@ public interface R2DBCCommonQuery<Q extends R2DBCCommonQuery<Q>> extends Query<Q
    * @return the current object
    */
   default <E> Q rightJoin(R2DBCRelationalFunctionCall<E> o, Path<E> alias) {
-    return queryMixin().rightJoin(o, alias);
+    return getQueryMixin().rightJoin(o, alias);
   }
 }
