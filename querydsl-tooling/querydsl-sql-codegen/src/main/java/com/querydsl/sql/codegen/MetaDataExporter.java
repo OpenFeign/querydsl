@@ -431,7 +431,7 @@ public class MetaDataExporter {
     var nullable = columns.getInt("NULLABLE");
     var columnDefaultValue = columns.getString("COLUMN_DEF");
     var columnIndex = columns.getInt("ORDINAL_POSITION");
-    var autoIncrement = config.isSchemaDsl() && "YES".equals(columns.getString("IS_AUTOINCREMENT"));
+    var autoIncrement = config.isSchemaDsl() && isAutoIncrement(columns);
 
     var propertyName = namingStrategy.getPropertyName(normalizedColumnName, classModel);
     Class<?> clazz =
@@ -489,6 +489,14 @@ public class MetaDataExporter {
       }
     }
     classModel.addProperty(property);
+  }
+
+  private static boolean isAutoIncrement(ResultSet columns) {
+    try {
+      return "YES".equals(columns.getString("IS_AUTOINCREMENT"));
+    } catch (SQLException e) {
+      return false;
+    }
   }
 
   private Type asModel(com.querydsl.sql.types.SimpleType st) {

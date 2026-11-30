@@ -50,6 +50,8 @@ public interface DdlDialect {
 
   DdlDialect FIREBIRD = new FirebirdDdlDialect();
 
+  DdlDialect CUBRID = new CUBRIDDdlDialect();
+
   static List<DdlDialect> values() {
     return List.of(
         POSTGRESQL,
@@ -66,7 +68,8 @@ public interface DdlDialect {
         DB2,
         COCKROACHDB,
         SINGLESTORE,
-        FIREBIRD);
+        FIREBIRD,
+        CUBRID);
   }
 
   static DdlDialect named(String name) {

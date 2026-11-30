@@ -69,6 +69,10 @@ abstract class AbstractSchemaDatabaseTest {
     return true;
   }
 
+  protected boolean enforcesChecks() {
+    return true;
+  }
+
   protected BigDecimal sampleTotal() {
     return new BigDecimal("12.50");
   }
@@ -157,6 +161,7 @@ abstract class AbstractSchemaDatabaseTest {
 
   @Test
   void checkConstraintRejectsNegativeTotal() {
+    assumeTrue(enforcesChecks());
     var customerId = insertCustomer("Cid", null);
 
     assertThatThrownBy(
