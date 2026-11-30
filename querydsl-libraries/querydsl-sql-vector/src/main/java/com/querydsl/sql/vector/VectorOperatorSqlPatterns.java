@@ -87,6 +87,16 @@ public final class VectorOperatorSqlPatterns {
   }
 
   /**
+   * MySQL Community has no distance function, because {@code DISTANCE} ships only with HeatWave, so
+   * only {@link VectorOps#DIMENSION_COUNT} is here
+   */
+  public static Map<Operator, String> createMySQLOperatorTemplates() {
+    Map<Operator, String> operatorTemplates = new HashMap<>();
+    operatorTemplates.put(VectorOps.DIMENSION_COUNT, "vector_dim({0})");
+    return operatorTemplates;
+  }
+
+  /**
    * SingleStore has no cosine or Manhattan distance. Cosine distance is computed from dot products,
    * which no vector index can serve, and {@link VectorOps#L1_DISTANCE} is missing
    */

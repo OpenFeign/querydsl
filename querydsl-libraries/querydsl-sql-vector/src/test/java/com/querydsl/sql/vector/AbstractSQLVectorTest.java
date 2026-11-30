@@ -90,12 +90,14 @@ public abstract class AbstractSQLVectorTest {
 
   @Test
   void orderByL2Distance() {
+    assumeSupported(VectorOps.L2_DISTANCE);
     assertThat(fetchTitlesOrderedAscendingBy(document.embedding.l2Distance(QUERY_EMBEDDING)))
         .containsExactly("x-axis", "near x-axis", "y-axis", "diagonal");
   }
 
   @Test
   void orderByCosineDistance() {
+    assumeSupported(VectorOps.COSINE_DISTANCE);
     assertThat(fetchTitlesOrderedAscendingBy(document.embedding.cosineDistance(QUERY_EMBEDDING)))
         .containsExactly("x-axis", "near x-axis", "diagonal", "y-axis");
   }
@@ -110,6 +112,7 @@ public abstract class AbstractSQLVectorTest {
 
   @Test
   void limitToTwoNearestByL2Distance() {
+    assumeSupported(VectorOps.L2_DISTANCE);
     var titles =
         queryFactory
             .select(document.title)
@@ -123,6 +126,7 @@ public abstract class AbstractSQLVectorTest {
 
   @Test
   void filterByCosineDistance() {
+    assumeSupported(VectorOps.COSINE_DISTANCE);
     var titles =
         queryFactory
             .select(document.title)
@@ -136,6 +140,7 @@ public abstract class AbstractSQLVectorTest {
 
   @Test
   void selectVectorMetricsOfSingleDocument() {
+    assumeSupported(VectorOps.L2_DISTANCE);
     var embeddingPath = document.embedding;
     var metricsTuple =
         queryFactory
@@ -174,6 +179,7 @@ public abstract class AbstractSQLVectorTest {
 
   @Test
   void dimensionCountAndL2DistanceOfConstantVector() {
+    assumeSupported(VectorOps.L2_DISTANCE);
     var dimensionCountAndL2DistanceRow =
         queryFactory
             .select(
@@ -185,6 +191,18 @@ public abstract class AbstractSQLVectorTest {
 
     assertThat(dimensionCountAndL2DistanceRow.get(0, Integer.class)).isEqualTo(3);
     assertThat(dimensionCountAndL2DistanceRow.get(1, Double.class)).isCloseTo(2.0, within(1e-6));
+  }
+
+  @Test
+  void dimensionCountOfConstantVector() {
+    var dimensionCount =
+        queryFactory
+            .select(createConstantVector(new float[] {1, 2, 3, 4}).dimensionCount())
+            .from(document)
+            .where(document.id.eq(1L))
+            .fetchOne();
+
+    assertThat(dimensionCount).isEqualTo(4);
   }
 
   @Test
@@ -208,6 +226,7 @@ public abstract class AbstractSQLVectorTest {
 
   @Test
   void orderByCosineDistanceWithInlinedLiterals() {
+    assumeSupported(VectorOps.COSINE_DISTANCE);
     var literalsConfiguration = new Configuration(createTemplates());
     literalsConfiguration.setUseLiterals(true);
     var nearestTitle =

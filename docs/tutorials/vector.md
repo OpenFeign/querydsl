@@ -18,6 +18,7 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
 | MariaDB 11.7+ | `MariaDBVectorTemplates` | `l2Distance` and `cosineDistance` only |
 | SingleStore 8.5+ | `SingleStoreVectorTemplates` | no |
+| MySQL 9 | `MySQLVectorTemplates` | storage and `dimensionCount` only |
 
 Lucene 10 indexes use `LuceneExpressions.knn` instead of these distance methods. See
 [Vector search]({{ site.baseurl }}/tutorials/lucene#vector-search) in the Lucene tutorial.
@@ -39,6 +40,13 @@ A `-` means the database has no such function, so the query fails.
 SingleStore has no cosine distance function, so `cosineDistance` divides the dot
 product by both norms. No vector index can serve it; normalize your embeddings
 and sort by `negativeInnerProduct` to use one.
+
+MySQL 9 stores `VECTOR` columns, and `MySQLVectorTemplates` reads and writes
+them and renders `dimensionCount` as `VECTOR_DIM`. MySQL Community has no
+distance function: [`DISTANCE`](https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html)
+ships only with HeatWave. So with SQL, every distance, `innerProduct` and
+`l2Norm` fails with `No pattern found` when the query is serialized. With JPA,
+Hibernate renders `DISTANCE` and MySQL Community rejects it.
 
 You can use a `float[]` or another vector expression for each distance. Use
 `VectorExpressions.createConstantVector(float[])` to turn a value into an

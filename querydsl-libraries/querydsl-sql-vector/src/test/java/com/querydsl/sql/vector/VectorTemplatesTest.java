@@ -144,6 +144,27 @@ class VectorTemplatesTest {
   }
 
   @Test
+  void rendersVectorExpressionsAsMySQLSqlAndRejectsDistances() {
+    SQLTemplates mySQLVectorTemplates = new MySQLVectorTemplates();
+    var embedding = document.embedding;
+
+    assertThat(renderSelectClauseSql(mySQLVectorTemplates, embedding.dimensionCount()))
+        .isEqualTo("vector_dim(d.embedding)");
+    assertThat(MySQLVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
+        .isEqualTo("string_to_vector('[1.0,0.0,0.5]')");
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () -> renderSelectClauseSql(mySQLVectorTemplates, embedding.l2Distance(embedding)))
+        .withMessageStartingWith("No pattern found for L2_DISTANCE");
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () ->
+                renderSelectClauseSql(
+                    mySQLVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+        .withMessageStartingWith("No pattern found for COSINE_DISTANCE");
+  }
+
+  @Test
   void rendersVectorExpressionsAsSingleStoreSql() {
     SQLTemplates singleStoreVectorTemplates = new SingleStoreVectorTemplates();
     var embedding = document.embedding;
