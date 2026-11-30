@@ -1,5 +1,6 @@
 package com.querydsl.sql.suites;
 
+import com.querydsl.sql.ArraysBase;
 import com.querydsl.sql.BeanPopulationBase;
 import com.querydsl.sql.Connections;
 import com.querydsl.sql.DeleteBase;
@@ -20,6 +21,9 @@ import org.junit.jupiter.api.Tag;
 
 @Tag("com.querydsl.core.testutil.H2")
 public class H2SuiteTest extends AbstractSuite {
+
+  @Nested
+  class Arrays extends ArraysBase {}
 
   @Nested
   class BeanPopulation extends BeanPopulationBase {}

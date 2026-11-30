@@ -342,6 +342,9 @@ queryFactory.select(customer.firstName, customer.lastName, company.name)
     .fetch();
 ```
 
+For LATERAL joins, SQL arrays and TABLESAMPLE, see
+[LATERAL, Arrays and TABLESAMPLE]({{ site.baseurl }}/tutorials/sql-lateral-arrays-tablesample).
+
 ## Ordering
 
 ```java

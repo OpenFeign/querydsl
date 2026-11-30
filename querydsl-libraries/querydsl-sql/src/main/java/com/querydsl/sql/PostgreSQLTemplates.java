@@ -54,6 +54,8 @@ public class PostgreSQLTemplates extends SQLTemplates {
     setSupportsUnquotedReservedWordsAsIdentifier(true);
 
     setForShareSupported(true);
+    setLateralSupported(true);
+    setTableSampleSupported(true);
 
     setPrecedence(Precedence.COMPARISON - 3, Ops.IS_NULL, Ops.IS_NOT_NULL);
     setPrecedence(Precedence.COMPARISON - 2, Ops.CONCAT, Ops.MATCHES);
@@ -123,6 +125,20 @@ public class PostgreSQLTemplates extends SQLTemplates {
 
     add(Ops.AggOps.BOOLEAN_ANY, "bool_or({0})", 0);
     add(Ops.AggOps.BOOLEAN_ALL, "bool_and({0})", 0);
+
+    add(Ops.ARRAY_SIZE, "cardinality({0})");
+    add(SQLArrayOps.ARRAY_ELEMENT, "({0})[{1}]");
+    add(SQLArrayOps.ARRAY_LENGTH, "array_length({0}, {1})");
+    add(SQLArrayOps.ARRAY_ANY, "any({0})");
+    add(SQLArrayOps.ARRAY_ALL, "all({0})");
+    add(SQLArrayOps.ARRAY_CONTAINS, "{0} @> {1}");
+    add(SQLArrayOps.ARRAY_CONTAINED_BY, "{0} <@ {1}");
+    add(SQLArrayOps.ARRAY_OVERLAPS, "{0} && {1}");
+    add(SQLArrayOps.ARRAY_APPEND, "array_append({0}, {1})");
+    add(SQLArrayOps.ARRAY_CONCAT, "array_cat({0}, {1})");
+    add(SQLArrayOps.ARRAY_AGG, "array_agg({0})");
+    add(SQLArrayOps.ARRAY_AGG_ORDERED, "array_agg({0} order by {1})");
+    add(SQLArrayOps.UNNEST, "unnest({0}) as {1}({1})");
 
     add(Ops.DateTimeOps.ADD_YEARS, "{0} + interval '{1s} years'");
     add(Ops.DateTimeOps.ADD_MONTHS, "{0} + interval '{1s} months'");

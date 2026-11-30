@@ -214,6 +214,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
   }
 
   protected void handleJoinTarget(JoinExpression je) {
+    var tableSample = TableSampleFlag.serialize(je, templates);
+    var tableSampleBeforeAlias = tableSample != null && templates.isTableSampleBeforeAlias();
     // type specifier
     if (je.getTarget() instanceof RelationalPath && templates.isSupportsAlias()) {
       final RelationalPath<?> pe = (RelationalPath<?>) je.getTarget();
@@ -232,6 +234,9 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
             precededByDot = false;
           }
           appendTableName(schemaAndTable.getTable(), precededByDot);
+          if (tableSampleBeforeAlias) {
+            append(tableSample);
+          }
           append(templates.getTableAlias());
         }
       }
@@ -239,6 +244,9 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     inJoin = true;
     handle(je.getTarget());
     inJoin = false;
+    if (tableSample != null && !tableSampleBeforeAlias) {
+      append(tableSample);
+    }
   }
 
   public void serialize(QueryMetadata metadata, boolean forCountRow) {
@@ -827,6 +835,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
           if (je.getCondition() != null) {
             append(templates.getOn()).handle(je.getCondition());
           }
+        } else if (i > 0 && LateralJoinFlag.isLateral(je)) {
+          templates.serializeLateralJoin(je, this);
         } else {
           serialize(JoinFlag.Position.START, je.getFlags());
           if (!serialize(JoinFlag.Position.OVERRIDE, je.getFlags()) && i > 0) {
@@ -1083,8 +1093,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         && args.get(1) instanceof Constant<?>
         && operator != Ops.NUMCAST) {
       Object constant = ((Constant<?>) args.get(1)).getConstant();
-      if (!(constant instanceof Collection) || !((Collection) constant).isEmpty()) {
-        for (Element element : templates.getTemplate(operator).getElements()) {
+      var template = templates.getTemplate(operator);
+      if (template != null
+          && (!(constant instanceof Collection) || !((Collection) constant).isEmpty())) {
+        for (Element element : template.getElements()) {
           if (element instanceof Template.ByIndex && ((Template.ByIndex) element).getIndex() == 1) {
             constantPaths.add((Path<?>) args.get(0));
             pathAdded = true;
