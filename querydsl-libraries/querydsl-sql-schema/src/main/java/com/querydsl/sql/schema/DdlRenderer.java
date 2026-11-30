@@ -128,6 +128,14 @@ final class DdlRenderer {
   }
 
   private String createTable(TableModel table) {
+    if (!table.getForeignKeys().isEmpty() && !dialect.supportsForeignKeys()) {
+      throw new UnsupportedDdlException(
+          dialect, "foreign key " + table.getForeignKeys().get(0).getName());
+    }
+    if (!table.getChecks().isEmpty() && !dialect.supportsCheckConstraints()) {
+      throw new UnsupportedDdlException(
+          dialect, "check constraint " + table.getChecks().get(0).getName());
+    }
     List<String> lines = new ArrayList<>();
     var primaryKey = table.getPrimaryKey();
     var identityKey = false;

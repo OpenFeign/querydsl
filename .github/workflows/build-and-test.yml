@@ -191,7 +191,7 @@ jobs:
       - name: Start SingleStore
         run: docker compose up -d --wait --wait-timeout 900 singlestore || { docker compose logs singlestore; exit 1; }
       - name: Test SingleStore
-        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql,:querydsl-sql-codegen,:querydsl-sql-vector -Dgroups=com.querydsl.core.testutil.SingleStore
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql,:querydsl-sql-codegen,:querydsl-sql-vector,:querydsl-sql-schema -Dgroups=com.querydsl.core.testutil.SingleStore
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()

@@ -46,6 +46,8 @@ public interface DdlDialect {
 
   DdlDialect COCKROACHDB = new CockroachDBDdlDialect();
 
+  DdlDialect SINGLESTORE = new SingleStoreDdlDialect();
+
   static List<DdlDialect> values() {
     return List.of(
         POSTGRESQL,
@@ -60,7 +62,8 @@ public interface DdlDialect {
         SQLSERVER,
         ORACLE,
         DB2,
-        COCKROACHDB);
+        COCKROACHDB,
+        SINGLESTORE);
   }
 
   static DdlDialect named(String name) {
@@ -122,6 +125,14 @@ public interface DdlDialect {
   }
 
   default boolean supportsPartialIndexes() {
+    return true;
+  }
+
+  default boolean supportsForeignKeys() {
+    return true;
+  }
+
+  default boolean supportsCheckConstraints() {
     return true;
   }
 
