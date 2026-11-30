@@ -82,6 +82,8 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
 
   protected transient boolean batchToBulk;
 
+  @Nullable private SQLOnConflict<C> onConflict;
+
   public AbstractSQLInsertClause(
       Connection connection,
       Configuration configuration,
@@ -175,6 +177,27 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
   public C columns(Path<?>... columns) {
     this.columns.addAll(Arrays.asList(columns));
     return (C) this;
+  }
+
+  /** Without columns any conflict matches; PostgreSQL accepts this only with DO NOTHING. */
+  public SQLOnConflict<C> onConflict(Path<?>... columns) {
+    return new SQLOnConflict<>((C) this, Arrays.asList(columns), null);
+  }
+
+  public SQLOnConflict<C> onConflictOnConstraint(String constraint) {
+    return new SQLOnConflict<>((C) this, Collections.emptyList(), constraint);
+  }
+
+  C setOnConflict(SQLOnConflict<C> onConflict) {
+    this.onConflict = onConflict;
+    return (C) this;
+  }
+
+  @Override
+  protected SQLSerializer createSerializer() {
+    var serializer = super.createSerializer();
+    serializer.setOnConflict(onConflict);
+    return serializer;
   }
 
   /**

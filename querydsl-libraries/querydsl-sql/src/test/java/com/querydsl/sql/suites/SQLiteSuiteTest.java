@@ -7,6 +7,7 @@ import com.querydsl.sql.InsertBase;
 import com.querydsl.sql.KeywordQuotingBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
+import com.querydsl.sql.OnConflictBase;
 import com.querydsl.sql.ReturningBase;
 import com.querydsl.sql.SQLiteTemplates;
 import com.querydsl.sql.SelectBase;
@@ -38,6 +39,9 @@ public class SQLiteSuiteTest extends AbstractSuite {
 
   @Nested
   class Merge extends MergeBase {}
+
+  @Nested
+  class OnConflict extends OnConflictBase {}
 
   @Nested
   class Returning extends ReturningBase {}

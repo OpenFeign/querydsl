@@ -9,6 +9,7 @@ import com.querydsl.sql.KeywordQuotingBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
 import com.querydsl.sql.MergeUsingBase;
+import com.querydsl.sql.OnConflictBase;
 import com.querydsl.sql.PostgreSQLTemplates;
 import com.querydsl.sql.ReturningBase;
 import com.querydsl.sql.SelectBase;
@@ -67,6 +68,9 @@ public class PostgreSQLSuiteTest extends AbstractSuite {
 
   @Nested
   class MergeUsing extends MergeUsingBase {}
+
+  @Nested
+  class OnConflict extends OnConflictBase {}
 
   @Nested
   class Returning extends ReturningBase {}

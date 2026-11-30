@@ -251,6 +251,10 @@ public class SQLTemplates extends Templates {
 
   private boolean returningViaDataChangeTable = false;
 
+  private boolean onConflictSupported = false;
+
+  private boolean onConflictOnConstraintSupported = false;
+
   private int listMaxSize = 0;
 
   private boolean supportsUnquotedReservedWordsAsIdentifier = false;
@@ -811,6 +815,14 @@ public class SQLTemplates extends Templates {
     return returning;
   }
 
+  public final boolean isOnConflictSupported() {
+    return onConflictSupported;
+  }
+
+  public final boolean isOnConflictOnConstraintSupported() {
+    return onConflictOnConstraintSupported;
+  }
+
   public final QueryFlag getForShareFlag() {
     return forShareFlag;
   }
@@ -1307,6 +1319,14 @@ public class SQLTemplates extends Templates {
 
   protected void setReturningViaDataChangeTable(boolean b) {
     this.returningViaDataChangeTable = b;
+  }
+
+  protected void setOnConflictSupported(boolean b) {
+    this.onConflictSupported = b;
+  }
+
+  protected void setOnConflictOnConstraintSupported(boolean b) {
+    this.onConflictOnConstraintSupported = b;
   }
 
   protected void setForShareFlag(QueryFlag flag) {
