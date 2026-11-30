@@ -29,12 +29,12 @@ class MySQLVectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MYSQL;
   }
 
   @Override
-  protected QEmbedding table() {
+  protected QEmbedding getTableUnderTest() {
     return QEmbedding.unindexed;
   }
 }

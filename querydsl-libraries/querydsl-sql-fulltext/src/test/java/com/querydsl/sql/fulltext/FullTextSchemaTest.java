@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import com.querydsl.sql.schema.UnsupportedDdlException;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +27,7 @@ class FullTextSchemaTest {
 
   @Test
   void postgresqlIndexesTsvectorWithGin() {
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(searchDocument))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(searchDocument))
         .containsExactly(
             """
             create table ddl_search_document (
@@ -44,13 +44,17 @@ class FullTextSchemaTest {
   void mysqlAndMariadbUseFulltextIndexes() {
     var index = "create fulltext index ix_ddl_article_text on ddl_article (title, body)";
 
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(ddlArticle)).last().isEqualTo(index);
-    assertThat(SchemaDdl.of(DdlDialect.MARIADB).create(ddlArticle)).last().isEqualTo(index);
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(ddlArticle))
+        .last()
+        .isEqualTo(index);
+    assertThat(DdlGenerator.of(DdlDialect.MARIADB).createStatements(ddlArticle))
+        .last()
+        .isEqualTo(index);
   }
 
   @Test
   void fullTextStringColumnsKeepTheirPortableType() {
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(ddlArticle))
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(ddlArticle))
         .first()
         .isEqualTo(
             """
@@ -65,7 +69,7 @@ class FullTextSchemaTest {
 
   @Test
   void tsvectorIsPostgreSQLOnly() {
-    assertThatThrownBy(() -> SchemaDdl.of(DdlDialect.MYSQL).create(searchDocument))
+    assertThatThrownBy(() -> DdlGenerator.of(DdlDialect.MYSQL).createStatements(searchDocument))
         .isInstanceOf(UnsupportedDdlException.class)
         .hasMessage("MYSQL does not support tsvector columns");
   }

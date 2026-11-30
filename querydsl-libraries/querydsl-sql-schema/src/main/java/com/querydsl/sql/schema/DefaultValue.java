@@ -14,46 +14,36 @@
 package com.querydsl.sql.schema;
 
 import com.querydsl.core.types.Expression;
-import java.io.Serial;
+import com.querydsl.sql.Configuration;
 import java.io.Serializable;
 
 /** A column default: a literal value, a Querydsl expression or raw SQL. */
-public final class DefaultValue implements Serializable {
+public sealed interface DefaultValue extends Serializable {
 
-  @Serial private static final long serialVersionUID = 2939236095457946452L;
+  String render(DdlDialect dialect, Configuration configuration);
 
-  public enum Kind {
-    LITERAL,
-    EXPRESSION,
-    SQL
+  record Literal(Serializable value) implements DefaultValue {
+
+    @Override
+    public String render(DdlDialect dialect, Configuration configuration) {
+      return configuration.asLiteral(value);
+    }
   }
 
-  private final Kind kind;
+  record Expr(Expression<?> expression) implements DefaultValue {
 
-  private final Serializable value;
-
-  private DefaultValue(Kind kind, Serializable value) {
-    this.kind = kind;
-    this.value = value;
+    @Override
+    public String render(DdlDialect dialect, Configuration configuration) {
+      return dialect.renderDefaultExpression(
+          DdlExpressionSerializer.render(configuration, expression));
+    }
   }
 
-  static DefaultValue literal(Serializable value) {
-    return new DefaultValue(Kind.LITERAL, value);
-  }
+  record Sql(String sql) implements DefaultValue {
 
-  static DefaultValue expression(Expression<?> expression) {
-    return new DefaultValue(Kind.EXPRESSION, expression);
-  }
-
-  static DefaultValue sql(String sql) {
-    return new DefaultValue(Kind.SQL, sql);
-  }
-
-  public Kind getKind() {
-    return kind;
-  }
-
-  public Object getValue() {
-    return value;
+    @Override
+    public String render(DdlDialect dialect, Configuration configuration) {
+      return sql;
+    }
   }
 }

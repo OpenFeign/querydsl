@@ -21,10 +21,11 @@ public class QPayment extends Table<Tuple> {
 
   public final NumberPath<Long> id = bigint("id", c -> c.notNull());
 
-  public final NumberPath<Long> account = bigint("account_ref", c -> c.property("account"));
+  public final NumberPath<Long> accountRef =
+      bigint("account_ref", c -> c.propertyName("accountRef"));
 
   public final ForeignKey<QLegacyAccount> accountFk =
-      foreignKey("fk_ddl_payment_account", account, QLegacyAccount.class, "accountId");
+      foreignKey("fk_ddl_payment_account", accountRef, QLegacyAccount.class, "accountId");
 
   public QPayment(String variable) {
     super(Tuple.class, variable, null, "ddl_payment");

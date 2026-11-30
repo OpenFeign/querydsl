@@ -35,7 +35,7 @@ public class QOrder extends Table<QOrder.OrderRow> {
   public final NumberPath<Long> id = bigint("id", c -> c.identity());
 
   public final NumberPath<Long> customerId =
-      bigint("customer_id", c -> c.notNull().property("customerId"));
+      bigint("customer_id", c -> c.notNull().propertyName("customerId"));
 
   public final StringPath status = varchar("status", 20, c -> c.notNull().defaultValue("NEW"));
 
@@ -46,7 +46,7 @@ public class QOrder extends Table<QOrder.OrderRow> {
           "created_at",
           c ->
               c.notNull()
-                  .property("createdAt")
+                  .propertyName("createdAt")
                   .defaultExpression(DateTimeExpression.currentTimestamp()));
 
   public final PrimaryKey<OrderRow> pk = primaryKey("pk_ddl_orders", id);

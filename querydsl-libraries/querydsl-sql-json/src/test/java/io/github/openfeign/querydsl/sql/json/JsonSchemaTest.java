@@ -20,14 +20,14 @@ import com.querydsl.sql.Configuration;
 import com.querydsl.sql.PostgreSQLTemplates;
 import com.querydsl.sql.SQLQuery;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import org.junit.jupiter.api.Test;
 
 class JsonSchemaTest {
 
   @Test
   void postgresqlDistinguishesJsonb() {
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(jsonRecord))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(jsonRecord))
         .containsExactly(
             """
             create table ddl_json_record (
@@ -49,8 +49,10 @@ class JsonSchemaTest {
           constraint pk_ddl_json_record primary key (id)
         )""";
 
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(jsonRecord)).containsExactly(expected);
-    assertThat(SchemaDdl.of(DdlDialect.MARIADB).create(jsonRecord)).containsExactly(expected);
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(jsonRecord))
+        .containsExactly(expected);
+    assertThat(DdlGenerator.of(DdlDialect.MARIADB).createStatements(jsonRecord))
+        .containsExactly(expected);
   }
 
   @Test

@@ -51,13 +51,13 @@ public final class JsonColumnTypes {
     }
 
     @Override
-    public int jdbcType() {
+    public int getJdbcType() {
       return Types.OTHER;
     }
 
     @Override
-    public String ddlType(DdlDialect dialect) {
-      return switch (dialect.name()) {
+    public String getDdlTypeName(DdlDialect dialect) {
+      return switch (dialect.getName()) {
         case "POSTGRESQL" -> binary ? "jsonb" : "json";
         case "MYSQL", "MARIADB" -> "json";
         default -> throw new UnsupportedDdlException(dialect, "json columns");

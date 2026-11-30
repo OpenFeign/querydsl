@@ -24,18 +24,18 @@ public enum VectorIndexMethod implements IndexMethod {
   EUCLIDEAN("vector_l2_ops", "euclidean"),
   INNER_PRODUCT("vector_ip_ops", null);
 
-  private final String operatorClass;
+  private final String operatorClassName;
 
   private final String mariaDbDistance;
 
-  VectorIndexMethod(String operatorClass, String mariaDbDistance) {
-    this.operatorClass = operatorClass;
+  VectorIndexMethod(String operatorClassName, String mariaDbDistance) {
+    this.operatorClassName = operatorClassName;
     this.mariaDbDistance = mariaDbDistance;
   }
 
   @Override
-  public String kind(DdlDialect dialect) {
-    return switch (dialect.name()) {
+  public String renderIndexKind(DdlDialect dialect) {
+    return switch (dialect.getName()) {
       case "POSTGRESQL" -> "";
       case "MARIADB" -> {
         if (mariaDbDistance == null) {
@@ -49,17 +49,17 @@ public enum VectorIndexMethod implements IndexMethod {
   }
 
   @Override
-  public String using(DdlDialect dialect) {
-    return dialect.name().equals("POSTGRESQL") ? "hnsw" : "";
+  public String renderAccessMethod(DdlDialect dialect) {
+    return dialect.getName().equals("POSTGRESQL") ? "hnsw" : "";
   }
 
   @Override
-  public String operatorClass(DdlDialect dialect) {
-    return dialect.name().equals("POSTGRESQL") ? operatorClass : "";
+  public String renderOperatorClass(DdlDialect dialect) {
+    return dialect.getName().equals("POSTGRESQL") ? operatorClassName : "";
   }
 
   @Override
-  public String options(DdlDialect dialect) {
-    return dialect.name().equals("MARIADB") ? "distance=" + mariaDbDistance : "";
+  public String renderOptions(DdlDialect dialect) {
+    return dialect.getName().equals("MARIADB") ? "distance=" + mariaDbDistance : "";
   }
 }

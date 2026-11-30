@@ -13,7 +13,7 @@
  */
 package com.querydsl.sql.schema;
 
-/** Referential action of a foreign key on delete or update of the referenced row. */
+/** What a foreign key does when the referenced row is deleted or updated. */
 public enum ForeignKeyAction {
   NO_ACTION("no action"),
   RESTRICT("restrict"),
@@ -27,7 +27,7 @@ public enum ForeignKeyAction {
     this.sql = sql;
   }
 
-  public String sql() {
+  public String toSql() {
     return sql;
   }
 }

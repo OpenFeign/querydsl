@@ -19,17 +19,17 @@ import com.querydsl.sql.SQLTemplates;
 class MariaDBDdlDialect extends MySQLDdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "MARIADB";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return MariaDBTemplates.DEFAULT;
   }
 
   @Override
-  String uuid() {
+  String uuidTypeName() {
     return "uuid";
   }
 }
