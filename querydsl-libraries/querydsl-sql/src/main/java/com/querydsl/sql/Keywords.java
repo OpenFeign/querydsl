@@ -44,6 +44,7 @@ public final class Keywords {
   public static final Set<String> CUBRID = readLines("cubrid");
   public static final Set<String> DB2 = readLines("db2");
   public static final Set<String> DERBY = readLines("derby");
+  public static final Set<String> DUCKDB = readLines("duckdb");
   public static final Set<String> FIREBIRD = readLines("firebird");
   public static final Set<String> H2 = readLines("h2");
   public static final Set<String> HSQLDB = readLines("hsqldb");

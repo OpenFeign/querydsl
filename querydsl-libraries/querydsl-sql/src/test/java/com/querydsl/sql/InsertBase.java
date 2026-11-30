@@ -17,6 +17,7 @@ import static com.querydsl.core.Target.COCKROACHDB;
 import static com.querydsl.core.Target.CUBRID;
 import static com.querydsl.core.Target.DB2;
 import static com.querydsl.core.Target.DERBY;
+import static com.querydsl.core.Target.DUCKDB;
 import static com.querydsl.core.Target.FIREBIRD;
 import static com.querydsl.core.Target.H2;
 import static com.querydsl.core.Target.HSQLDB;
@@ -509,7 +510,7 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
-  @IncludeIn({H2, POSTGRESQL, COCKROACHDB})
+  @IncludeIn({H2, POSTGRESQL, COCKROACHDB, DUCKDB})
   @SkipForQuoted
   public void uuids() {
     delete(QUuids.uuids).execute();

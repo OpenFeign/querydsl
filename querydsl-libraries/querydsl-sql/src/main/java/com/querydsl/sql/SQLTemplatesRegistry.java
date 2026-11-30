@@ -46,6 +46,8 @@ public class SQLTemplatesRegistry {
       return DerbyTemplates.builder();
     } else if (name.startsWith("firebird")) {
       return FirebirdTemplates.builder();
+    } else if (name.equals("duckdb")) {
+      return DuckDBTemplates.builder();
     } else if (name.equals("h2")) {
       return H2Templates.builder();
     } else if (name.equals("hsql")) {

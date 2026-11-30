@@ -1,6 +1,7 @@
 package com.querydsl.sql;
 
 import static com.querydsl.core.Target.DERBY;
+import static com.querydsl.core.Target.DUCKDB;
 import static com.querydsl.core.Target.FIREBIRD;
 import static com.querydsl.core.Target.MARIADB;
 import static com.querydsl.core.Target.MYSQL;
@@ -33,7 +34,7 @@ import org.junit.jupiter.api.Test;
 public abstract class SubqueriesBase extends AbstractBaseTest {
 
   @Test
-  @ExcludeIn({DERBY, FIREBIRD, SQLSERVER, SINGLESTORE})
+  @ExcludeIn({DERBY, FIREBIRD, SQLSERVER, SINGLESTORE, DUCKDB})
   public void keys() {
     var employee2 = new QEmployee("employee2");
     var nameKey1 =

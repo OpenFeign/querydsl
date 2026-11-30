@@ -50,6 +50,7 @@ public class MatchingFiltersFactory {
           Target.CUBRID,
           Target.POSTGRESQL,
           Target.COCKROACHDB,
+          Target.DUCKDB,
           Target.H2,
           Target.HSQLDB);
 

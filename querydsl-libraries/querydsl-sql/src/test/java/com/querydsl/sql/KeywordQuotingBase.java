@@ -100,6 +100,7 @@ public abstract class KeywordQuotingBase extends AbstractBaseTest {
           case CUBRID -> Keywords.CUBRID;
           case DB2 -> Keywords.DB2;
           case DERBY -> Keywords.DERBY;
+          case DUCKDB -> Keywords.DUCKDB;
           case FIREBIRD -> Keywords.FIREBIRD;
           case H2 -> Keywords.H2;
           case HSQLDB -> Keywords.HSQLDB;

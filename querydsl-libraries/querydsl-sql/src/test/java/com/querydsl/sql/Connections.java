@@ -126,6 +126,11 @@ public final class Connections {
     return DriverManager.getConnection(url, "", "");
   }
 
+  private static Connection getDuckDB() throws SQLException, ClassNotFoundException {
+    Class.forName("org.duckdb.DuckDBDriver");
+    return DriverManager.getConnection("jdbc:duckdb:;autoinstall_known_extensions=false");
+  }
+
   private static Connection getFirebird() throws SQLException, ClassNotFoundException {
     Class.forName("org.firebirdsql.jdbc.FBDriver");
     var url = "jdbc:firebirdsql:localhost/3050:/var/lib/firebird/data/querydsl.fdb";
@@ -487,6 +492,69 @@ public final class Connections {
     stmt.execute("create table XML_TEST(COL varchar(128))");
 
     derbyInited = true;
+  }
+
+  public static void initDuckDB() throws SQLException, ClassNotFoundException {
+    targetHolder.set(Target.DUCKDB);
+    var c = getDuckDB();
+    connHolder.set(c);
+    var stmt = c.createStatement();
+    stmtHolder.set(stmt);
+
+    // qtest
+    stmt.execute("create sequence QTEST_SEQ");
+    stmt.execute(
+        "create table QTEST (ID int default nextval('QTEST_SEQ') primary key, C1 int NULL)");
+
+    // uuids
+    stmt.execute("create table UUIDS (FIELD uuid)");
+
+    // survey
+    stmt.execute("create sequence SURVEY_SEQ start 2");
+    stmt.execute(
+        """
+        create table SURVEY(ID int default nextval('SURVEY_SEQ'), \
+        NAME varchar(30), NAME2 varchar(30))\
+        """);
+    stmt.execute("insert into SURVEY values (1, 'Hello World', 'Hello')");
+
+    // test
+    stmt.execute(CREATE_TABLE_TEST);
+    try (var pstmt = c.prepareStatement(INSERT_INTO_TEST_VALUES)) {
+      for (var i = 0; i < TEST_ROW_COUNT; i++) {
+        pstmt.setString(1, "name" + i);
+        pstmt.addBatch();
+      }
+      pstmt.executeBatch();
+    }
+
+    // employee
+    stmt.execute("create sequence EMPLOYEE_SEQ start 100");
+    stmt.execute(
+        """
+        create table EMPLOYEE ( \
+        ID INT DEFAULT nextval('EMPLOYEE_SEQ'), \
+        FIRSTNAME VARCHAR(50), \
+        LASTNAME VARCHAR(50), \
+        SALARY DOUBLE, \
+        DATEFIELD DATE, \
+        TIMEFIELD TIME, \
+        SUPERIOR_ID INT, \
+        CONSTRAINT PK_EMPLOYEE PRIMARY KEY(ID), \
+        CONSTRAINT FK_SUPERIOR FOREIGN KEY(SUPERIOR_ID) REFERENCES EMPLOYEE(ID) \
+        )\
+        """);
+    addEmployees(INSERT_INTO_EMPLOYEE);
+
+    // date_test and time_test
+    stmt.execute(CREATE_TABLE_TIMETEST);
+    stmt.execute(CREATE_TABLE_DATETEST);
+
+    // numbers
+    stmt.execute("create table NUMBER_TEST(col1 integer)");
+
+    // xml
+    stmt.execute("create table XML_TEST(COL varchar(128))");
   }
 
   public static void initFirebird() throws SQLException, ClassNotFoundException {

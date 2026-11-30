@@ -122,10 +122,10 @@ jobs:
         uses: ./.github/actions/setup-build
       - name: Restore build artifacts
         uses: ./.github/actions/restore-build
-      - name: Test embedded databases (H2, HSQLDB, Derby, SQLite, Turso)
+      - name: Test embedded databases (H2, HSQLDB, Derby, SQLite, Turso, DuckDB)
         run: >
           ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl ${{ env.SQL_MODULES }}
-          -Dgroups=com.querydsl.core.testutil.H2,com.querydsl.core.testutil.HSQLDB,com.querydsl.core.testutil.Derby,com.querydsl.core.testutil.SQLite,com.querydsl.core.testutil.Turso
+          -Dgroups=com.querydsl.core.testutil.H2,com.querydsl.core.testutil.HSQLDB,com.querydsl.core.testutil.Derby,com.querydsl.core.testutil.SQLite,com.querydsl.core.testutil.Turso,com.querydsl.core.testutil.DuckDB
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()
