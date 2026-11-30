@@ -22,19 +22,19 @@ import java.io.Serializable;
  */
 public interface IndexMethod extends Serializable {
 
-  default String kind(DdlDialect dialect) {
+  default String renderIndexKind(DdlDialect dialect) {
     return "";
   }
 
-  default String using(DdlDialect dialect) {
+  default String renderAccessMethod(DdlDialect dialect) {
     return "";
   }
 
-  default String operatorClass(DdlDialect dialect) {
+  default String renderOperatorClass(DdlDialect dialect) {
     return "";
   }
 
-  default String options(DdlDialect dialect) {
+  default String renderOptions(DdlDialect dialect) {
     return "";
   }
 }

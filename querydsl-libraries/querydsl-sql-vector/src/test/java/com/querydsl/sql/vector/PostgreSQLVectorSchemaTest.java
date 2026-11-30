@@ -27,12 +27,12 @@ class PostgreSQLVectorSchemaTest extends AbstractVectorSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.POSTGRESQL;
   }
 
   @Override
-  protected void prepare(Connection connection) throws SQLException {
+  protected void prepareDatabase(Connection connection) throws SQLException {
     try (var statement = connection.createStatement()) {
       statement.execute("create extension if not exists vector");
     }

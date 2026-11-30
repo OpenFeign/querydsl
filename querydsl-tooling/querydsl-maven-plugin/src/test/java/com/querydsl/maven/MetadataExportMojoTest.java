@@ -87,7 +87,7 @@ public class MetadataExportMojoTest {
         .contains("public class QNoSchemaTable extends Table<Tuple> {")
         .contains(
             "public final NumberPath<Integer> col1 = integer(\"COL1\", c ->"
-                + " c.property(\"col1\"));");
+                + " c.propertyName(\"col1\"));");
   }
 
   @Test

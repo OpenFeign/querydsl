@@ -31,12 +31,12 @@ class SQLServerSchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.SQLSERVER;
   }
 
   @Override
-  protected boolean selfReferencingActions() {
+  protected boolean supportsSelfReferencingActions() {
     return false;
   }
 }

@@ -70,6 +70,10 @@ public final class ForeignKey<E> implements Serializable, ProjectionRole<Tuple> 
     return localColumns;
   }
 
+  /**
+   * Property names of the referenced paths on the target table, which {@link #on} joins on.
+   * Q-classes generated from a database use column names as property names here.
+   */
   public List<String> getForeignColumns() {
     return foreignColumns;
   }

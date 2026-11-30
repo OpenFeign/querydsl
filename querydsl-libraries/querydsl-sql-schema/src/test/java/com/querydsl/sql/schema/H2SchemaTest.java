@@ -28,12 +28,12 @@ class H2SchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.H2;
   }
 
   @Override
-  protected String identifier(String name) {
+  protected String toMetadataTableName(String name) {
     return name.toUpperCase(Locale.ROOT);
   }
 }

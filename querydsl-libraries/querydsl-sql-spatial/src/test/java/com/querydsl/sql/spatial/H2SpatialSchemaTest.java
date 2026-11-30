@@ -29,22 +29,22 @@ class H2SpatialSchemaTest extends AbstractSpatialSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.H2;
   }
 
   @Override
-  protected String reportedPointType() {
+  protected String getReportedPointType() {
     return "geometry(point, 4326)";
   }
 
   @Override
-  protected String identifier(String name) {
+  protected String toMetadataIdentifier(String name) {
     return name.toUpperCase(Locale.ROOT);
   }
 
   @Override
-  protected String point() {
+  protected String getPointSql() {
     return "'SRID=4326;POINT(1 2)'";
   }
 }

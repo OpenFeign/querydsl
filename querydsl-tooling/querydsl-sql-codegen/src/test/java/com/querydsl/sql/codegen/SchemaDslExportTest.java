@@ -16,7 +16,7 @@ package com.querydsl.sql.codegen;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -60,7 +60,7 @@ class SchemaDslExportTest {
   }
 
   @AfterAll
-  static void close() throws SQLException {
+  static void closeConnection() throws SQLException {
     connection.close();
   }
 
@@ -71,13 +71,13 @@ class SchemaDslExportTest {
     assertThat(sources.get("QDslAuthor.java"))
         .contains("public class QDslAuthor extends Table<Tuple> {")
         .contains(
-            "public final NumberPath<Long> id = bigint(\"ID\", c -> c.identity().property(\"id\"));")
+            "public final NumberPath<Long> id = bigint(\"ID\", c -> c.identity().propertyName(\"id\"));")
         .contains(
             "public final StringPath nick = varchar(\"NICK\", 20, c ->"
-                + " c.property(\"nick\").defaultSql(\"'anon'\"));")
+                + " c.propertyName(\"nick\").defaultSql(\"'anon'\"));")
         .contains(
             "public final DateTimePath<LocalDateTime> createdAt = timestamp(\"CREATED_AT\", c ->"
-                + " c.property(\"createdAt\"));");
+                + " c.propertyName(\"createdAt\"));");
     assertThat(sources.get("QDslBook.java"))
         .contains(
             "public final ForeignKey<Tuple> dslBookAuthorFk = foreignKey(\"FK_DSL_BOOK_AUTHOR\","
@@ -89,7 +89,7 @@ class SchemaDslExportTest {
 
     var tables = SchemaDslExport.compileAndLoad(folder);
 
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(tables))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(tables))
         .containsExactly(
             """
             create table DSL_AUTHOR (

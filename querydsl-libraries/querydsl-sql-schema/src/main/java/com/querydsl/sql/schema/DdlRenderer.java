@@ -36,57 +36,57 @@ final class DdlRenderer {
     this.templates = configuration.getTemplates();
   }
 
-  List<String> create(SchemaModel schema) {
+  List<String> renderCreateStatements(ResolvedSchema schema) {
     List<String> statements = new ArrayList<>();
-    var tables = ordered(schema);
-    for (TableModel table : tables) {
-      for (String sequence : sequences(table)) {
-        statements.add("create sequence " + sequence);
+    var tables = orderTablesForCreation(schema);
+    for (ResolvedTable table : tables) {
+      for (String sequenceName : identitySequenceNames(table)) {
+        statements.add("create sequence " + sequenceName);
       }
-      statements.add(createTable(table));
+      statements.add(createTableSql(table));
     }
-    for (TableModel table : tables) {
-      for (IndexDefinition index : table.getIndexes()) {
-        statements.add(createIndex(table, index));
+    for (ResolvedTable table : tables) {
+      for (DeclaredIndex index : table.indexes()) {
+        statements.add(createIndexSql(table, index));
       }
     }
-    if (!dialect.inlineForeignKeys()) {
-      for (TableModel table : tables) {
-        for (ForeignKeyModel foreignKey : table.getForeignKeys()) {
-          statements.add(addForeignKey(table, foreignKey));
+    if (!dialect.declaresForeignKeysInline()) {
+      for (ResolvedTable table : tables) {
+        for (ResolvedForeignKey foreignKey : table.foreignKeys()) {
+          statements.add(addForeignKeySql(table, foreignKey));
         }
       }
     }
     return statements;
   }
 
-  List<String> drop(SchemaModel schema) {
-    var tables = ordered(schema);
+  List<String> renderDropStatements(ResolvedSchema schema) {
+    var tables = orderTablesForCreation(schema);
     List<String> statements = new ArrayList<>(tables.size());
     for (var i = tables.size() - 1; i >= 0; i--) {
-      statements.add(dialect.dropTable(table(tables.get(i).getSchemaAndTable())));
-      for (String sequence : sequences(tables.get(i))) {
-        statements.add("drop sequence if exists " + sequence);
+      statements.add(dialect.renderDropTable(qualifiedTableName(tables.get(i).schemaAndTable())));
+      for (String sequenceName : identitySequenceNames(tables.get(i))) {
+        statements.add("drop sequence if exists " + sequenceName);
       }
     }
     return statements;
   }
 
-  private List<TableModel> ordered(SchemaModel schema) {
+  private List<ResolvedTable> orderTablesForCreation(ResolvedSchema schema) {
     var tables = schema.getTables();
-    if (!dialect.inlineForeignKeys()) {
+    if (!dialect.declaresForeignKeysInline()) {
       return tables;
     }
-    List<TableModel> ordered = new ArrayList<>(tables.size());
-    List<TableModel> pending = new ArrayList<>(tables);
+    List<ResolvedTable> ordered = new ArrayList<>(tables.size());
+    List<ResolvedTable> pending = new ArrayList<>(tables);
     while (!pending.isEmpty()) {
       var ready =
           pending.stream()
               .filter(
                   table ->
-                      table.getForeignKeys().stream()
-                          .map(ForeignKeyModel::getTarget)
-                          .filter(target -> !target.equals(table.getSchemaAndTable()))
+                      table.foreignKeys().stream()
+                          .map(ResolvedForeignKey::targetTable)
+                          .filter(target -> !target.equals(table.schemaAndTable()))
                           .allMatch(
                               target ->
                                   schema.getTable(target) == null
@@ -99,173 +99,169 @@ final class DdlRenderer {
     return ordered;
   }
 
-  private List<String> sequences(TableModel table) {
-    if (!dialect.identityBySequence()) {
+  private List<String> identitySequenceNames(ResolvedTable table) {
+    if (!dialect.usesSequenceForIdentity()) {
       return List.of();
     }
-    return table.getColumns().stream()
-        .filter(ColumnDefinition::isIdentity)
-        .map(column -> sequence(table, column))
+    return table.columns().stream()
+        .filter(column -> column.declaration().identity())
+        .map(column -> identitySequenceName(table, column))
         .toList();
   }
 
-  private static String sequence(TableModel table, ColumnDefinition column) {
-    return table.getSchemaAndTable().getTable() + "_" + column.getName() + "_seq";
+  private static String identitySequenceName(ResolvedTable table, ResolvedColumn column) {
+    return table.schemaAndTable().getTable() + "_" + column.name() + "_seq";
   }
 
-  private String createTable(TableModel table) {
+  private String createTableSql(ResolvedTable table) {
     List<String> lines = new ArrayList<>();
-    var primaryKey = table.getPrimaryKey();
-    var identityKey = false;
-    for (ColumnDefinition column : table.getColumns()) {
-      var inPrimaryKey = primaryKey != null && primaryKey.getColumns().contains(column.getName());
-      identityKey |= inPrimaryKey && column.isIdentity() && primaryKey.getColumns().size() == 1;
-      lines.add(column(table, column, inPrimaryKey));
+    var primaryKey = table.primaryKey();
+    var identityPrimaryKey = false;
+    for (ResolvedColumn column : table.columns()) {
+      identityPrimaryKey |=
+          primaryKey != null
+              && primaryKey.columnNames().equals(List.of(column.name()))
+              && column.declaration().identity();
+      lines.add(columnDefinitionSql(table, column));
     }
-    if (primaryKey != null && !(identityKey && dialect.identityIsPrimaryKey())) {
+    if (primaryKey != null && !(identityPrimaryKey && dialect.identityDeclaresPrimaryKey())) {
       lines.add(
-          constraint(primaryKey.getName())
+          constraintPrefix(primaryKey.name())
               + "primary key ("
-              + columns(table.getSchemaAndTable(), primaryKey.getColumns())
+              + quotedColumnList(table.schemaAndTable(), primaryKey.columnNames())
               + ")");
     }
-    for (CheckDefinition check : table.getChecks()) {
-      var condition = check.getSql() != null ? check.getSql() : expression(check.getCondition());
-      lines.add(constraint(check.getName()) + "check (" + condition + ")");
+    for (DeclaredCheck check : table.checks()) {
+      lines.add(
+          constraintPrefix(check.name()) + "check (" + check.renderCondition(configuration) + ")");
     }
-    if (dialect.inlineForeignKeys()) {
-      for (ForeignKeyModel foreignKey : table.getForeignKeys()) {
-        lines.add(foreignKey(table, foreignKey));
+    if (dialect.declaresForeignKeysInline()) {
+      for (ResolvedForeignKey foreignKey : table.foreignKeys()) {
+        lines.add(foreignKeySql(table, foreignKey));
       }
     }
     return "create table "
-        + table(table.getSchemaAndTable())
+        + qualifiedTableName(table.schemaAndTable())
         + " (\n  "
         + String.join(",\n  ", lines)
         + "\n)";
   }
 
-  private String column(TableModel table, ColumnDefinition column, boolean inPrimaryKey) {
-    var type = column.ddlType(dialect);
-    var line = new StringBuilder(column(table.getSchemaAndTable(), column.getName())).append(' ');
-    if (!column.isIdentity()) {
-      line.append(type);
-    } else if (dialect.identityBySequence()) {
-      line.append(type).append(" default nextval('").append(sequence(table, column)).append("')");
+  private String columnDefinitionSql(ResolvedTable table, ResolvedColumn column) {
+    var declaration = column.declaration();
+    var ddlType = declaration.getDdlType(dialect);
+    var line =
+        new StringBuilder(quotedColumnName(table.schemaAndTable(), column.name())).append(' ');
+    if (!declaration.identity()) {
+      line.append(ddlType);
+    } else if (dialect.usesSequenceForIdentity()) {
+      line.append(ddlType)
+          .append(" default nextval('")
+          .append(identitySequenceName(table, column))
+          .append("')");
     } else {
-      line.append(dialect.identityColumn(type));
+      line.append(dialect.appendIdentityClause(ddlType));
     }
-    var defaultValue = column.getDefaultValue();
+    var defaultValue = declaration.defaultValue();
     if (defaultValue != null) {
-      line.append(" default ").append(defaultValue(defaultValue));
+      line.append(" default ").append(defaultValue.render(dialect, configuration));
     }
-    if (column.isNotNull() || inPrimaryKey) {
+    if (column.notNull()) {
       line.append(" not null");
     }
-    if (column.isUnique()) {
+    if (declaration.unique()) {
       line.append(" unique");
     }
     return line.toString();
   }
 
-  private String defaultValue(DefaultValue defaultValue) {
-    return switch (defaultValue.getKind()) {
-      case LITERAL -> configuration.asLiteral(defaultValue.getValue());
-      case EXPRESSION ->
-          dialect.defaultExpression(expression((Expression<?>) defaultValue.getValue()));
-      case SQL -> (String) defaultValue.getValue();
-    };
-  }
-
-  private String createIndex(TableModel table, IndexDefinition index) {
-    var method = index.getMethod();
-    var sql = new StringBuilder("create ").append(index.isUnique() ? "unique " : "");
-    if (method != null && !method.kind(dialect).isEmpty()) {
-      sql.append(method.kind(dialect)).append(' ');
+  private String createIndexSql(ResolvedTable table, DeclaredIndex index) {
+    var method = index.method();
+    var sql = new StringBuilder("create ").append(index.unique() ? "unique " : "");
+    if (method != null && !method.renderIndexKind(dialect).isEmpty()) {
+      sql.append(method.renderIndexKind(dialect)).append(' ');
     }
     sql.append("index ")
-        .append(templates.quoteIdentifier(index.getName()))
+        .append(templates.quoteIdentifier(index.name()))
         .append(" on ")
-        .append(table(table.getSchemaAndTable()));
-    if (method != null && !method.using(dialect).isEmpty()) {
-      sql.append(" using ").append(method.using(dialect));
+        .append(qualifiedTableName(table.schemaAndTable()));
+    if (method != null && !method.renderAccessMethod(dialect).isEmpty()) {
+      sql.append(" using ").append(method.renderAccessMethod(dialect));
     }
-    var operatorClass = method != null ? method.operatorClass(dialect) : "";
+    var operatorClass = method != null ? method.renderOperatorClass(dialect) : "";
     sql.append(" (")
         .append(
-            index.getColumns().stream()
-                .map(column -> column(table.getSchemaAndTable(), column))
+            index.columnNames().stream()
+                .map(column -> quotedColumnName(table.schemaAndTable(), column))
                 .map(column -> operatorClass.isEmpty() ? column : column + " " + operatorClass)
                 .collect(Collectors.joining(", ")))
         .append(')');
-    if (method != null && !method.options(dialect).isEmpty()) {
-      sql.append(' ').append(method.options(dialect));
+    if (method != null && !method.renderOptions(dialect).isEmpty()) {
+      sql.append(' ').append(method.renderOptions(dialect));
     }
-    if (index.getWhere() != null) {
+    if (index.whereCondition() != null) {
       if (!dialect.supportsPartialIndexes()) {
-        throw new UnsupportedDdlException(dialect, "partial index " + index.getName());
+        throw new UnsupportedDdlException(dialect, "partial index " + index.name());
       }
-      sql.append(" where ").append(expression(index.getWhere()));
+      sql.append(" where ").append(renderExpressionSql(index.whereCondition()));
     }
     return sql.toString();
   }
 
-  private String addForeignKey(TableModel table, ForeignKeyModel foreignKey) {
-    var sql =
-        new StringBuilder("alter table ")
-            .append(table(table.getSchemaAndTable()))
-            .append(" add ")
-            .append(foreignKey(table, foreignKey));
-    return sql.toString();
+  private String addForeignKeySql(ResolvedTable table, ResolvedForeignKey foreignKey) {
+    return "alter table "
+        + qualifiedTableName(table.schemaAndTable())
+        + " add "
+        + foreignKeySql(table, foreignKey);
   }
 
-  private String foreignKey(TableModel table, ForeignKeyModel foreignKey) {
+  private String foreignKeySql(ResolvedTable table, ResolvedForeignKey foreignKey) {
     var sql =
-        new StringBuilder(constraint(foreignKey.getName()))
+        new StringBuilder(constraintPrefix(foreignKey.name()))
             .append("foreign key (")
-            .append(columns(table.getSchemaAndTable(), foreignKey.getColumns()))
+            .append(quotedColumnList(table.schemaAndTable(), foreignKey.columnNames()))
             .append(") references ")
-            .append(table(foreignKey.getTarget()))
+            .append(qualifiedTableName(foreignKey.targetTable()))
             .append(" (")
-            .append(columns(foreignKey.getTarget(), foreignKey.getTargetColumns()))
+            .append(quotedColumnList(foreignKey.targetTable(), foreignKey.targetColumnNames()))
             .append(')');
-    var onDelete =
-        foreignKey.getOnDelete() != null ? dialect.foreignKeyAction(foreignKey.getOnDelete()) : "";
-    if (!onDelete.isEmpty()) {
-      sql.append(" on delete ").append(onDelete);
+    var onDeleteSql =
+        foreignKey.onDelete() != null ? dialect.renderForeignKeyAction(foreignKey.onDelete()) : "";
+    if (!onDeleteSql.isEmpty()) {
+      sql.append(" on delete ").append(onDeleteSql);
     }
-    var onUpdate =
-        foreignKey.getOnUpdate() != null ? dialect.onUpdateAction(foreignKey.getOnUpdate()) : "";
-    if (!onUpdate.isEmpty()) {
-      sql.append(" on update ").append(onUpdate);
+    var onUpdateSql =
+        foreignKey.onUpdate() != null ? dialect.renderOnUpdateAction(foreignKey.onUpdate()) : "";
+    if (!onUpdateSql.isEmpty()) {
+      sql.append(" on update ").append(onUpdateSql);
     }
     return sql.toString();
   }
 
-  private String constraint(@Nullable String name) {
+  private String constraintPrefix(@Nullable String name) {
     return name != null ? "constraint " + templates.quoteIdentifier(name) + " " : "";
   }
 
-  private String expression(Expression<?> expression) {
+  private String renderExpressionSql(Expression<?> expression) {
     return DdlExpressionSerializer.render(configuration, expression);
   }
 
-  private String table(SchemaAndTable schemaAndTable) {
-    var target = configuration.getOverride(schemaAndTable);
-    var table = templates.quoteIdentifier(target.getTable());
-    if (templates.isPrintSchema() && target.getSchema() != null) {
-      return templates.quoteIdentifier(target.getSchema()) + "." + table;
+  private String qualifiedTableName(SchemaAndTable schemaAndTable) {
+    var overriddenTable = configuration.getOverride(schemaAndTable);
+    var quotedTableName = templates.quoteIdentifier(overriddenTable.getTable());
+    if (templates.isPrintSchema() && overriddenTable.getSchema() != null) {
+      return templates.quoteIdentifier(overriddenTable.getSchema()) + "." + quotedTableName;
     }
-    return table;
+    return quotedTableName;
   }
 
-  private String column(SchemaAndTable schemaAndTable, String column) {
+  private String quotedColumnName(SchemaAndTable schemaAndTable, String column) {
     return templates.quoteIdentifier(configuration.getColumnOverride(schemaAndTable, column));
   }
 
-  private String columns(SchemaAndTable schemaAndTable, List<String> columns) {
+  private String quotedColumnList(SchemaAndTable schemaAndTable, List<String> columns) {
     return columns.stream()
-        .map(column -> column(schemaAndTable, column))
+        .map(column -> quotedColumnName(schemaAndTable, column))
         .collect(Collectors.joining(", "));
   }
 }
