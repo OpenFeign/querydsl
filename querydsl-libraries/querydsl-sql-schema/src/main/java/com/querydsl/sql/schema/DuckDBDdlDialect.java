@@ -19,17 +19,17 @@ import com.querydsl.sql.SQLTemplates;
 class DuckDBDdlDialect implements DdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "DUCKDB";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return DuckDBTemplates.DEFAULT;
   }
 
   @Override
-  public String typeName(StandardType type, int size, int digits) {
+  public String renderTypeName(PortableSqlType type, int size, int digits) {
     return switch (type) {
       case SMALLINT -> "smallint";
       case INTEGER -> "integer";
@@ -49,26 +49,26 @@ class DuckDBDdlDialect implements DdlDialect {
   }
 
   @Override
-  public String identityColumn(String typeName) {
+  public String appendIdentityClause(String typeName) {
     return typeName;
   }
 
   @Override
-  public boolean identityBySequence() {
+  public boolean usesSequenceForIdentity() {
     return true;
   }
 
   @Override
-  public boolean inlineForeignKeys() {
+  public boolean declaresForeignKeysInline() {
     return true;
   }
 
   @Override
-  public String foreignKeyAction(ForeignKeyAction action) {
+  public String renderForeignKeyAction(ForeignKeyAction action) {
     if (action != ForeignKeyAction.NO_ACTION && action != ForeignKeyAction.RESTRICT) {
-      throw new UnsupportedDdlException(this, "foreign key action " + action.sql());
+      throw new UnsupportedDdlException(this, "foreign key action " + action.toSql());
     }
-    return action.sql();
+    return action.toSql();
   }
 
   @Override

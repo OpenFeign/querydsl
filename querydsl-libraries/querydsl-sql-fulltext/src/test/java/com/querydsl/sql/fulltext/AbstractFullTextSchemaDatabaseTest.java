@@ -16,7 +16,7 @@ package com.querydsl.sql.fulltext;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import com.querydsl.sql.schema.Table;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -29,22 +29,22 @@ abstract class AbstractFullTextSchemaDatabaseTest {
 
   protected abstract Connection connect() throws SQLException;
 
-  protected abstract DdlDialect dialect();
+  protected abstract DdlDialect getDialect();
 
-  protected abstract Table<?> table();
+  protected abstract Table<?> getTableUnderTest();
 
   @Test
   void createsFullTextIndex() throws SQLException {
-    var ddl = SchemaDdl.of(dialect());
-    var table = table();
+    var ddl = DdlGenerator.of(getDialect());
+    var table = getTableUnderTest();
     var tableName = table.getTableName();
-    var indexName = table.getDefinition().getIndexes().get(0).getName();
+    var indexName = table.getDeclaration().getIndexes().get(0).name();
     try (var connection = connect();
         var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(table)) {
+      for (String sql : ddl.dropStatements(table)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(table)) {
+      for (String sql : ddl.createStatements(table)) {
         statement.execute(sql);
       }
       try {
@@ -59,7 +59,7 @@ abstract class AbstractFullTextSchemaDatabaseTest {
         }
         assertThat(indexes).contains(indexName);
       } finally {
-        for (String sql : ddl.drop(table)) {
+        for (String sql : ddl.dropStatements(table)) {
           statement.execute(sql);
         }
       }

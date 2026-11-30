@@ -28,29 +28,31 @@ import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.PostgreSQLTemplates;
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class SchemaDdlTest {
+class DdlGeneratorTest {
 
   static class QTask extends Table<Tuple> {
 
     final NumberPath<Long> id = bigint("id");
 
-    final StringPath title = text("title", c -> c.typeName(DdlDialect.MYSQL, "varchar(500)"));
+    final StringPath title =
+        text("title", c -> c.overrideTypeName(DdlDialect.MYSQL, "varchar(500)"));
 
     final DateTimePath<OffsetDateTime> due = timestampWithTimeZone("due");
 
     QTask() {
       super(Tuple.class, "task", "app", "task");
-      uniqueIndex("ux_task_open", title).where(due.isNull());
+      index("ux_task_open", List.of(title), index -> index.unique().where(due.isNull()));
     }
   }
 
   @Test
-  void postgresql() {
+  void createsFullSchemaOnPostgreSQL() {
     assertThat(
-            SchemaDdl.of(DdlDialect.POSTGRESQL)
-                .create(customer, order, category, legacyAccount, new QPayment("p")))
+            DdlGenerator.of(DdlDialect.POSTGRESQL)
+                .createStatements(customer, order, category, legacyAccount, new QPayment("p")))
         .containsExactly(
             """
             create table ddl_customer (
@@ -98,8 +100,8 @@ class SchemaDdlTest {
   }
 
   @Test
-  void mysql() {
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(customer, order))
+  void createsCustomerAndOrdersOnMySQL() {
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(customer, order))
         .containsExactly(
             """
             create table ddl_customer (
@@ -125,9 +127,9 @@ class SchemaDdlTest {
 
   @Test
   void dialectsAreFoundByName() {
-    assertThat(DdlDialect.named("postgresql")).isSameAs(DdlDialect.POSTGRESQL);
-    assertThat(DdlDialect.named("MariaDB")).isSameAs(DdlDialect.MARIADB);
-    assertThatThrownBy(() -> DdlDialect.named("dbase"))
+    assertThat(DdlDialect.forName("postgresql")).isSameAs(DdlDialect.POSTGRESQL);
+    assertThat(DdlDialect.forName("MariaDB")).isSameAs(DdlDialect.MARIADB);
+    assertThatThrownBy(() -> DdlDialect.forName("dbase"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageStartingWith(
             "Unknown dialect dbase, expected one of [POSTGRESQL, MYSQL, MARIADB, H2, HSQLDB,");
@@ -140,7 +142,7 @@ class SchemaDdlTest {
           final SimplePath<Object> mood = column("mood", ColumnTypes.vendor("mood", Object.class));
         };
 
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(table))
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(table))
         .containsExactly(
             """
             create table t (
@@ -150,16 +152,17 @@ class SchemaDdlTest {
 
   @Test
   void mariadbMapsUuidNatively() {
-    assertThat(DdlDialect.MARIADB.typeName(StandardType.UUID, 0, 0)).isEqualTo("uuid");
-    assertThat(DdlDialect.MYSQL.typeName(StandardType.UUID, 0, 0)).isEqualTo("char(36)");
+    assertThat(DdlDialect.MARIADB.renderTypeName(PortableSqlType.UUID, 0, 0)).isEqualTo("uuid");
+    assertThat(DdlDialect.MYSQL.renderTypeName(PortableSqlType.UUID, 0, 0)).isEqualTo("char(36)");
   }
 
   @Test
-  void partialIndexAndSchemaOnPostgreSQL() {
+  void rendersPartialIndexAndSchemaOnPostgreSQL() {
     var templates = PostgreSQLTemplates.builder().printSchema().build();
 
     assertThat(
-            SchemaDdl.of(DdlDialect.POSTGRESQL, new Configuration(templates)).create(new QTask()))
+            DdlGenerator.of(DdlDialect.POSTGRESQL, new Configuration(templates))
+                .createStatements(new QTask()))
         .containsExactly(
             """
             create table app.task (
@@ -172,15 +175,15 @@ class SchemaDdlTest {
 
   @Test
   void typeOverrideAppliesToItsDialectOnly() {
-    var title = new QTask().getDefinition().getColumns().get(1);
+    var title = new QTask().getDeclaration().getColumns().get("title");
 
-    assertThat(title.ddlType(DdlDialect.MYSQL)).isEqualTo("varchar(500)");
-    assertThat(title.ddlType(DdlDialect.POSTGRESQL)).isEqualTo("text");
+    assertThat(title.getDdlType(DdlDialect.MYSQL)).isEqualTo("varchar(500)");
+    assertThat(title.getDdlType(DdlDialect.POSTGRESQL)).isEqualTo("text");
   }
 
   @Test
   void timestampWithTimeZoneIsUnsupportedOnMySQL() {
-    assertThatThrownBy(() -> SchemaDdl.of(DdlDialect.MYSQL).create(new QTask()))
+    assertThatThrownBy(() -> DdlGenerator.of(DdlDialect.MYSQL).createStatements(new QTask()))
         .isInstanceOf(UnsupportedDdlException.class)
         .hasMessage("MYSQL does not support timestamp with time zone");
   }
@@ -192,42 +195,45 @@ class SchemaDdlTest {
           final NumberPath<Long> id = bigint("id");
 
           {
-            index("ix_t", id).where(id.gt(0L));
+            index("ix_t", List.of(id), index -> index.where(id.gt(0L)));
           }
         };
 
-    assertThatThrownBy(() -> SchemaDdl.of(DdlDialect.MARIADB).create(task))
+    assertThatThrownBy(() -> DdlGenerator.of(DdlDialect.MARIADB).createStatements(task))
         .isInstanceOf(UnsupportedDdlException.class)
         .hasMessage("MARIADB does not support partial index ix_t");
   }
 
   @Test
   void setDefaultActionIsUnsupportedOnMySQL() {
-    assertThatThrownBy(() -> DdlDialect.MYSQL.foreignKeyAction(ForeignKeyAction.SET_DEFAULT))
+    assertThatThrownBy(() -> DdlDialect.MYSQL.renderForeignKeyAction(ForeignKeyAction.SET_DEFAULT))
         .isInstanceOf(UnsupportedDdlException.class);
-    assertThat(DdlDialect.POSTGRESQL.foreignKeyAction(ForeignKeyAction.SET_DEFAULT))
+    assertThat(DdlDialect.POSTGRESQL.renderForeignKeyAction(ForeignKeyAction.SET_DEFAULT))
         .isEqualTo("set default");
   }
 
   @Test
   void varcharWithoutLengthIsUnsupportedOnMySQL() {
-    assertThatThrownBy(() -> DdlDialect.MYSQL.typeName(StandardType.VARCHAR, 0, 0))
+    assertThatThrownBy(() -> DdlDialect.MYSQL.renderTypeName(PortableSqlType.VARCHAR, 0, 0))
         .isInstanceOf(UnsupportedDdlException.class);
-    assertThat(DdlDialect.POSTGRESQL.typeName(StandardType.VARCHAR, 0, 0)).isEqualTo("varchar");
+    assertThat(DdlDialect.POSTGRESQL.renderTypeName(PortableSqlType.VARCHAR, 0, 0))
+        .isEqualTo("varchar");
   }
 
   @Test
   void dropsInReverseOrder() {
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).drop(customer, order))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).dropStatements(customer, order))
         .containsExactly(
             "drop table if exists ddl_orders cascade", "drop table if exists ddl_customer cascade");
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).drop(customer, order))
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).dropStatements(List.of(customer, order)))
         .containsExactly("drop table if exists ddl_orders", "drop table if exists ddl_customer");
   }
 
   @Test
   void scriptTerminatesStatements() {
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).script(SchemaReader.read(legacyAccount), ";"))
+    assertThat(
+            DdlGenerator.of(DdlDialect.POSTGRESQL)
+                .createScript(QueryTypeSchemaReader.read(legacyAccount), ";"))
         .isEqualTo(
             """
             create table DDL_LEGACY_ACCOUNT (
@@ -239,7 +245,7 @@ class SchemaDdlTest {
   }
 
   @Test
-  void rawCheckAndSqlDefault() {
+  void rendersRawSqlCheckAndDefault() {
     var table =
         new Table<Tuple>(Tuple.class, "t", null, "t") {
           final NumberPath<Integer> qty = integer("qty", c -> c.defaultSql("1"));
@@ -249,7 +255,7 @@ class SchemaDdlTest {
           }
         };
 
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(table))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(table))
         .containsExactly(
             """
             create table t (
@@ -261,22 +267,22 @@ class SchemaDdlTest {
   static final class OrderedIndex implements IndexMethod {
 
     @Override
-    public String kind(DdlDialect dialect) {
+    public String renderIndexKind(DdlDialect dialect) {
       return dialect == DdlDialect.POSTGRESQL ? "" : "fulltext";
     }
 
     @Override
-    public String using(DdlDialect dialect) {
+    public String renderAccessMethod(DdlDialect dialect) {
       return dialect == DdlDialect.POSTGRESQL ? "gin" : "";
     }
 
     @Override
-    public String operatorClass(DdlDialect dialect) {
+    public String renderOperatorClass(DdlDialect dialect) {
       return dialect == DdlDialect.POSTGRESQL ? "gin_trgm_ops" : "";
     }
 
     @Override
-    public String options(DdlDialect dialect) {
+    public String renderOptions(DdlDialect dialect) {
       return dialect == DdlDialect.POSTGRESQL ? "" : "with parser ngram";
     }
   }
@@ -288,16 +294,37 @@ class SchemaDdlTest {
           final StringPath body = text("body");
 
           {
-            index("ix_t_body", body).using(new OrderedIndex());
+            index("ix_t_body", List.of(body), index -> index.using(new OrderedIndex()));
           }
         };
 
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(table))
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(table))
         .last()
         .isEqualTo("create index ix_t_body on t using gin (body gin_trgm_ops)");
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(table))
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(table))
         .last()
         .isEqualTo("create fulltext index ix_t_body on t (body) with parser ngram");
+  }
+
+  @Test
+  void primaryKeyColumnsAreNotNullInMetadataAndDdl() {
+    var table =
+        new Table<Tuple>(Tuple.class, "t", null, "t") {
+          final NumberPath<Long> id = bigint("id");
+
+          {
+            primaryKey("pk_t", id);
+          }
+        };
+
+    assertThat(table.getMetadata(table.getColumns().get(0)).isNullable()).isFalse();
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(table))
+        .containsExactly(
+            """
+            create table t (
+              id bigint not null,
+              constraint pk_t primary key (id)
+            )""");
   }
 
   @Test

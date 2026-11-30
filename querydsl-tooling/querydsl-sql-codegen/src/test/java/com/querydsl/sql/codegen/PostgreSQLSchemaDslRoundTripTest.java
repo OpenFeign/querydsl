@@ -29,12 +29,12 @@ class PostgreSQLSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.POSTGRESQL;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return "public";
   }
 }

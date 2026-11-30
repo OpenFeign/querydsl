@@ -19,17 +19,17 @@ import com.querydsl.sql.SQLTemplates;
 class MySQLDdlDialect implements DdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "MYSQL";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return MySQLTemplates.DEFAULT;
   }
 
   @Override
-  public String typeName(StandardType type, int size, int digits) {
+  public String renderTypeName(PortableSqlType type, int size, int digits) {
     return switch (type) {
       case SMALLINT -> "smallint";
       case INTEGER -> "int";
@@ -51,26 +51,26 @@ class MySQLDdlDialect implements DdlDialect {
       case TIMESTAMP -> "datetime(6)";
       case TIMESTAMP_WITH_TIME_ZONE ->
           throw new UnsupportedDdlException(this, "timestamp with time zone");
-      case UUID -> uuid();
+      case UUID -> uuidTypeName();
       case BYTES -> "longblob";
     };
   }
 
-  String uuid() {
+  String uuidTypeName() {
     return "char(36)";
   }
 
   @Override
-  public String identityColumn(String typeName) {
+  public String appendIdentityClause(String typeName) {
     return typeName + " auto_increment";
   }
 
   @Override
-  public String foreignKeyAction(ForeignKeyAction action) {
+  public String renderForeignKeyAction(ForeignKeyAction action) {
     if (action == ForeignKeyAction.SET_DEFAULT) {
       throw new UnsupportedDdlException(this, "on delete/update set default");
     }
-    return action.sql();
+    return action.toSql();
   }
 
   @Override
@@ -79,7 +79,7 @@ class MySQLDdlDialect implements DdlDialect {
   }
 
   @Override
-  public String defaultExpression(String sql) {
+  public String renderDefaultExpression(String sql) {
     return "(" + sql + ")";
   }
 }

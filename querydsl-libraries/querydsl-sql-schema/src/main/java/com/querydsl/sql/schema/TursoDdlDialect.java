@@ -19,12 +19,12 @@ import com.querydsl.sql.TursoTemplates;
 class TursoDdlDialect extends SQLiteDdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "TURSO";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return TursoTemplates.DEFAULT;
   }
 }

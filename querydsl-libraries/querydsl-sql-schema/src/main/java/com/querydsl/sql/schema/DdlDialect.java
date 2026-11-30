@@ -60,9 +60,9 @@ public interface DdlDialect {
         DB2);
   }
 
-  static DdlDialect named(String name) {
+  static DdlDialect forName(String name) {
     for (DdlDialect dialect : values()) {
-      if (dialect.name().equalsIgnoreCase(name)) {
+      if (dialect.getName().equalsIgnoreCase(name)) {
         return dialect;
       }
     }
@@ -70,37 +70,37 @@ public interface DdlDialect {
         "Unknown dialect "
             + name
             + ", expected one of "
-            + values().stream().map(DdlDialect::name).toList());
+            + values().stream().map(DdlDialect::getName).toList());
   }
 
-  String name();
+  String getName();
 
   /** Templates used for identifiers and expressions when no configuration is given. */
-  SQLTemplates templates();
+  SQLTemplates getDefaultTemplates();
 
   /**
    * @throws UnsupportedDdlException if the dialect has no equivalent type
    */
-  String typeName(StandardType type, int size, int digits);
+  String renderTypeName(PortableSqlType type, int size, int digits);
 
-  String identityColumn(String typeName);
+  String appendIdentityClause(String typeName);
 
   /** The on-delete action, or an empty string when it is the database default to omit. */
-  default String foreignKeyAction(ForeignKeyAction action) {
-    return action.sql();
+  default String renderForeignKeyAction(ForeignKeyAction action) {
+    return action.toSql();
   }
 
-  default String onUpdateAction(ForeignKeyAction action) {
-    return foreignKeyAction(action);
+  default String renderOnUpdateAction(ForeignKeyAction action) {
+    return renderForeignKeyAction(action);
   }
 
   /** Foreign keys go inside {@code create table}, with tables created in dependency order. */
-  default boolean inlineForeignKeys() {
+  default boolean declaresForeignKeysInline() {
     return false;
   }
 
   /** The identity column definition already declares the primary key. */
-  default boolean identityIsPrimaryKey() {
+  default boolean identityDeclaresPrimaryKey() {
     return false;
   }
 
@@ -109,12 +109,12 @@ public interface DdlDialect {
    * {@code null} when the database accepts the inline constraint.
    */
   @Nullable
-  default String nullableUniqueIndexOptions() {
+  default String renderNullableUniqueIndexOptions() {
     return null;
   }
 
   /** Identity columns default to {@code nextval} of a sequence created with the table. */
-  default boolean identityBySequence() {
+  default boolean usesSequenceForIdentity() {
     return false;
   }
 
@@ -122,11 +122,11 @@ public interface DdlDialect {
     return true;
   }
 
-  default String defaultExpression(String sql) {
+  default String renderDefaultExpression(String sql) {
     return sql;
   }
 
-  default String dropTable(String table) {
-    return "drop table if exists " + table;
+  default String renderDropTable(String qualifiedTableName) {
+    return "drop table if exists " + qualifiedTableName;
   }
 }
