@@ -169,7 +169,8 @@ class VectorTemplatesTest {
     assertThat(DuckDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("cast([1.0,0.0,0.5] as float[3])");
     assertThatThrownBy(
-            () -> renderSelectClauseSql(duckDBVectorTemplates, embedding.l1Distance(embedding)))
+            () ->
+                renderSelectClauseSql(duckDBVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("No pattern found for L1_DISTANCE");
   }
