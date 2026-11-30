@@ -279,7 +279,7 @@ jobs:
       - name: Start Firebird
         run: docker compose up -d --wait --wait-timeout 900 firebird || { docker compose logs firebird; exit 1; }
       - name: Test Firebird
-        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql -Dgroups=com.querydsl.core.testutil.Firebird
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql,:querydsl-sql-codegen,:querydsl-sql-schema -Dgroups=com.querydsl.core.testutil.Firebird
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()

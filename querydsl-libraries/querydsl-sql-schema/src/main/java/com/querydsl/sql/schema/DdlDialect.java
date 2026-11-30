@@ -48,6 +48,8 @@ public interface DdlDialect {
 
   DdlDialect SINGLESTORE = new SingleStoreDdlDialect();
 
+  DdlDialect FIREBIRD = new FirebirdDdlDialect();
+
   static List<DdlDialect> values() {
     return List.of(
         POSTGRESQL,
@@ -63,7 +65,8 @@ public interface DdlDialect {
         ORACLE,
         DB2,
         COCKROACHDB,
-        SINGLESTORE);
+        SINGLESTORE,
+        FIREBIRD);
   }
 
   static DdlDialect named(String name) {

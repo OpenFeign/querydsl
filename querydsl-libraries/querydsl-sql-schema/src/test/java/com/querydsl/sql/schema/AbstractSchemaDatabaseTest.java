@@ -69,6 +69,10 @@ abstract class AbstractSchemaDatabaseTest {
     return true;
   }
 
+  protected BigDecimal sampleTotal() {
+    return new BigDecimal("12.50");
+  }
+
   protected boolean selfReferencingActions() {
     return cascades();
   }
@@ -114,7 +118,7 @@ abstract class AbstractSchemaDatabaseTest {
     queryFactory
         .insert(order)
         .set(order.customerId, customerId)
-        .set(order.total, new BigDecimal("12.50"))
+        .set(order.total, sampleTotal())
         .execute();
 
     List<OrderRow> rows = queryFactory.selectFrom(order).fetch();
@@ -126,7 +130,7 @@ abstract class AbstractSchemaDatabaseTest {
               assertThat(row.id()).isNotNull();
               assertThat(row.customerId()).isEqualTo(customerId);
               assertThat(row.status()).isEqualTo("NEW");
-              assertThat(row.total()).isEqualByComparingTo("12.50");
+              assertThat(row.total()).isEqualByComparingTo(sampleTotal());
               assertThat(row.createdAt()).isNotNull();
             });
   }
