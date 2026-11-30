@@ -32,22 +32,22 @@ class OracleSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.ORACLE;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return "QUERYDSL";
   }
 
   @Override
-  protected String tablePattern() {
+  protected String getTablePattern() {
     return "RT_%";
   }
 
   @Override
-  protected void verify(Map<String, String> pulled) {
+  protected void verifyPulledDeclarations(Map<String, String> pulled) {
     assertThat(pulled.get("QRtCustomer.java")).contains("bigint(\"ID\", c -> c.identity()");
     assertThat(pulled.get("QRtOrder.java"))
         .contains("fk -> fk.onDelete(ForeignKeyAction.CASCADE)")

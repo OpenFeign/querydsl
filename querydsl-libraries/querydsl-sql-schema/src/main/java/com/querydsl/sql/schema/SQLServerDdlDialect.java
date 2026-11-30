@@ -19,17 +19,17 @@ import com.querydsl.sql.SQLTemplates;
 class SQLServerDdlDialect implements DdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "SQLSERVER";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return SQLServer2012Templates.DEFAULT;
   }
 
   @Override
-  public String typeName(StandardType type, int size, int digits) {
+  public String renderTypeName(PortableSqlType type, int size, int digits) {
     return switch (type) {
       case SMALLINT -> "smallint";
       case INTEGER -> "int";
@@ -51,15 +51,15 @@ class SQLServerDdlDialect implements DdlDialect {
   }
 
   @Override
-  public String identityColumn(String typeName) {
+  public String appendIdentityClause(String typeName) {
     return typeName + " identity(1, 1)";
   }
 
   @Override
-  public String foreignKeyAction(ForeignKeyAction action) {
+  public String renderForeignKeyAction(ForeignKeyAction action) {
     if (action == ForeignKeyAction.RESTRICT) {
       throw new UnsupportedDdlException(this, "foreign key action restrict");
     }
-    return action.sql();
+    return action.toSql();
   }
 }

@@ -27,7 +27,7 @@ public class QCategory extends Table<Tuple> {
 
   public final NumberPath<Integer> id = integer("id", c -> c.notNull());
 
-  public final NumberPath<Integer> parentId = integer("parent_id", c -> c.property("parentId"));
+  public final NumberPath<Integer> parentId = integer("parent_id", c -> c.propertyName("parentId"));
 
   public final StringPath code = character("code", 4, c -> c.notNull().unique());
 

@@ -32,12 +32,12 @@ class CockroachDBJsonSchemaTest extends AbstractJsonSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.COCKROACHDB;
   }
 
   @Override
-  protected String reportedJsonbType() {
+  protected String getReportedJsonbType() {
     return null;
   }
 }

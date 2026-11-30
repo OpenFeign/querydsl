@@ -19,17 +19,17 @@ import com.querydsl.sql.SQLiteTemplates;
 class SQLiteDdlDialect implements DdlDialect {
 
   @Override
-  public String name() {
+  public String getName() {
     return "SQLITE";
   }
 
   @Override
-  public SQLTemplates templates() {
+  public SQLTemplates getDefaultTemplates() {
     return SQLiteTemplates.DEFAULT;
   }
 
   @Override
-  public String typeName(StandardType type, int size, int digits) {
+  public String renderTypeName(PortableSqlType type, int size, int digits) {
     return switch (type) {
       case SMALLINT -> "smallint";
       case INTEGER -> "integer";
@@ -52,22 +52,22 @@ class SQLiteDdlDialect implements DdlDialect {
   }
 
   @Override
-  public String identityColumn(String typeName) {
+  public String appendIdentityClause(String typeName) {
     return "integer primary key autoincrement";
   }
 
   @Override
-  public boolean identityIsPrimaryKey() {
+  public boolean identityDeclaresPrimaryKey() {
     return true;
   }
 
   @Override
-  public boolean inlineForeignKeys() {
+  public boolean declaresForeignKeysInline() {
     return true;
   }
 
   @Override
-  public String defaultExpression(String sql) {
+  public String renderDefaultExpression(String sql) {
     return "(" + sql + ")";
   }
 }

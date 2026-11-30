@@ -25,18 +25,18 @@ class CockroachDBSpatialSchemaTest extends AbstractSpatialSchemaDatabaseTest {
   @Override
   protected Connection connect() throws SQLException {
     return DriverManager.getConnection(
-        url("cockroachdb", "jdbc:postgresql://localhost:26257/querydsl?sslmode=disable"),
+        resolveUrl("cockroachdb", "jdbc:postgresql://localhost:26257/querydsl?sslmode=disable"),
         "root",
         "");
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.COCKROACHDB;
   }
 
   @Override
-  protected String reportedPointType() {
+  protected String getReportedPointType() {
     return null;
   }
 }

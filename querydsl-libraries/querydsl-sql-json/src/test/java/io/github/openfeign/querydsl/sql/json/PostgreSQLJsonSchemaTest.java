@@ -31,12 +31,12 @@ class PostgreSQLJsonSchemaTest extends AbstractJsonSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.POSTGRESQL;
   }
 
   @Override
-  protected String reportedJsonbType() {
+  protected String getReportedJsonbType() {
     return "jsonb";
   }
 }

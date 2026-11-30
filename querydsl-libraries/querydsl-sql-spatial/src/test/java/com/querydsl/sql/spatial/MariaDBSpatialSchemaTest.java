@@ -25,16 +25,16 @@ class MariaDBSpatialSchemaTest extends AbstractSpatialSchemaDatabaseTest {
   @Override
   protected Connection connect() throws SQLException {
     return DriverManager.getConnection(
-        url("mariadb", "jdbc:mariadb://localhost:3307/querydsl"), "querydsl", "querydsl");
+        resolveUrl("mariadb", "jdbc:mariadb://localhost:3307/querydsl"), "querydsl", "querydsl");
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MARIADB;
   }
 
   @Override
-  protected String reportedPointType() {
+  protected String getReportedPointType() {
     return "point";
   }
 }

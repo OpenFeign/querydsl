@@ -30,12 +30,12 @@ class CockroachDBFullTextSchemaTest extends AbstractFullTextSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.COCKROACHDB;
   }
 
   @Override
-  protected Table<?> table() {
+  protected Table<?> getTableUnderTest() {
     return QSearchDocument.searchDocument;
   }
 }

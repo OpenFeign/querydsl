@@ -38,12 +38,12 @@ final class VendorColumnType<T> implements ColumnType<SimplePath<T>> {
   }
 
   @Override
-  public int jdbcType() {
+  public int getJdbcType() {
     return Types.OTHER;
   }
 
   @Override
-  public String ddlType(DdlDialect dialect) {
+  public String getDdlTypeName(DdlDialect dialect) {
     return typeName;
   }
 }

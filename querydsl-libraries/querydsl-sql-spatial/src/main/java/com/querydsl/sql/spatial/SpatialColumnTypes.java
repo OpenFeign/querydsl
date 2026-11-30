@@ -94,14 +94,14 @@ public final class SpatialColumnTypes {
     }
 
     @Override
-    public int jdbcType() {
+    public int getJdbcType() {
       return Types.OTHER;
     }
 
     @Override
-    public String ddlType(DdlDialect dialect) {
+    public String getDdlTypeName(DdlDialect dialect) {
       var name = shape.name().toLowerCase(Locale.ROOT);
-      return switch (dialect.name()) {
+      return switch (dialect.getName()) {
         case "POSTGRESQL", "COCKROACHDB" -> {
           if (srid > 0) {
             yield "geometry(" + shape.postgis + ", " + srid + ")";

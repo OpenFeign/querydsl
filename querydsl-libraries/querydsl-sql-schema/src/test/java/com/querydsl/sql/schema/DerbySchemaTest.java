@@ -28,17 +28,17 @@ class DerbySchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.DERBY;
   }
 
   @Override
-  protected boolean generatedKeys() {
+  protected boolean supportsGeneratedKeys() {
     return false;
   }
 
   @Override
-  protected String identifier(String name) {
+  protected String toMetadataTableName(String name) {
     return name.toUpperCase(Locale.ROOT);
   }
 }

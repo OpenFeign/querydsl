@@ -25,8 +25,8 @@ public enum FullTextIndexMethod implements IndexMethod {
   FULL_TEXT;
 
   @Override
-  public String kind(DdlDialect dialect) {
-    return switch (dialect.name()) {
+  public String renderIndexKind(DdlDialect dialect) {
+    return switch (dialect.getName()) {
       case "POSTGRESQL", "COCKROACHDB" -> "";
       case "MYSQL", "MARIADB" -> "fulltext";
       default -> throw new UnsupportedDdlException(dialect, "full-text indexes");
@@ -34,8 +34,8 @@ public enum FullTextIndexMethod implements IndexMethod {
   }
 
   @Override
-  public String using(DdlDialect dialect) {
-    return switch (dialect.name()) {
+  public String renderAccessMethod(DdlDialect dialect) {
+    return switch (dialect.getName()) {
       case "POSTGRESQL", "COCKROACHDB" -> "gin";
       default -> "";
     };

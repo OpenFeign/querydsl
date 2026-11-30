@@ -20,7 +20,7 @@ import com.querydsl.sql.codegen.MetadataExporterConfigImpl;
 import com.querydsl.sql.codegen.SQLCodegenModule;
 import com.querydsl.sql.codegen.SchemaTypeMappings;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.io.File;
 import java.nio.file.Files;
 import java.sql.Connection;
@@ -50,11 +50,11 @@ class VectorSchemaPullTest {
 
   @Test
   @Tag("com.querydsl.core.testutil.PostgreSQL")
-  void postgresql() throws Exception {
+  void pullsVectorColumnFromPostgreSQL() throws Exception {
     try (var connection = PostgreSQLVectorTest.openPgvectorConnection();
         var statement = connection.createStatement()) {
       statement.execute("create extension if not exists vector");
-      assertThat(pull(connection, DdlDialect.POSTGRESQL, QEmbedding.embedding, "public"))
+      assertThat(pullDeclaration(connection, DdlDialect.POSTGRESQL, QEmbedding.embedding, "public"))
           .contains("import com.querydsl.sql.vector.VectorColumnTypes;")
           .contains(DECLARATION);
     }
@@ -62,32 +62,32 @@ class VectorSchemaPullTest {
 
   @Test
   @Tag("com.querydsl.core.testutil.MySQL")
-  void mysql() throws Exception {
+  void pullsVectorColumnFromMySQL() throws Exception {
     try (var connection =
         DriverManager.getConnection(
             "jdbc:mysql://localhost:3309/querydsl", "querydsl", "querydsl")) {
-      assertThat(pull(connection, DdlDialect.MYSQL, QEmbedding.unindexed, null))
+      assertThat(pullDeclaration(connection, DdlDialect.MYSQL, QEmbedding.unindexed, null))
           .contains(DECLARATION);
     }
   }
 
   @Test
   @Tag("com.querydsl.core.testutil.MariaDB")
-  void mariadb() throws Exception {
+  void pullsVectorColumnFromMariaDB() throws Exception {
     try (var connection =
         DriverManager.getConnection(
             "jdbc:mariadb://localhost:3307/querydsl", "querydsl", "querydsl")) {
-      assertThat(pull(connection, DdlDialect.MARIADB, QEmbedding.embedding, null))
+      assertThat(pullDeclaration(connection, DdlDialect.MARIADB, QEmbedding.embedding, null))
           .contains(DECLARATION);
     }
   }
 
-  private String pull(
+  private String pullDeclaration(
       Connection connection, DdlDialect dialect, QEmbedding table, String schemaPattern)
       throws Exception {
-    var ddl = SchemaDdl.of(dialect);
-    execute(connection, ddl.drop(table));
-    execute(connection, ddl.create(table));
+    var ddl = DdlGenerator.of(dialect);
+    executeDdlStatements(connection, ddl.dropStatements(table));
+    executeDdlStatements(connection, ddl.createStatements(table));
     try {
       var config = new MetadataExporterConfigImpl();
       config.setPackageName("test.dsl");
@@ -98,11 +98,11 @@ class VectorSchemaPullTest {
       new MetaDataExporter(config).export(connection.getMetaData());
       return Files.readString(new File(folder, "test/dsl/QDdlEmbedding.java").toPath());
     } finally {
-      execute(connection, ddl.drop(table));
+      executeDdlStatements(connection, ddl.dropStatements(table));
     }
   }
 
-  private static void execute(Connection connection, Iterable<String> statements)
+  private static void executeDdlStatements(Connection connection, Iterable<String> statements)
       throws SQLException {
     try (var statement = connection.createStatement()) {
       for (String sql : statements) {

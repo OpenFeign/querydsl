@@ -17,6 +17,7 @@ import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.sql.PrimaryKey;
 import com.querydsl.sql.schema.Table;
+import java.util.List;
 
 public class QDdlArticle extends Table<Tuple> {
 
@@ -35,6 +36,9 @@ public class QDdlArticle extends Table<Tuple> {
 
   public QDdlArticle(String variable) {
     super(Tuple.class, variable, null, "ddl_article");
-    index("ix_ddl_article_text", title, body).using(FullTextIndexMethod.FULL_TEXT);
+    index(
+        "ix_ddl_article_text",
+        List.of(title, body),
+        index -> index.using(FullTextIndexMethod.FULL_TEXT));
   }
 }

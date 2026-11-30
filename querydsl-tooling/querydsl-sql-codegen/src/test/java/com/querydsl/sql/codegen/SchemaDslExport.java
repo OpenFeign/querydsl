@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.codegen.utils.SimpleCompiler;
 import com.querydsl.sql.RelationalPath;
-import com.querydsl.sql.schema.SchemaReader;
+import com.querydsl.sql.schema.QueryTypeSchemaReader;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -70,7 +70,7 @@ final class SchemaDslExport {
     List<RelationalPath<?>> tables = new ArrayList<>();
     for (String file : files) {
       var className = PACKAGE + "." + Path.of(file).getFileName().toString().replace(".java", "");
-      tables.add(SchemaReader.instance(Class.forName(className, true, loader)));
+      tables.add(QueryTypeSchemaReader.instance(Class.forName(className, true, loader)));
     }
     return tables;
   }

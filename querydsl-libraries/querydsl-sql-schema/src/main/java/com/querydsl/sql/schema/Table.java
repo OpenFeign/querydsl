@@ -51,9 +51,7 @@ public class Table<T> extends RelationalPathBase<T> {
 
   @Serial private static final long serialVersionUID = 2462457418938227305L;
 
-  private final TableDefinition definition = new TableDefinition();
-
-  private int columnCount;
+  private final TableDeclaration declaration = new TableDeclaration();
 
   public Table(Class<? extends T> type, String variable, String schema, String table) {
     this(type, PathMetadataFactory.forVariable(variable), schema, table);
@@ -63,31 +61,32 @@ public class Table<T> extends RelationalPathBase<T> {
     super(type, metadata, schema, table);
   }
 
-  public TableDefinition getDefinition() {
-    return definition;
+  public TableDeclaration getDeclaration() {
+    return declaration;
   }
 
   protected <P extends Path<?>> P column(String name, ColumnType<P> type) {
-    return column(name, type, spec -> {});
+    return column(name, type, column -> {});
   }
 
   protected <P extends Path<?>> P column(
-      String name, ColumnType<P> type, Consumer<ColumnSpec> spec) {
+      String name, ColumnType<P> type, Consumer<ColumnSpec> configureColumn) {
     var columnSpec = new ColumnSpec(name);
-    spec.accept(columnSpec);
-    var path = type.createPath(forProperty(columnSpec.getProperty()));
-    var metadata = ColumnMetadata.named(name).ofType(type.jdbcType()).withIndex(++columnCount);
+    configureColumn.accept(columnSpec);
+    var path = type.createPath(forProperty(columnSpec.getPropertyName()));
+    var metadata =
+        ColumnMetadata.named(name).ofType(type.getJdbcType()).withIndex(getColumns().size() + 1);
     if (columnSpec.isNotNull()) {
       metadata = metadata.notNull();
     }
-    if (type.size() > 0) {
-      metadata = metadata.withSize(type.size());
+    if (type.getSize() > 0) {
+      metadata = metadata.withSize(type.getSize());
     }
-    if (type.digits() > 0) {
-      metadata = metadata.withDigits(type.digits());
+    if (type.getDigits() > 0) {
+      metadata = metadata.withDigits(type.getDigits());
     }
     addMetadata(path, metadata);
-    definition.addColumn(columnSpec.toDefinition(type));
+    declaration.addColumn(name, columnSpec.toDeclaration(type));
     return path;
   }
 
@@ -95,24 +94,24 @@ public class Table<T> extends RelationalPathBase<T> {
     return column(name, ColumnTypes.smallint());
   }
 
-  protected NumberPath<Short> smallint(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.smallint(), spec);
+  protected NumberPath<Short> smallint(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.smallint(), configureColumn);
   }
 
   protected NumberPath<Integer> integer(String name) {
     return column(name, ColumnTypes.integer());
   }
 
-  protected NumberPath<Integer> integer(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.integer(), spec);
+  protected NumberPath<Integer> integer(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.integer(), configureColumn);
   }
 
   protected NumberPath<Long> bigint(String name) {
     return column(name, ColumnTypes.bigint());
   }
 
-  protected NumberPath<Long> bigint(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.bigint(), spec);
+  protected NumberPath<Long> bigint(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.bigint(), configureColumn);
   }
 
   protected NumberPath<BigDecimal> decimal(String name, int precision, int scale) {
@@ -120,80 +119,81 @@ public class Table<T> extends RelationalPathBase<T> {
   }
 
   protected NumberPath<BigDecimal> decimal(
-      String name, int precision, int scale, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.decimal(precision, scale), spec);
+      String name, int precision, int scale, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.decimal(precision, scale), configureColumn);
   }
 
   protected NumberPath<Float> real(String name) {
     return column(name, ColumnTypes.real());
   }
 
-  protected NumberPath<Float> real(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.real(), spec);
+  protected NumberPath<Float> real(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.real(), configureColumn);
   }
 
   protected NumberPath<Double> doublePrecision(String name) {
     return column(name, ColumnTypes.doublePrecision());
   }
 
-  protected NumberPath<Double> doublePrecision(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.doublePrecision(), spec);
+  protected NumberPath<Double> doublePrecision(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.doublePrecision(), configureColumn);
   }
 
   protected BooleanPath bool(String name) {
     return column(name, ColumnTypes.bool());
   }
 
-  protected BooleanPath bool(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.bool(), spec);
+  protected BooleanPath bool(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.bool(), configureColumn);
   }
 
   protected StringPath character(String name, int length) {
     return column(name, ColumnTypes.character(length));
   }
 
-  protected StringPath character(String name, int length, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.character(length), spec);
+  protected StringPath character(String name, int length, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.character(length), configureColumn);
   }
 
   protected StringPath varchar(String name, int length) {
     return column(name, ColumnTypes.varchar(length));
   }
 
-  protected StringPath varchar(String name, int length, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.varchar(length), spec);
+  protected StringPath varchar(String name, int length, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.varchar(length), configureColumn);
   }
 
   protected StringPath text(String name) {
     return column(name, ColumnTypes.text());
   }
 
-  protected StringPath text(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.text(), spec);
+  protected StringPath text(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.text(), configureColumn);
   }
 
   protected DatePath<LocalDate> date(String name) {
     return column(name, ColumnTypes.date());
   }
 
-  protected DatePath<LocalDate> date(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.date(), spec);
+  protected DatePath<LocalDate> date(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.date(), configureColumn);
   }
 
   protected TimePath<LocalTime> time(String name) {
     return column(name, ColumnTypes.time());
   }
 
-  protected TimePath<LocalTime> time(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.time(), spec);
+  protected TimePath<LocalTime> time(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.time(), configureColumn);
   }
 
   protected DateTimePath<LocalDateTime> timestamp(String name) {
     return column(name, ColumnTypes.timestamp());
   }
 
-  protected DateTimePath<LocalDateTime> timestamp(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.timestamp(), spec);
+  protected DateTimePath<LocalDateTime> timestamp(
+      String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.timestamp(), configureColumn);
   }
 
   protected DateTimePath<OffsetDateTime> timestampWithTimeZone(String name) {
@@ -201,99 +201,114 @@ public class Table<T> extends RelationalPathBase<T> {
   }
 
   protected DateTimePath<OffsetDateTime> timestampWithTimeZone(
-      String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.timestampWithTimeZone(), spec);
+      String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.timestampWithTimeZone(), configureColumn);
   }
 
   protected ComparablePath<UUID> uuid(String name) {
     return column(name, ColumnTypes.uuid());
   }
 
-  protected ComparablePath<UUID> uuid(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.uuid(), spec);
+  protected ComparablePath<UUID> uuid(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.uuid(), configureColumn);
   }
 
   protected SimplePath<byte[]> bytes(String name) {
     return column(name, ColumnTypes.bytes());
   }
 
-  protected SimplePath<byte[]> bytes(String name, Consumer<ColumnSpec> spec) {
-    return column(name, ColumnTypes.bytes(), spec);
+  protected SimplePath<byte[]> bytes(String name, Consumer<ColumnSpec> configureColumn) {
+    return column(name, ColumnTypes.bytes(), configureColumn);
   }
 
+  /** Key columns become not null in their metadata as well as in the DDL. */
   protected PrimaryKey<T> primaryKey(String name, Path<?>... columns) {
-    definition.setPrimaryKeyName(name);
+    declaration.setPrimaryKeyName(name);
+    for (Path<?> column : columns) {
+      addMetadata(column, resolveMetadata(column).notNull());
+    }
     return createPrimaryKey(columns);
   }
 
   /**
-   * @param target table class with a public static instance or a public {@code (String)}
+   * @param targetTableClass table class with a public static instance or a public {@code (String)}
    *     constructor
-   * @param targetProperty property name of the referenced path on {@code target}
+   * @param targetProperty property name of the referenced path on {@code targetTableClass}
    */
   protected <F> ForeignKey<F> foreignKey(
       String name,
       Path<?> column,
-      Class<? extends RelationalPath<F>> target,
+      Class<? extends RelationalPath<F>> targetTableClass,
       String targetProperty) {
-    return foreignKey(name, List.of(column), target, List.of(targetProperty), spec -> {});
+    return foreignKey(
+        name, List.of(column), targetTableClass, List.of(targetProperty), foreignKey -> {});
   }
 
   protected <F> ForeignKey<F> foreignKey(
       String name,
       Path<?> column,
-      Class<? extends RelationalPath<F>> target,
+      Class<? extends RelationalPath<F>> targetTableClass,
       String targetProperty,
-      Consumer<ForeignKeySpec> spec) {
-    return foreignKey(name, List.of(column), target, List.of(targetProperty), spec);
+      Consumer<ForeignKeySpec> configureForeignKey) {
+    return foreignKey(
+        name, List.of(column), targetTableClass, List.of(targetProperty), configureForeignKey);
   }
 
   protected <F> ForeignKey<F> foreignKey(
       String name,
       List<? extends Path<?>> columns,
-      Class<? extends RelationalPath<F>> target,
+      Class<? extends RelationalPath<F>> targetTableClass,
       List<String> targetProperties,
-      Consumer<ForeignKeySpec> spec) {
+      Consumer<ForeignKeySpec> configureForeignKey) {
     var foreignKeySpec = new ForeignKeySpec();
-    spec.accept(foreignKeySpec);
-    definition.addForeignKey(
-        new ForeignKeyDefinition(
+    configureForeignKey.accept(foreignKeySpec);
+    declaration.addForeignKey(
+        new DeclaredForeignKey(
             name,
-            columnNames(columns),
-            target,
+            resolveColumnNames(columns),
+            targetTableClass,
             targetProperties,
             foreignKeySpec.getOnDelete(),
             foreignKeySpec.getOnUpdate()));
     return createForeignKey(columns, targetProperties);
   }
 
-  protected IndexDefinition index(String name, Path<?>... columns) {
-    var index = new IndexDefinition(name, columnNames(List.of(columns)), false);
-    definition.addIndex(index);
-    return index;
+  protected void index(String name, Path<?>... columns) {
+    index(name, List.of(columns), index -> {});
   }
 
-  protected IndexDefinition uniqueIndex(String name, Path<?>... columns) {
-    return index(name, columns).unique();
+  protected void uniqueIndex(String name, Path<?>... columns) {
+    index(name, List.of(columns), IndexSpec::unique);
+  }
+
+  protected void index(
+      String name, List<? extends Path<?>> columns, Consumer<IndexSpec> configureIndex) {
+    var indexSpec = new IndexSpec();
+    configureIndex.accept(indexSpec);
+    declaration.addIndex(indexSpec.toDeclaration(name, resolveColumnNames(columns)));
   }
 
   protected void check(String name, Predicate condition) {
-    definition.addCheck(new CheckDefinition(name, condition, null));
+    declaration.addCheck(new DeclaredCheck.Condition(name, condition));
   }
 
-  protected void checkSql(String name, String sql) {
-    definition.addCheck(new CheckDefinition(name, null, sql));
+  protected void checkSql(String name, String conditionSql) {
+    declaration.addCheck(new DeclaredCheck.Raw(name, conditionSql));
   }
 
-  private List<String> columnNames(List<? extends Path<?>> columns) {
+  private ColumnMetadata resolveMetadata(Path<?> column) {
+    var metadata = getMetadata(column);
+    if (metadata == null) {
+      throw new IllegalArgumentException(
+          column + " is not a column of " + getSchemaAndTable().getTable());
+    }
+    return metadata;
+  }
+
+  private List<String> resolveColumnNames(List<? extends Path<?>> columns) {
     List<String> names = new ArrayList<>(columns.size());
     for (Path<?> column : columns) {
-      var metadata = getMetadata(column);
-      if (metadata == null) {
-        throw new IllegalArgumentException(
-            column + " is not a column of " + getSchemaAndTable().getTable());
-      }
-      names.add(metadata.getName());
+      names.add(resolveMetadata(column).getName());
     }
     return names;
   }

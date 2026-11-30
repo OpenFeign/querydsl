@@ -29,17 +29,17 @@ class H2JsonSchemaTest extends AbstractJsonSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.H2;
   }
 
   @Override
-  protected String reportedJsonbType() {
+  protected String getReportedJsonbType() {
     return "json";
   }
 
   @Override
-  protected String identifier(String name) {
+  protected String toMetadataIdentifier(String name) {
     return name.toUpperCase(Locale.ROOT);
   }
 }

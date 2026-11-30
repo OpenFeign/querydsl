@@ -17,7 +17,7 @@ import java.sql.Types;
 import org.jetbrains.annotations.Nullable;
 
 /** Portable column types that every {@link DdlDialect} maps to its own type name. */
-public enum StandardType {
+public enum PortableSqlType {
   SMALLINT,
   INTEGER,
   BIGINT,
@@ -36,7 +36,7 @@ public enum StandardType {
   BYTES;
 
   @Nullable
-  static StandardType forJdbcType(int jdbcType) {
+  static PortableSqlType forJdbcType(int jdbcType) {
     return switch (jdbcType) {
       case Types.TINYINT, Types.SMALLINT -> SMALLINT;
       case Types.INTEGER -> INTEGER;
