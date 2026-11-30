@@ -14,6 +14,7 @@
 package com.querydsl.sql.schema;
 
 import com.querydsl.sql.SQLTemplates;
+import java.util.List;
 
 /** The database a schema is rendered for. */
 public interface DdlDialect {
@@ -23,6 +24,23 @@ public interface DdlDialect {
   DdlDialect MYSQL = new MySQLDdlDialect();
 
   DdlDialect MARIADB = new MariaDBDdlDialect();
+
+  static List<DdlDialect> values() {
+    return List.of(POSTGRESQL, MYSQL, MARIADB);
+  }
+
+  static DdlDialect named(String name) {
+    for (DdlDialect dialect : values()) {
+      if (dialect.name().equalsIgnoreCase(name)) {
+        return dialect;
+      }
+    }
+    throw new IllegalArgumentException(
+        "Unknown dialect "
+            + name
+            + ", expected one of "
+            + values().stream().map(DdlDialect::name).toList());
+  }
 
   String name();
 

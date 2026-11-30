@@ -1,0 +1,216 @@
+---
+layout: default
+title: Schema as Code
+parent: Guides
+nav_order: 5
+---
+
+# Schema as Code
+
+`querydsl-sql-schema` lets you declare SQL tables in Java. A declaration is a regular
+Querydsl SQL query type, so you can query it without any code generation step. It is also
+the source of the table's DDL. You can render that DDL yourself, write it from Maven, or hand
+it to [Atlas](https://atlasgo.io) to diff, lint and generate migrations.
+
+```xml
+<dependency>
+  <groupId>{{ site.group_id }}</groupId>
+  <artifactId>querydsl-sql-schema</artifactId>
+  <version>{{ site.querydsl_version }}</version>
+</dependency>
+```
+
+## Declaring tables
+
+Extend `com.querydsl.sql.schema.Table`. Each column factory creates the query path and
+records the column's DDL. The optional lambda configures the column. Columns are nullable
+unless you call `notNull()`.
+
+```java
+public class QCustomer extends Table<CustomerRow> {
+
+  public static final QCustomer customer = new QCustomer("c");
+
+  public final NumberPath<Long> id = bigint("id", c -> c.identity());
+  public final StringPath name = varchar("name", 100, c -> c.notNull());
+  public final StringPath email = varchar("email", 200, c -> c.unique());
+  public final PrimaryKey<CustomerRow> pk = primaryKey("pk_customer", id);
+
+  public QCustomer(String variable) {
+    super(CustomerRow.class, variable, "public", "customer");
+  }
+}
+
+public class QOrder extends Table<OrderRow> {
+
+  public static final QOrder order = new QOrder("o");
+
+  public final NumberPath<Long> id = bigint("id", c -> c.identity());
+  public final NumberPath<Long> customerId =
+      bigint("customer_id", c -> c.notNull().property("customerId"));
+  public final StringPath status = varchar("status", 20, c -> c.notNull().defaultValue("NEW"));
+  public final NumberPath<BigDecimal> total = decimal("total", 12, 2, c -> c.notNull());
+  public final DateTimePath<LocalDateTime> createdAt =
+      timestamp("created_at", c -> c.notNull().property("createdAt")
+          .defaultExpression(DateTimeExpression.currentTimestamp()));
+
+  public final PrimaryKey<OrderRow> pk = primaryKey("pk_orders", id);
+  public final ForeignKey<CustomerRow> customerFk =
+      foreignKey("fk_orders_customer", customerId, QCustomer.class, "id",
+          fk -> fk.onDelete(ForeignKeyAction.CASCADE));
+
+  public QOrder(String variable) {
+    super(OrderRow.class, variable, "public", "orders");
+    index("ix_orders_customer", customerId, createdAt);
+    check("ck_orders_total", total.goe(BigDecimal.ZERO));
+  }
+}
+```
+
+- **Column factories:** `smallint`, `integer`, `bigint`, `decimal`, `real`, `doublePrecision`,
+  `bool`, `character`, `varchar`, `text`, `date`, `time`, `timestamp`, `timestampWithTimeZone`,
+  `uuid`, `bytes`, and `column(name, ColumnType)` for any other type.
+- **Column options:** `notNull()`, `identity()`, `unique()`, `defaultValue(literal)`,
+  `defaultExpression(expression)`, `defaultSql("raw sql")`, and `property("name")`, which sets
+  the path name when it differs from the column name. `typeName(DdlDialect.X, "type")`
+  overrides the column type for one dialect.
+- **Constraints and indexes:** `primaryKey`, `foreignKey`, `index`, `uniqueIndex`, `check` and
+  `checkSql`. Declare indexes and checks in the constructor, where the column fields are already
+  set. `index(...).where(predicate)` creates a partial index, and `index(...).using(method)`
+  selects an index kind.
+- **Foreign keys:** a foreign key names its target as a table class plus *property* names on
+  that class. The target needs a public static instance or a public `(String)` constructor. A
+  missing target or an unknown property fails when the schema is read.
+
+Checks, partial index conditions and default expressions are Querydsl expressions, rendered
+with inline literals.
+
+`Table` shares its simple name with `jakarta.persistence.Table`. A file that needs both must
+fully qualify one of them.
+
+## Querying
+
+The declaration is the query type. The row type parameter drives `selectFrom(table).fetch()`.
+A record whose components follow the column declaration order works:
+
+```java
+public record OrderRow(
+    Long id, Long customerId, String status, BigDecimal total, LocalDateTime createdAt) {}
+
+List<OrderRow> rows = queryFactory.selectFrom(order).fetch();
+
+List<String> names = queryFactory.select(customer.name)
+    .from(order)
+    .join(customer).on(order.customerFk.on(customer))
+    .fetch();
+```
+
+Use `Table<Tuple>` when you don't need a row type.
+
+## Rendering DDL
+
+```java
+List<String> statements = SchemaDdl.of(DdlDialect.POSTGRESQL).create(customer, order);
+List<String> drops = SchemaDdl.of(DdlDialect.POSTGRESQL).drop(customer, order);
+```
+
+`SchemaDdl` emits the statements in this order:
+
+1. `create table` statements, including primary keys and checks.
+2. `create index` statements.
+3. Foreign keys, as `alter table ... add constraint`. This makes table order and reference
+   cycles irrelevant.
+
+Identifier quoting, schema printing and table or column overrides follow the
+`Configuration`. Pass one with `SchemaDdl.of(dialect, configuration)` so that the DDL names
+the same objects your queries do. By default the dialect's standard templates are used, and
+they don't print schema names.
+
+The dialect is always explicit: `DdlDialect.POSTGRESQL`, `DdlDialect.MYSQL` or
+`DdlDialect.MARIADB`. If a declaration uses something the dialect can't express, rendering
+throws `UnsupportedDdlException` instead of emitting something different. Examples on MySQL
+and MariaDB:
+
+- `timestamp with time zone`
+- partial indexes
+- `on delete set default`
+- tsvector columns
+
+Classic Q-classes (generated by `querydsl:export` or written by hand) can be rendered too, but
+only lossily. They carry column types, nullability and the primary key, so their DDL lacks
+defaults, indexes and foreign keys.
+
+## Vendor types
+
+The optional modules provide column types and index kinds for `Table` declarations:
+
+| Module | Column types | Index kind |
+|---|---|---|
+| `querydsl-sql-json` | `JsonColumnTypes.json()`, `jsonb()` | |
+| `querydsl-sql-vector` | `VectorColumnTypes.vector(dimensions)` | `VectorIndexMethod.COSINE`, `EUCLIDEAN`, `INNER_PRODUCT` |
+| `querydsl-sql-spatial` | `SpatialColumnTypes.point(srid)`, `lineString`, `polygon`, `geometry` | `SpatialIndexMethod.SPATIAL` |
+| `querydsl-sql-fulltext` | `FullTextColumnTypes.tsvector()`, `varchar(n)`, `text()` | `FullTextIndexMethod.FULL_TEXT` |
+
+```java
+public final VectorPath embedding =
+    column("embedding", VectorColumnTypes.vector(1536), c -> c.notNull());
+public final PointPath<Point> location =
+    column("location", SpatialColumnTypes.point(4326), c -> c.notNull());
+
+public QDocument(String variable) {
+  super(Tuple.class, variable, null, "document");
+  index("ix_document_embedding", embedding).using(VectorIndexMethod.COSINE);
+  index("ix_document_location", location).using(SpatialIndexMethod.SPATIAL);
+}
+```
+
+## Maven
+
+The `schema-ddl` goal renders tables from the compiled project:
+
+```xml
+<plugin>
+  <groupId>{{ site.group_id }}</groupId>
+  <artifactId>querydsl-maven-plugin</artifactId>
+  <version>{{ site.querydsl_version }}</version>
+  <configuration>
+    <dialect>POSTGRESQL</dialect>
+    <packages>
+      <package>com.example.db</package>
+    </packages>
+    <outputFile>${project.build.directory}/schema.sql</outputFile>
+  </configuration>
+</plugin>
+```
+
+`packages` are scanned for concrete `Table` subclasses. `classes` lists tables explicitly,
+including classic Q-classes and classes from dependencies. Without `outputFile`, the script
+goes to standard output. `delimiter` (default `;`) terminates each statement.
+
+## Atlas
+
+Atlas [external schemas](https://atlasgo.io/atlas-schema/external) run a program that prints
+DDL. The `schema-ddl` goal is that program:
+
+```hcl
+data "external_schema" "querydsl" {
+  program = [
+    "./mvnw", "-q", "process-classes", "querydsl:schema-ddl",
+    "-Dquerydsl.dialect=POSTGRESQL",
+  ]
+}
+
+env "querydsl" {
+  src = data.external_schema.querydsl.url
+  dev = "docker://postgres/16/dev?search_path=public"
+  migration {
+    dir = "file://migrations"
+  }
+}
+```
+
+With that in place:
+
+- `atlas migrate diff --env querydsl` writes the next versioned migration.
+- `atlas schema apply --env querydsl --url <database>` applies the declared state directly.
+- Atlas also lints migrations and detects drift.

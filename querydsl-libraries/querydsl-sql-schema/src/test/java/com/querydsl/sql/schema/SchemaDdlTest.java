@@ -123,6 +123,15 @@ class SchemaDdlTest {
   }
 
   @Test
+  void dialectsAreFoundByName() {
+    assertThat(DdlDialect.named("postgresql")).isSameAs(DdlDialect.POSTGRESQL);
+    assertThat(DdlDialect.named("MariaDB")).isSameAs(DdlDialect.MARIADB);
+    assertThatThrownBy(() -> DdlDialect.named("dbase"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Unknown dialect dbase, expected one of [POSTGRESQL, MYSQL, MARIADB]");
+  }
+
+  @Test
   void mariadbMapsUuidNatively() {
     assertThat(DdlDialect.MARIADB.typeName(StandardType.UUID, 0, 0)).isEqualTo("uuid");
     assertThat(DdlDialect.MYSQL.typeName(StandardType.UUID, 0, 0)).isEqualTo("char(36)");

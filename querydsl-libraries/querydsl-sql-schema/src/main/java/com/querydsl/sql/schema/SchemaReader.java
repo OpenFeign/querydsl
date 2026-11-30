@@ -162,9 +162,24 @@ public final class SchemaReader {
   }
 
   private static RelationalPath<?> instance(ForeignKeyDefinition foreignKey) {
-    var target = foreignKey.getTarget();
-    for (var field : target.getFields()) {
-      if (Modifier.isStatic(field.getModifiers()) && target.isAssignableFrom(field.getType())) {
+    try {
+      return instance(foreignKey.getTarget());
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException(
+          "Foreign key " + foreignKey.getName() + ": " + e.getMessage(), e);
+    }
+  }
+
+  /**
+   * The public static instance of a table class, or a new one from its public {@code (String)}
+   * constructor.
+   */
+  public static RelationalPath<?> instance(Class<?> type) {
+    if (!RelationalPath.class.isAssignableFrom(type)) {
+      throw new IllegalArgumentException(type.getName() + " is not a RelationalPath");
+    }
+    for (var field : type.getFields()) {
+      if (Modifier.isStatic(field.getModifiers()) && type.isAssignableFrom(field.getType())) {
         try {
           var value = field.get(null);
           if (value != null) {
@@ -176,20 +191,17 @@ public final class SchemaReader {
       }
     }
     try {
-      var name = target.getSimpleName();
-      return target
-          .getConstructor(String.class)
-          .newInstance(Character.toLowerCase(name.charAt(0)) + name.substring(1));
+      var name = type.getSimpleName();
+      return (RelationalPath<?>)
+          type.getConstructor(String.class)
+              .newInstance(Character.toLowerCase(name.charAt(0)) + name.substring(1));
     } catch (NoSuchMethodException
         | InstantiationException
         | IllegalAccessException
         | InvocationTargetException e) {
       throw new IllegalArgumentException(
-          "Foreign key "
-              + foreignKey.getName()
-              + " targets "
-              + target.getName()
-              + ", which has neither a public static instance nor a public (String) constructor",
+          type.getName()
+              + " has neither a public static instance nor a public (String) constructor",
           e);
     }
   }

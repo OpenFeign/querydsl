@@ -155,9 +155,17 @@ class SchemaReaderTest {
     assertThatThrownBy(() -> SchemaReader.read(new QUnreachable()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "Foreign key fk_unreachable targets "
+            "Foreign key fk_unreachable: "
                 + QHidden.class.getName()
-                + ", which has neither a public static instance nor a public (String) constructor");
+                + " has neither a public static instance nor a public (String) constructor");
+  }
+
+  @Test
+  void instanceRejectsNonTables() {
+    assertThatThrownBy(() -> SchemaReader.instance(String.class))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("java.lang.String is not a RelationalPath");
+    assertThat(SchemaReader.instance(QCustomer.class)).isSameAs(customer);
   }
 
   @Test

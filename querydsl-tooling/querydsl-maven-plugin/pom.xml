@@ -78,6 +78,11 @@
       <artifactId>querydsl-sql-codegen</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>io.github.openfeign.querydsl</groupId>
+      <artifactId>querydsl-sql-schema</artifactId>
+      <version>${project.version}</version>
+    </dependency>
 
     <!-- annotations -->
     <dependency>
