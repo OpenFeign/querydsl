@@ -1,11 +1,13 @@
 package com.querydsl.sql.suites;
 
+import com.querydsl.sql.ArraysBase;
 import com.querydsl.sql.BeanPopulationBase;
 import com.querydsl.sql.Connections;
 import com.querydsl.sql.DeleteBase;
 import com.querydsl.sql.HSQLDBTemplates;
 import com.querydsl.sql.InsertBase;
 import com.querydsl.sql.KeywordQuotingBase;
+import com.querydsl.sql.LateralJoinBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
 import com.querydsl.sql.SelectBase;
@@ -21,6 +23,9 @@ import org.junit.jupiter.api.Tag;
 public class HsqldbSuiteTest extends AbstractSuite {
 
   @Nested
+  class Arrays extends ArraysBase {}
+
+  @Nested
   class BeanPopulation extends BeanPopulationBase {}
 
   @Nested
@@ -31,6 +36,9 @@ public class HsqldbSuiteTest extends AbstractSuite {
 
   @Nested
   class KeywordQuoting extends KeywordQuotingBase {}
+
+  @Nested
+  class LateralJoin extends LateralJoinBase {}
 
   @Nested
   class LikeEscape extends LikeEscapeBase {}

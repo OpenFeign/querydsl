@@ -48,6 +48,9 @@ public class MetaDataSerializerTest extends AbstractJDBCTest {
     statement.execute("drop table date_test if exists");
     statement.execute("drop table date_time_test if exists");
     statement.execute("drop table spaces if exists");
+    statement.execute("drop table array_test if exists");
+
+    statement.execute("create table array_test (id int primary key, tags integer array)");
 
     // survey
     statement.execute(
@@ -175,6 +178,24 @@ public class MetaDataSerializerTest extends AbstractJDBCTest {
     } catch (IOException ex) {
       throw new RuntimeException(ex);
     }
+  }
+
+  @Test
+  public void array_columns_use_sql_array_path() throws SQLException, IOException {
+    var config = new MetadataExporterConfigImpl();
+    config.setNamePrefix("Q");
+    config.setPackageName("test");
+    config.setTargetFolder(folder);
+    config.setNamingStrategyClass(DefaultNamingStrategy.class);
+    var exporter = new MetaDataExporter(config);
+    exporter.export(connection.getMetaData());
+
+    compile(exporter);
+
+    assertFileContainsInOrder(
+        "test/QArrayTest.java",
+        "import com.querydsl.sql.SQLArrayPath;",
+        "public final SQLArrayPath<Integer[], Integer> tags = createSQLArray(\"tags\", Integer[].class);");
   }
 
   private void compile(MetaDataExporter exporter) {
