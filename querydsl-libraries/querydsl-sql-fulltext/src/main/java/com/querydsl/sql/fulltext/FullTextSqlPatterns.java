@@ -65,6 +65,7 @@ public final class FullTextSqlPatterns {
 
   public static Map<Operator, String> createSQLServerOperatorTemplates() {
     Map<Operator, String> operatorTemplates = new HashMap<>();
+    operatorTemplates.put(FullTextOps.FULLTEXT_CONTAINS, "contains({0}, {1})");
     operatorTemplates.put(FullTextOps.CONTAINS, "contains(({0}), {1})");
     operatorTemplates.put(FullTextOps.FREETEXT, "freetext(({0}), {1})");
     operatorTemplates.put(FullTextOps.FULLTEXT_TABLE_ARGUMENTS, "{0}, ({1}), {2}");
@@ -73,6 +74,7 @@ public final class FullTextSqlPatterns {
 
   public static Map<Operator, String> createSQLiteOperatorTemplates() {
     Map<Operator, String> operatorTemplates = new HashMap<>();
+    operatorTemplates.put(FullTextOps.FULLTEXT_CONTAINS, "{0} match {1}");
     operatorTemplates.put(FullTextOps.FTS5_MATCH, "{0} match {1}");
     operatorTemplates.put(FullTextOps.FTS5_BM25, "bm25({0})");
     operatorTemplates.put(FullTextOps.FTS5_HIGHLIGHT, "highlight({0}, {1}, {2}, {3})");

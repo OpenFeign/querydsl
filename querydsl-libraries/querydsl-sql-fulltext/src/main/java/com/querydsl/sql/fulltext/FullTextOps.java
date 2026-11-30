@@ -40,6 +40,7 @@ public enum FullTextOps implements Operator {
   MATCH_AGAINST_BOOLEAN(Object.class),
   MATCH_AGAINST_QUERY_EXPANSION(Object.class),
 
+  FULLTEXT_CONTAINS(Boolean.class),
   CONTAINS(Boolean.class),
   FREETEXT(Boolean.class),
   FULLTEXT_TABLE_ARGUMENTS(Object.class),

@@ -22,7 +22,11 @@ import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.core.types.dsl.SimpleExpression;
 import java.io.Serial;
 
-/** {@code TsVectorExpression} is a PostgreSQL {@code tsvector} column or value */
+/**
+ * {@code TsVectorExpression} is a PostgreSQL {@code tsvector} column or value. The {@code config}
+ * argument is a text search configuration name such as {@code english}. Search text is always bound
+ * as a statement parameter.
+ */
 public class TsVectorExpression extends SimpleExpression<TsVector> {
 
   @Serial private static final long serialVersionUID = -6503010713962284318L;
@@ -39,6 +43,83 @@ public class TsVectorExpression extends SimpleExpression<TsVector> {
   /** {@code tsvector @@ tsquery} */
   public BooleanExpression matches(TsQueryExpression query) {
     return Expressions.booleanOperation(FullTextOps.TS_MATCH, this, query);
+  }
+
+  /**
+   * Matches {@code to_tsquery}, which understands {@code &}, {@code |}, {@code !} and {@code <->}
+   */
+  public BooleanExpression query(String text) {
+    return matches(toTsQuery(text));
+  }
+
+  public BooleanExpression query(String config, String text) {
+    return matches(toTsQuery(config, text));
+  }
+
+  public BooleanExpression plain(String text) {
+    return matches(plainToTsQuery(text));
+  }
+
+  public BooleanExpression plain(String config, String text) {
+    return matches(plainToTsQuery(config, text));
+  }
+
+  public BooleanExpression phrase(String text) {
+    return matches(phraseToTsQuery(text));
+  }
+
+  public BooleanExpression phrase(String config, String text) {
+    return matches(phraseToTsQuery(config, text));
+  }
+
+  /**
+   * Matches {@code websearch_to_tsquery}, which understands quotes, {@code or} and {@code -}, and
+   * never raises a syntax error
+   */
+  public BooleanExpression websearch(String text) {
+    return matches(websearchToTsQuery(text));
+  }
+
+  public BooleanExpression websearch(String config, String text) {
+    return matches(websearchToTsQuery(config, text));
+  }
+
+  public TsQueryExpression toTsQuery(String text) {
+    return tsQuery(FullTextOps.TO_TSQUERY, new BoundText(text));
+  }
+
+  public TsQueryExpression toTsQuery(String config, String text) {
+    return tsQuery(
+        FullTextOps.TO_TSQUERY_WITH_CONFIG, RegConfig.literal(config), new BoundText(text));
+  }
+
+  public TsQueryExpression plainToTsQuery(String text) {
+    return tsQuery(FullTextOps.PLAINTO_TSQUERY, new BoundText(text));
+  }
+
+  public TsQueryExpression plainToTsQuery(String config, String text) {
+    return tsQuery(
+        FullTextOps.PLAINTO_TSQUERY_WITH_CONFIG, RegConfig.literal(config), new BoundText(text));
+  }
+
+  public TsQueryExpression phraseToTsQuery(String text) {
+    return tsQuery(FullTextOps.PHRASETO_TSQUERY, new BoundText(text));
+  }
+
+  public TsQueryExpression phraseToTsQuery(String config, String text) {
+    return tsQuery(
+        FullTextOps.PHRASETO_TSQUERY_WITH_CONFIG, RegConfig.literal(config), new BoundText(text));
+  }
+
+  public TsQueryExpression websearchToTsQuery(String text) {
+    return tsQuery(FullTextOps.WEBSEARCH_TO_TSQUERY, new BoundText(text));
+  }
+
+  public TsQueryExpression websearchToTsQuery(String config, String text) {
+    return tsQuery(
+        FullTextOps.WEBSEARCH_TO_TSQUERY_WITH_CONFIG,
+        RegConfig.literal(config),
+        new BoundText(text));
   }
 
   public NumberExpression<Float> rank(TsQueryExpression query) {
@@ -70,5 +151,9 @@ public class TsVectorExpression extends SimpleExpression<TsVector> {
         this,
         query,
         ConstantImpl.create(normalization));
+  }
+
+  private static TsQueryExpression tsQuery(FullTextOps op, Expression<?>... args) {
+    return new TsQueryExpression(Expressions.stringOperation(op, args));
   }
 }

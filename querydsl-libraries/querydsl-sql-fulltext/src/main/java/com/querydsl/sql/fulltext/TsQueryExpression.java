@@ -15,7 +15,9 @@ package com.querydsl.sql.fulltext;
 
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Visitor;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.SimpleExpression;
+import com.querydsl.core.types.dsl.StringExpression;
 import java.io.Serial;
 
 /** {@code TsQueryExpression} is a PostgreSQL {@code tsquery}, selected in its text form */
@@ -30,5 +32,27 @@ public class TsQueryExpression extends SimpleExpression<String> {
   @Override
   public <R, C> R accept(Visitor<R, C> v, C context) {
     return mixin.accept(v, context);
+  }
+
+  /** {@code ts_headline}, the document with the matches of this query marked */
+  public StringExpression headline(Expression<String> document) {
+    return Expressions.stringOperation(FullTextOps.TS_HEADLINE, document, this);
+  }
+
+  public StringExpression headline(String config, Expression<String> document) {
+    return Expressions.stringOperation(
+        FullTextOps.TS_HEADLINE_WITH_CONFIG, RegConfig.literal(config), document, this);
+  }
+
+  /**
+   * @param options {@code ts_headline} options, for example {@code StartSel=<b>, StopSel=</b>}
+   */
+  public StringExpression headline(String config, Expression<String> document, String options) {
+    return Expressions.stringOperation(
+        FullTextOps.TS_HEADLINE_WITH_CONFIG_AND_OPTIONS,
+        RegConfig.literal(config),
+        document,
+        this,
+        new BoundText(options));
   }
 }

@@ -13,12 +13,6 @@
  */
 package com.querydsl.sql.fulltext;
 
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.phraseToTsQuery;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.plainToTsQuery;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.toTsQuery;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.toTsVector;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.tsHeadline;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.websearchToTsQuery;
 import static com.querydsl.sql.fulltext.QArticle.article;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -77,34 +71,31 @@ class PostgreSQLFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Override
   protected Predicate searchTolerantOfAnyText(String text) {
-    return article.searchVector.matches(websearchToTsQuery("english", text));
+    return article.searchVector.websearch("english", text);
   }
 
   @Test
   void matchesGeneratedSearchVectorColumn() {
-    assertThat(fetchIds(article.searchVector.matches(plainToTsQuery("english", "pasta"))))
-        .containsExactly(2L);
+    assertThat(fetchIds(article.searchVector.plain("english", "pasta"))).containsExactly(2L);
   }
 
   @Test
   void matchesExpressionIndexWithStemming() {
-    var ranked = plainToTsQuery("english", "ranked documents");
-
-    assertThat(fetchIds(toTsVector("english", article.body).matches(ranked)))
+    assertThat(fetchIds(article.bodyVector.plain("english", "ranked documents")))
         .containsExactly(1L, 3L);
   }
 
   @Test
   void toTsQueryUsesOperators() {
-    assertThat(fetchIds(article.searchVector.matches(toTsQuery("english", "pasta | inverted"))))
+    assertThat(fetchIds(article.searchVector.query("english", "pasta | inverted")))
         .containsExactly(2L, 4L);
-    assertThat(fetchIds(article.searchVector.matches(toTsQuery("english", "search & !engine"))))
+    assertThat(fetchIds(article.searchVector.query("english", "search & !engine")))
         .containsExactly(1L, 4L);
   }
 
   @Test
   void phraseToTsQueryMatchesAdjacentWords() {
-    assertThat(fetchIds(article.searchVector.matches(phraseToTsQuery("english", "search engines"))))
+    assertThat(fetchIds(article.searchVector.phrase("english", "search engines")))
         .containsExactly(3L);
   }
 
@@ -116,7 +107,7 @@ class PostgreSQLFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Test
   void ordersByRank() {
-    var query = websearchToTsQuery("english", "documents search");
+    var query = article.searchVector.websearchToTsQuery("english", "documents search");
     var rank = article.searchVector.rank(query);
     var ranked =
         queryFactory
@@ -135,7 +126,7 @@ class PostgreSQLFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Test
   void normalizedRanksAreBetweenZeroAndOne() {
-    var query = websearchToTsQuery("english", "search");
+    var query = article.searchVector.websearchToTsQuery("english", "search");
     var ranks =
         queryFactory
             .select(article.searchVector.rankCd(query, 32))
@@ -165,11 +156,10 @@ class PostgreSQLFullTextTest extends AbstractFullTextIntegrationTest {
     var headline =
         queryFactory
             .select(
-                tsHeadline(
-                    "english",
-                    article.body,
-                    plainToTsQuery("english", "pasta"),
-                    "StartSel=<b>, StopSel=</b>"))
+                article
+                    .bodyVector
+                    .plainToTsQuery("english", "pasta")
+                    .headline("english", article.body, "StartSel=<b>, StopSel=</b>"))
             .from(article)
             .where(article.id.eq(2L))
             .fetchOne();
@@ -191,8 +181,7 @@ class PostgreSQLFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Test
   void tsQuerySyntaxErrorsStayInsideTheParameter() {
-    assertThatThrownBy(
-            () -> fetchIds(article.searchVector.matches(toTsQuery("english", HOSTILE_TEXT))))
+    assertThatThrownBy(() -> fetchIds(article.searchVector.query("english", HOSTILE_TEXT)))
         .hasMessageNotContaining("zebra")
         .rootCause()
         .hasMessageContaining("syntax error in tsquery");

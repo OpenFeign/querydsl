@@ -30,7 +30,12 @@ import org.junit.jupiter.api.Test;
 @Tag("com.querydsl.core.testutil.SQLite")
 class SQLiteFullTextTest extends AbstractFullTextIntegrationTest {
 
-  private static final int BODY_COLUMN = 2;
+  static void recreateFts5ArticleTable(Statement statement) throws SQLException {
+    statement.execute("drop table if exists fulltext_article");
+    statement.execute(
+        "create virtual table fulltext_article using fts5(id unindexed, title, body,"
+            + " tokenize = 'porter')");
+  }
 
   @Override
   protected Connection connect() throws SQLException {
@@ -44,40 +49,36 @@ class SQLiteFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Override
   protected void recreateArticleTable(Statement statement) throws SQLException {
-    statement.execute("drop table if exists fulltext_article");
-    statement.execute(
-        "create virtual table fulltext_article using fts5(id unindexed, title, body,"
-            + " tokenize = 'porter')");
+    recreateFts5ArticleTable(statement);
   }
 
   /** FTS5 parses every query, so a phrase is the only way to search for arbitrary text */
   @Override
   protected Predicate searchTolerantOfAnyText(String text) {
-    return SQLiteFullText.match(article, "\"" + text.replace("\"", "\"\"") + "\"");
+    return article.fts5.match("\"" + text.replace("\"", "\"\"") + "\"");
   }
 
   @Test
   void matchesEveryColumnOrOneColumn() {
-    assertThat(fetchIds(SQLiteFullText.match(article, "pasta"))).containsExactly(2L);
-    assertThat(fetchIds(SQLiteFullText.match(article.title, "search"))).containsExactly(1L, 3L);
-    assertThat(fetchIds(SQLiteFullText.match(article, "title: search NOT engines")))
-        .containsExactly(1L);
+    assertThat(fetchIds(article.fts5.match("pasta"))).containsExactly(2L);
+    assertThat(fetchIds(article.title.contains("search"))).containsExactly(1L, 3L);
+    assertThat(fetchIds(article.fts5.match("title: search NOT engines"))).containsExactly(1L);
   }
 
   @Test
   void matchesPrefixesAndStems() {
-    assertThat(fetchIds(SQLiteFullText.match(article, "past*"))).containsExactly(2L);
-    assertThat(fetchIds(SQLiteFullText.match(article.body, "ranked"))).containsExactly(1L, 3L);
+    assertThat(fetchIds(article.fts5.match("past*"))).containsExactly(2L);
+    assertThat(fetchIds(article.body.contains("ranked"))).containsExactly(1L, 3L);
   }
 
   @Test
   void ordersByBm25() {
-    var score = SQLiteFullText.bm25(article);
+    var score = article.fts5.bm25();
     var ranked =
         queryFactory
             .select(article.id, score)
             .from(article)
-            .where(SQLiteFullText.match(article, "search OR documents"))
+            .where(article.fts5.match("search OR documents"))
             .orderBy(score.asc())
             .fetch();
 
@@ -93,10 +94,10 @@ class SQLiteFullTextTest extends AbstractFullTextIntegrationTest {
     var highlightAndSnippet =
         queryFactory
             .select(
-                SQLiteFullText.highlight(article, BODY_COLUMN, "[", "]"),
-                SQLiteFullText.snippet(article, BODY_COLUMN, "[", "]", "...", 4))
+                article.fts5.highlight(article.body, "[", "]"),
+                article.fts5.snippet(article.body, "[", "]", "...", 4))
             .from(article)
-            .where(SQLiteFullText.match(article, "pasta"))
+            .where(article.fts5.match("pasta"))
             .fetchOne();
 
     assertThat(highlightAndSnippet.get(0, String.class))
@@ -106,7 +107,7 @@ class SQLiteFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Test
   void queryParserErrorsStayInsideTheParameter() {
-    assertThatThrownBy(() -> fetchIds(SQLiteFullText.match(article, HOSTILE_TEXT)))
+    assertThatThrownBy(() -> fetchIds(article.fts5.match(HOSTILE_TEXT)))
         .hasMessageNotContaining("zebra")
         .rootCause()
         .hasMessageContaining("fts5: syntax error");

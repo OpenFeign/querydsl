@@ -33,24 +33,18 @@ class SearchTextBindingTest {
       List.of(
           Map.entry(
               PostgreSQLFullTextTemplates.DEFAULT,
-              PostgreSQLFullText.toTsVector("english", article.body)
-                  .matches(PostgreSQLFullText.websearchToTsQuery("english", HOSTILE_TEXT))),
+              article.bodyVector.websearch("english", HOSTILE_TEXT)),
+          Map.entry(PostgreSQLFullTextTemplates.DEFAULT, article.searchVector.query(HOSTILE_TEXT)),
           Map.entry(
-              PostgreSQLFullTextTemplates.DEFAULT,
-              article.searchVector.matches(PostgreSQLFullText.toTsQuery(HOSTILE_TEXT))),
+              MySQLFullTextTemplates.DEFAULT, article.ftTitleBody.inBooleanMode(HOSTILE_TEXT)),
           Map.entry(
-              MySQLFullTextTemplates.DEFAULT,
-              MySQLFullText.match(article.title, article.body).inBooleanMode(HOSTILE_TEXT)),
+              MariaDBFullTextTemplates.DEFAULT, article.ftBody.inNaturalLanguageMode(HOSTILE_TEXT)),
           Map.entry(
-              MariaDBFullTextTemplates.DEFAULT,
-              MySQLFullText.match(article.body).inNaturalLanguageMode(HOSTILE_TEXT)),
-          Map.entry(
-              SQLServerFullTextTemplates.DEFAULT,
-              SQLServerFullText.contains(List.of(article.title, article.body), HOSTILE_TEXT)),
-          Map.entry(
-              SQLServerFullTextTemplates.DEFAULT,
-              SQLServerFullText.freetext(article.body, HOSTILE_TEXT)),
-          Map.entry(SQLiteFullTextTemplates.DEFAULT, SQLiteFullText.match(article, HOSTILE_TEXT)));
+              SQLServerFullTextTemplates.DEFAULT, article.fullTextIndex.contains(HOSTILE_TEXT)),
+          Map.entry(SQLServerFullTextTemplates.DEFAULT, article.body.contains(HOSTILE_TEXT)),
+          Map.entry(SQLServerFullTextTemplates.DEFAULT, article.body.freetext(HOSTILE_TEXT)),
+          Map.entry(SQLiteFullTextTemplates.DEFAULT, article.fts5.match(HOSTILE_TEXT)),
+          Map.entry(SQLiteFullTextTemplates.DEFAULT, article.title.contains(HOSTILE_TEXT)));
 
   @Test
   void bindsSearchTextAsParameter() {

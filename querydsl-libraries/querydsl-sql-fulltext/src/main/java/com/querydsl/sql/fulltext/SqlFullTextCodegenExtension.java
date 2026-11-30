@@ -20,15 +20,20 @@ import com.querydsl.codegen.TypeMappings;
 import com.querydsl.codegen.utils.model.ClassType;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.codegen.SQLCodegenModule;
+import com.querydsl.sql.codegen.TableMetadataReader;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
  * {@code SqlFullTextCodegenExtension} maps PostgreSQL {@code tsvector} columns to {@link
- * TsVectorPath} in SQL code generation
+ * TsVectorPath} and adds the full-text indexes of MySQL, MariaDB, SQL Server and SQLite FTS5 tables
+ * to the query types in SQL code generation
  */
 public final class SqlFullTextCodegenExtension implements Extension {
 
+  @SuppressWarnings("unchecked")
   @Override
   public void addSupport(AbstractModule module) {
     if (!(module instanceof SQLCodegenModule)) {
@@ -39,9 +44,15 @@ public final class SqlFullTextCodegenExtension implements Extension {
         .get(TypeMappings.class)
         .register(new ClassType(TsVector.class), new ClassType(TsVectorPath.class));
 
-    @SuppressWarnings("unchecked")
     Set<String> imports = new HashSet<>(module.get(Set.class, CodegenModule.IMPORTS));
     imports.add(TsVectorPath.class.getPackageName());
     module.bind(CodegenModule.IMPORTS, imports);
+
+    List<TableMetadataReader> readers =
+        new ArrayList<>(module.get(List.class, SQLCodegenModule.TABLE_METADATA_READERS));
+    if (readers.stream().noneMatch(FullTextMetadataReader.class::isInstance)) {
+      readers.add(new FullTextMetadataReader());
+      module.bind(SQLCodegenModule.TABLE_METADATA_READERS, readers);
+    }
   }
 }

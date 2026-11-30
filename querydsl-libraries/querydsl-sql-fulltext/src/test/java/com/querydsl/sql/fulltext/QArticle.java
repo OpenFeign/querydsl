@@ -16,7 +16,6 @@ package com.querydsl.sql.fulltext;
 import static com.querydsl.core.types.PathMetadataFactory.forVariable;
 
 import com.querydsl.core.types.dsl.NumberPath;
-import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.sql.ColumnMetadata;
 import com.querydsl.sql.RelationalPathBase;
 import java.io.Serial;
@@ -30,11 +29,21 @@ public class QArticle extends RelationalPathBase<Object> {
 
   public final NumberPath<Long> id = createNumber("id", Long.class);
 
-  public final StringPath title = createString("title");
+  public final FullTextStringPath title = new FullTextStringPath(forProperty("title"));
 
-  public final StringPath body = createString("body");
+  public final FullTextStringPath body = new FullTextStringPath(forProperty("body"));
 
   public final TsVectorPath searchVector = new TsVectorPath(forProperty("searchVector"));
+
+  public final ToTsVector bodyVector = new ToTsVector("english", body);
+
+  public final FullTextIndex ftTitleBody = new FullTextIndex(title, body);
+
+  public final FullTextIndex ftBody = new FullTextIndex(body);
+
+  public final SQLServerFullTextIndex fullTextIndex = new SQLServerFullTextIndex(this, title, body);
+
+  public final Fts5Table fts5 = new Fts5Table(this);
 
   public QArticle(String variable) {
     super(Object.class, forVariable(variable), null, "fulltext_article");

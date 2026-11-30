@@ -13,12 +13,6 @@
  */
 package com.querydsl.sql.fulltext;
 
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.phraseToTsQuery;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.plainToTsQuery;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.toTsQuery;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.toTsVector;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.tsHeadline;
-import static com.querydsl.sql.fulltext.PostgreSQLFullText.websearchToTsQuery;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -32,7 +26,7 @@ import com.querydsl.sql.SQLBindings;
 import com.querydsl.sql.SQLQuery;
 import com.querydsl.sql.SQLServer2012Templates;
 import com.querydsl.sql.SQLTemplates;
-import java.util.List;
+import com.querydsl.sql.SQLiteTemplates;
 import org.junit.jupiter.api.Test;
 
 class FullTextSerializationTest {
@@ -40,34 +34,39 @@ class FullTextSerializationTest {
   private static final QArticle article = new QArticle("a");
 
   @Test
-  void rendersPostgreSQLTextSearchFunctions() {
+  void rendersPostgreSQLSearchesOnTsVectorPaths() {
     SQLTemplates templates = PostgreSQLFullTextTemplates.DEFAULT;
+    var vector = article.searchVector;
 
-    assertThat(selectSql(templates, toTsVector(article.body))).isEqualTo("to_tsvector(a.body)");
-    assertThat(selectSql(templates, toTsVector("english", article.body)))
-        .isEqualTo("to_tsvector('english'::regconfig, a.body)");
-    assertThat(selectSql(templates, toTsQuery("fox & dog"))).isEqualTo("to_tsquery(?)");
-    assertThat(selectSql(templates, toTsQuery("pg_catalog.simple", "fox")))
-        .isEqualTo("to_tsquery('pg_catalog.simple'::regconfig, ?)");
-    assertThat(selectSql(templates, plainToTsQuery("fox"))).isEqualTo("plainto_tsquery(?)");
-    assertThat(selectSql(templates, plainToTsQuery("english", "fox")))
-        .isEqualTo("plainto_tsquery('english'::regconfig, ?)");
-    assertThat(selectSql(templates, phraseToTsQuery("fox"))).isEqualTo("phraseto_tsquery(?)");
-    assertThat(selectSql(templates, phraseToTsQuery("english", "fox")))
-        .isEqualTo("phraseto_tsquery('english'::regconfig, ?)");
-    assertThat(selectSql(templates, websearchToTsQuery("fox")))
-        .isEqualTo("websearch_to_tsquery(?)");
-    assertThat(selectSql(templates, websearchToTsQuery("english", "fox")))
-        .isEqualTo("websearch_to_tsquery('english'::regconfig, ?)");
+    assertThat(whereSql(templates, vector.query("fox & dog")))
+        .isEqualTo("a.search_vector @@ to_tsquery(?)");
+    assertThat(whereSql(templates, vector.query("pg_catalog.simple", "fox")))
+        .isEqualTo("a.search_vector @@ to_tsquery('pg_catalog.simple'::regconfig, ?)");
+    assertThat(whereSql(templates, vector.plain("fox")))
+        .isEqualTo("a.search_vector @@ plainto_tsquery(?)");
+    assertThat(whereSql(templates, vector.plain("english", "fox")))
+        .isEqualTo("a.search_vector @@ plainto_tsquery('english'::regconfig, ?)");
+    assertThat(whereSql(templates, vector.phrase("fox")))
+        .isEqualTo("a.search_vector @@ phraseto_tsquery(?)");
+    assertThat(whereSql(templates, vector.phrase("english", "fox")))
+        .isEqualTo("a.search_vector @@ phraseto_tsquery('english'::regconfig, ?)");
+    assertThat(whereSql(templates, vector.websearch("fox")))
+        .isEqualTo("a.search_vector @@ websearch_to_tsquery(?)");
+    assertThat(whereSql(templates, vector.websearch("english", "fox")))
+        .isEqualTo("a.search_vector @@ websearch_to_tsquery('english'::regconfig, ?)");
   }
 
   @Test
-  void rendersPostgreSQLMatchRankAndHeadline() {
+  void rendersPostgreSQLToTsVectorRankAndHeadline() {
     SQLTemplates templates = PostgreSQLFullTextTemplates.DEFAULT;
-    var query = websearchToTsQuery("english", "fox");
+    var query = article.searchVector.websearchToTsQuery("english", "fox");
 
-    assertThat(whereSql(templates, article.searchVector.matches(query)))
-        .isEqualTo("a.search_vector @@ websearch_to_tsquery('english'::regconfig, ?)");
+    assertThat(selectSql(templates, new ToTsVector(article.body))).isEqualTo("to_tsvector(a.body)");
+    assertThat(selectSql(templates, article.bodyVector))
+        .isEqualTo("to_tsvector('english'::regconfig, a.body)");
+    assertThat(whereSql(templates, article.bodyVector.plain("english", "fox")))
+        .isEqualTo(
+            "to_tsvector('english'::regconfig, a.body) @@ plainto_tsquery('english'::regconfig, ?)");
     assertThat(selectSql(templates, article.searchVector.rank(query)))
         .isEqualTo("ts_rank(a.search_vector, websearch_to_tsquery('english'::regconfig, ?))");
     assertThat(selectSql(templates, article.searchVector.rank(query, 32)))
@@ -76,13 +75,13 @@ class FullTextSerializationTest {
         .isEqualTo("ts_rank_cd(a.search_vector, websearch_to_tsquery('english'::regconfig, ?))");
     assertThat(selectSql(templates, article.searchVector.rankCd(query, 1)))
         .isEqualTo("ts_rank_cd(a.search_vector, websearch_to_tsquery('english'::regconfig, ?), ?)");
-    assertThat(selectSql(templates, tsHeadline(article.body, query)))
+    assertThat(selectSql(templates, query.headline(article.body)))
         .isEqualTo("ts_headline(a.body, websearch_to_tsquery('english'::regconfig, ?))");
-    assertThat(selectSql(templates, tsHeadline("english", article.body, query)))
+    assertThat(selectSql(templates, query.headline("english", article.body)))
         .isEqualTo(
             "ts_headline('english'::regconfig, a.body,"
                 + " websearch_to_tsquery('english'::regconfig, ?))");
-    assertThat(selectSql(templates, tsHeadline("english", article.body, query, "MaxWords=5")))
+    assertThat(selectSql(templates, query.headline("english", article.body, "MaxWords=5")))
         .isEqualTo(
             "ts_headline('english'::regconfig, a.body,"
                 + " websearch_to_tsquery('english'::regconfig, ?), ?)");
@@ -93,53 +92,47 @@ class FullTextSerializationTest {
   @Test
   void rejectsTextSearchConfigurationsThatAreNotPlainNames() {
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> toTsVector("english'::regconfig, body) --", article.body))
+        .isThrownBy(() -> new ToTsVector("english'::regconfig, body) --", article.body))
         .withMessageContaining("Invalid text search configuration name");
-    assertThatIllegalArgumentException().isThrownBy(() -> websearchToTsQuery("", "fox"));
-    assertThatIllegalArgumentException().isThrownBy(() -> plainToTsQuery("a.b.c", "fox"));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> article.searchVector.websearch("", "fox"));
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> article.searchVector.plain("a.b.c", "fox"));
   }
 
   @Test
-  void rendersMySQLMatchAgainstModes() {
+  void rendersMySQLFullTextIndexSearches() {
     SQLTemplates templates = MySQLFullTextTemplates.DEFAULT;
-    var title = MySQLFullText.match(article.title);
-    var titleAndBody = MySQLFullText.match(article.title, article.body);
 
-    assertThat(whereSql(templates, title.inNaturalLanguageMode("fox")))
-        .isEqualTo("match(a.title) against (? in natural language mode)");
-    assertThat(whereSql(templates, titleAndBody.inBooleanMode("+fox -dog")))
+    assertThat(whereSql(templates, article.ftBody.inNaturalLanguageMode("fox")))
+        .isEqualTo("match(a.body) against (? in natural language mode)");
+    assertThat(whereSql(templates, article.ftTitleBody.inBooleanMode("+fox -dog")))
         .isEqualTo("match(a.title, a.body) against (? in boolean mode)");
-    assertThat(whereSql(templates, titleAndBody.withQueryExpansion("fox")))
+    assertThat(whereSql(templates, article.ftTitleBody.withQueryExpansion("fox")))
         .isEqualTo("match(a.title, a.body) against (? with query expansion)");
-    assertThat(selectSql(templates, titleAndBody.inBooleanMode("fox").relevance()))
+    assertThat(selectSql(templates, article.ftTitleBody.inBooleanMode("fox").relevance()))
         .isEqualTo("match(a.title, a.body) against (? in boolean mode)");
-    assertThat(selectSql(MariaDBFullTextTemplates.DEFAULT, title.inBooleanMode("fox").relevance()))
-        .isEqualTo("match(a.title) against (? in boolean mode)");
+    assertThat(selectSql(MariaDBFullTextTemplates.DEFAULT, article.ftBody.relevance("fox")))
+        .isEqualTo("match(a.body) against (? in natural language mode)");
   }
 
   @Test
-  void rendersSQLServerPredicates() {
+  void rendersSQLServerColumnAndIndexPredicates() {
     SQLTemplates templates = SQLServerFullTextTemplates.DEFAULT;
 
-    assertThat(whereSql(templates, SQLServerFullText.contains(article.body, "\"fox*\"")))
-        .isEqualTo("contains((a.body), ?)");
-    assertThat(
-            whereSql(
-                templates, SQLServerFullText.contains(List.of(article.title, article.body), "fox")))
-        .isEqualTo("contains((a.title, a.body), ?)");
-    assertThat(whereSql(templates, SQLServerFullText.freetext(article.body, "quick fox")))
+    assertThat(whereSql(templates, article.body.contains("\"fox*\"")))
+        .isEqualTo("contains(a.body, ?)");
+    assertThat(whereSql(templates, article.body.freetext("quick fox")))
         .isEqualTo("freetext((a.body), ?)");
-    assertThat(
-            whereSql(
-                templates,
-                SQLServerFullText.freetext(List.of(article.title, article.body), "quick fox")))
+    assertThat(whereSql(templates, article.fullTextIndex.contains("fox")))
+        .isEqualTo("contains((a.title, a.body), ?)");
+    assertThat(whereSql(templates, article.fullTextIndex.freetext("quick fox")))
         .isEqualTo("freetext((a.title, a.body), ?)");
   }
 
   @Test
   void rendersSQLServerFullTextTables() {
-    var containsTable =
-        SQLServerFullText.containsTable(article, List.of(article.body), "fox", "ft");
+    var containsTable = article.fullTextIndex.containsTable("fox", "ft");
     var bindings =
         new SQLQuery<Void>(new Configuration(SQLServerFullTextTemplates.DEFAULT))
             .select(article.title, containsTable.rank())
@@ -154,18 +147,15 @@ class FullTextSerializationTest {
             """
             select a.title, ft.RANK
             from fulltext_article a
-            inner join containstable([fulltext_article], ([body]), ?) as ft
+            inner join containstable([fulltext_article], ([title], [body]), ?) as ft
             on ft."KEY" = a.id
             order by ft.RANK desc\
             """);
     assertThat(bindings.getNullFriendlyBindings()).containsExactly("fox");
 
+    var oddTable = new RelationalPathBase<>(Object.class, "b", "dbo", "odd]name");
     var freetextTable =
-        SQLServerFullText.freetextTable(
-            new RelationalPathBase<>(Object.class, "b", "dbo", "odd]name"),
-            List.of(article.title, article.body),
-            "fox",
-            "ft");
+        new SQLServerFullTextIndex(oddTable, article.body).freetextTable("fox", "ft");
     assertThat(
             new SQLQuery<Void>(new Configuration(SQLServerFullTextTemplates.DEFAULT))
                 .select(freetextTable.rank())
@@ -177,7 +167,7 @@ class FullTextSerializationTest {
             """
             select ft.RANK
             from fulltext_article a
-            join freetexttable([dbo].[odd]]name], ([title], [body]), ?) as ft\
+            join freetexttable([dbo].[odd]]name], ([body]), ?) as ft\
             """);
   }
 
@@ -185,23 +175,28 @@ class FullTextSerializationTest {
   void rendersSQLiteFts5Functions() {
     SQLTemplates templates = SQLiteFullTextTemplates.DEFAULT;
 
-    assertThat(whereSql(templates, SQLiteFullText.match(article, "fox OR dog")))
+    assertThat(whereSql(templates, article.fts5.match("fox OR dog")))
         .isEqualTo("a.fulltext_article match ?");
-    assertThat(whereSql(templates, SQLiteFullText.match(article.body, "fox")))
-        .isEqualTo("a.body match ?");
-    assertThat(selectSql(templates, SQLiteFullText.bm25(article)))
-        .isEqualTo("bm25(a.fulltext_article)");
-    assertThat(selectSql(templates, SQLiteFullText.highlight(article, 2, "<b>", "</b>")))
-        .isEqualTo("highlight(a.fulltext_article, ?, ?, ?)");
-    assertThat(selectSql(templates, SQLiteFullText.snippet(article, -1, "<b>", "</b>", "...", 8)))
+    assertThat(whereSql(templates, article.body.contains("fox"))).isEqualTo("a.body match ?");
+    assertThat(selectSql(templates, article.fts5.bm25())).isEqualTo("bm25(a.fulltext_article)");
+    assertThat(
+            query(templates, false)
+                .select(article.fts5.highlight(article.body, "<b>", "</b>"))
+                .from(article)
+                .getSQL()
+                .getNullFriendlyBindings())
+        .containsExactly(2, "<b>", "</b>");
+    assertThat(selectSql(templates, article.fts5.snippet(article.title, "<b>", "</b>", "...", 8)))
         .isEqualTo("snippet(a.fulltext_article, ?, ?, ?, ?, ?)");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> article.fts5.highlight(new QArticle("other").body, "<b>", "</b>"));
   }
 
   @Test
   void failsClearlyOnDialectsWithoutTheFunction() {
-    var postgresMatch = toTsVector("english", article.body).matches(plainToTsQuery("fox"));
-    var mysqlMatch = MySQLFullText.match(article.body).inBooleanMode("fox");
-    var sqlServerContains = SQLServerFullText.contains(article.body, "fox");
+    var postgresMatch = article.bodyVector.plain("fox");
+    var mysqlMatch = article.ftBody.inBooleanMode("fox");
+    var columnContains = article.body.contains("fox");
 
     assertThatIllegalArgumentException()
         .isThrownBy(() -> whereSql(MySQLFullTextTemplates.DEFAULT, postgresMatch))
@@ -216,14 +211,23 @@ class FullTextSerializationTest {
         .isThrownBy(() -> whereSql(new MySQLTemplates(), mysqlMatch))
         .withMessageContaining("No pattern found for MATCH_AGAINST_BOOLEAN");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(new SQLServer2012Templates(), sqlServerContains))
-        .withMessageContaining("No pattern found for CONTAINS");
+        .isThrownBy(() -> whereSql(new SQLServer2012Templates(), columnContains))
+        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> whereSql(SQLiteFullTextTemplates.DEFAULT, sqlServerContains))
-        .withMessageContaining("No pattern found for CONTAINS");
+        .isThrownBy(() -> whereSql(new SQLiteTemplates(), columnContains))
+        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> whereSql(MySQLFullTextTemplates.DEFAULT, columnContains))
+        .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
     assertThatIllegalArgumentException()
         .isThrownBy(
-            () -> whereSql(PostgreSQLFullTextTemplates.DEFAULT, SQLiteFullText.match(article, "x")))
+            () -> whereSql(SQLiteFullTextTemplates.DEFAULT, article.fullTextIndex.contains("x")))
+        .withMessageContaining("No pattern found for CONTAINS");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> whereSql(SQLiteFullTextTemplates.DEFAULT, article.body.freetext("x")))
+        .withMessageContaining("No pattern found for FREETEXT");
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> whereSql(PostgreSQLFullTextTemplates.DEFAULT, article.fts5.match("x")))
         .withMessageContaining("No pattern found for FTS5_MATCH");
   }
 

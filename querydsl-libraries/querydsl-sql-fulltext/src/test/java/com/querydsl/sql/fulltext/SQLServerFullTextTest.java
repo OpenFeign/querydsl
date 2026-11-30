@@ -27,7 +27,6 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
-import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +40,7 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
   private static final String SERVER =
       "jdbc:sqlserver://localhost:1433;trustServerCertificate=true;databaseName=";
 
-  @Override
-  protected Connection connect() throws SQLException {
+  static Connection openConnection() throws SQLException {
     try (var master = DriverManager.getConnection(SERVER + "master", "sa", "Password1!");
         var statement = master.createStatement();
         var installed = statement.executeQuery("select serverproperty('IsFullTextInstalled')")) {
@@ -53,13 +51,7 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
     return DriverManager.getConnection(SERVER + "querydsl_fulltext", "sa", "Password1!");
   }
 
-  @Override
-  protected SQLTemplates createTemplates() {
-    return new SQLServerFullTextTemplates();
-  }
-
-  @Override
-  protected void recreateArticleTable(Statement statement) throws SQLException {
+  static void recreateArticleTableWithFullTextIndex(Statement statement) throws SQLException {
     statement.execute("drop table if exists fulltext_article");
     statement.execute(
         """
@@ -68,16 +60,31 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
           title nvarchar(200),
           body nvarchar(max))
         """);
-  }
-
-  @Override
-  protected void indexArticles(Statement statement) throws SQLException {
     statement.execute(
         "if not exists (select 1 from sys.fulltext_catalogs where name = 'fulltext_catalog')"
             + " create fulltext catalog fulltext_catalog");
     statement.execute(
         "create fulltext index on fulltext_article (title language 1033, body language 1033)"
             + " key index pk_fulltext_article on fulltext_catalog with change_tracking auto");
+  }
+
+  @Override
+  protected Connection connect() throws SQLException {
+    return openConnection();
+  }
+
+  @Override
+  protected SQLTemplates createTemplates() {
+    return new SQLServerFullTextTemplates();
+  }
+
+  @Override
+  protected void recreateArticleTable(Statement statement) throws SQLException {
+    recreateArticleTableWithFullTextIndex(statement);
+  }
+
+  @Override
+  protected void indexArticles(Statement statement) throws SQLException {
     var deadline = Instant.now().plus(Duration.ofMinutes(2));
     while (!populated(statement)) {
       if (Instant.now().isAfter(deadline)) {
@@ -105,37 +112,30 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Override
   protected Predicate searchTolerantOfAnyText(String text) {
-    return SQLServerFullText.freetext(List.of(article.title, article.body), text);
+    return article.fullTextIndex.freetext(text);
   }
 
   @Test
   void containsMatchesWordsAndPrefixPhrases() {
-    assertThat(fetchIds(SQLServerFullText.contains(article.body, "pasta"))).containsExactly(2L);
-    assertThat(
-            fetchIds(
-                SQLServerFullText.contains(
-                    List.of(article.title, article.body), "\"search engine*\"")))
-        .containsExactly(3L);
-    assertThat(fetchIds(SQLServerFullText.contains(article.body, "search AND NOT engines")))
-        .containsExactly(1L, 4L);
+    assertThat(fetchIds(article.body.contains("pasta"))).containsExactly(2L);
+    assertThat(fetchIds(article.fullTextIndex.contains("\"search engine*\""))).containsExactly(3L);
+    assertThat(fetchIds(article.body.contains("search AND NOT engines"))).containsExactly(1L, 4L);
   }
 
   @Test
   void containsMatchesInflectionalForms() {
-    assertThat(fetchIds(SQLServerFullText.contains(article.body, "FORMSOF(INFLECTIONAL, rank)")))
+    assertThat(fetchIds(article.body.contains("FORMSOF(INFLECTIONAL, rank)")))
         .containsExactly(1L, 3L);
   }
 
   @Test
   void freetextMatchesMeaning() {
-    assertThat(fetchIds(SQLServerFullText.freetext(article.body, "cooked"))).containsExactly(2L);
+    assertThat(fetchIds(article.body.freetext("cooked"))).containsExactly(2L);
   }
 
   @Test
   void containsTableRanksMatches() {
-    var matches =
-        SQLServerFullText.containsTable(
-            article, List.of(article.title, article.body), "search OR documents", "ft");
+    var matches = article.fullTextIndex.containsTable("search OR documents", "ft");
     var ranked =
         queryFactory
             .select(article.id, matches.rank())
@@ -154,8 +154,7 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Test
   void freetextTableRanksMatches() {
-    var matches =
-        SQLServerFullText.freetextTable(article, List.of(article.body), "boiling water", "ft");
+    var matches = article.fullTextIndex.freetextTable("boiling water", "ft");
     var ids =
         queryFactory
             .select(article.id)
@@ -169,7 +168,7 @@ class SQLServerFullTextTest extends AbstractFullTextIntegrationTest {
 
   @Test
   void containsSyntaxErrorsStayInsideTheParameter() {
-    assertThatThrownBy(() -> fetchIds(SQLServerFullText.contains(article.body, HOSTILE_TEXT)))
+    assertThatThrownBy(() -> fetchIds(article.body.contains(HOSTILE_TEXT)))
         .hasMessageNotContaining("zebra")
         .rootCause()
         .hasMessageContaining("full-text search condition");

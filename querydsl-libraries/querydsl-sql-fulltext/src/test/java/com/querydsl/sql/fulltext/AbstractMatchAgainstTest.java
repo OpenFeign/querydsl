@@ -24,8 +24,7 @@ import org.junit.jupiter.api.Test;
 
 abstract class AbstractMatchAgainstTest extends AbstractFullTextIntegrationTest {
 
-  @Override
-  protected void recreateArticleTable(Statement statement) throws SQLException {
+  static void recreateArticleTableWithFullTextIndexes(Statement statement) throws SQLException {
     statement.execute("drop table if exists fulltext_article");
     statement.execute(
         """
@@ -33,25 +32,29 @@ abstract class AbstractMatchAgainstTest extends AbstractFullTextIntegrationTest 
           id bigint primary key,
           title varchar(200),
           body text,
-          fulltext index fulltext_article_title_body (title, body),
-          fulltext index fulltext_article_body (body)) engine = InnoDB
+          fulltext index ft_title_body (title, body),
+          fulltext index ft_body (body)) engine = InnoDB
         """);
   }
 
   @Override
+  protected void recreateArticleTable(Statement statement) throws SQLException {
+    recreateArticleTableWithFullTextIndexes(statement);
+  }
+
+  @Override
   protected Predicate searchTolerantOfAnyText(String text) {
-    return MySQLFullText.match(article.title, article.body).inNaturalLanguageMode(text);
+    return article.ftTitleBody.inNaturalLanguageMode(text);
   }
 
   @Test
   void naturalLanguageModeMatchesWords() {
-    assertThat(fetchIds(MySQLFullText.match(article.body).inNaturalLanguageMode("tender water")))
-        .containsExactly(2L);
+    assertThat(fetchIds(article.ftBody.inNaturalLanguageMode("tender water"))).containsExactly(2L);
   }
 
   @Test
   void booleanModeUnderstandsOperators() {
-    var titleAndBody = MySQLFullText.match(article.title, article.body);
+    var titleAndBody = article.ftTitleBody;
 
     assertThat(fetchIds(titleAndBody.inBooleanMode("+search -engines"))).containsExactly(1L, 4L);
     assertThat(fetchIds(titleAndBody.inBooleanMode("past*"))).containsExactly(2L);
@@ -60,13 +63,12 @@ abstract class AbstractMatchAgainstTest extends AbstractFullTextIntegrationTest 
 
   @Test
   void ordersByRelevance() {
-    var search = MySQLFullText.match(article.title, article.body).inNaturalLanguageMode("search");
-    var relevance = search.relevance();
+    var relevance = article.ftTitleBody.relevance("search");
     var ranked =
         queryFactory
             .select(article.id, relevance)
             .from(article)
-            .where(search)
+            .where(article.ftTitleBody.inNaturalLanguageMode("search"))
             .orderBy(relevance.desc(), article.id.asc())
             .fetch();
 
@@ -79,7 +81,7 @@ abstract class AbstractMatchAgainstTest extends AbstractFullTextIntegrationTest 
 
   @Test
   void relevanceIsZeroForRowsThatDoNotMatch() {
-    var relevance = MySQLFullText.match(article.body).inBooleanMode("pasta").relevance();
+    var relevance = article.ftBody.inBooleanMode("pasta").relevance();
 
     assertThat(queryFactory.select(relevance).from(article).where(article.id.eq(4L)).fetchOne())
         .isZero();
@@ -87,7 +89,7 @@ abstract class AbstractMatchAgainstTest extends AbstractFullTextIntegrationTest 
 
   @Test
   void queryExpansionFindsTheDirectMatchFirst() {
-    var search = MySQLFullText.match(article.title, article.body).withQueryExpansion("pasta");
+    var search = article.ftTitleBody.withQueryExpansion("pasta");
     var ids =
         queryFactory
             .select(article.id)

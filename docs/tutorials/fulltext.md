@@ -8,22 +8,22 @@ nav_order: 11
 # Querydsl Full-Text Search
 
 The `querydsl-sql-fulltext` module adds type-safe full-text search to Querydsl
-SQL. Each database has its own search syntax, so the module has a factory class
-and a templates class for each database:
+SQL. Searches are methods of the query type paths, so code generation adds the
+full-text paths of each table:
 
-| Database | SQL templates | Factory | Functions |
-|:---------|:--------------|:--------|:----------|
-| PostgreSQL | `PostgreSQLFullTextTemplates` | `PostgreSQLFullText` | `to_tsvector`, `to_tsquery`, `plainto_tsquery`, `phraseto_tsquery`, `websearch_to_tsquery`, `@@`, `ts_rank`, `ts_rank_cd`, `ts_headline` |
-| MySQL | `MySQLFullTextTemplates` | `MySQLFullText` | `MATCH ... AGAINST` in natural language mode, boolean mode or with query expansion |
-| MariaDB | `MariaDBFullTextTemplates` | `MySQLFullText` | same as MySQL |
-| SQL Server | `SQLServerFullTextTemplates` | `SQLServerFullText` | `CONTAINS`, `FREETEXT`, `CONTAINSTABLE`, `FREETEXTTABLE` |
-| SQLite (FTS5) | `SQLiteFullTextTemplates` | `SQLiteFullText` | `MATCH`, `bm25`, `highlight`, `snippet` |
+| Database | SQL templates | Paths | Functions |
+|:---------|:--------------|:------|:----------|
+| PostgreSQL | `PostgreSQLFullTextTemplates` | `TsVectorPath`, `ToTsVector` | `to_tsvector`, `to_tsquery`, `plainto_tsquery`, `phraseto_tsquery`, `websearch_to_tsquery`, `@@`, `ts_rank`, `ts_rank_cd`, `ts_headline` |
+| MySQL | `MySQLFullTextTemplates` | `FullTextIndex` | `MATCH ... AGAINST` in natural language mode, boolean mode or with query expansion |
+| MariaDB | `MariaDBFullTextTemplates` | `FullTextIndex` | same as MySQL |
+| SQL Server | `SQLServerFullTextTemplates` | `FullTextStringPath`, `SQLServerFullTextIndex` | `CONTAINS`, `FREETEXT`, `CONTAINSTABLE`, `FREETEXTTABLE` |
+| SQLite (FTS5) | `SQLiteFullTextTemplates` | `FullTextStringPath`, `Fts5Table` | `MATCH`, `bm25`, `highlight`, `snippet` |
 
 Oracle Text (`CONTAINS` with `SCORE`) is not supported.
 
-If you use an expression with templates that do not support it, serialization
-fails with `IllegalArgumentException: No pattern found for ...`. This happens
-with the plain dialect templates too, such as `PostgreSQLTemplates`.
+If you use a search with templates that do not support it, serialization fails
+with `IllegalArgumentException: No pattern found for ...`. This happens with the
+plain dialect templates too, such as `PostgreSQLTemplates`.
 
 ```xml
 <dependency>
@@ -44,13 +44,44 @@ PostgreSQL, also add the `TsVectorType` custom type.
 
 ## Search Text Is Always a Parameter
 
-Every factory method takes the search text as a `String` and binds it as a
+Every search method takes the search text as a `String` and binds it as a
 statement parameter. This holds even if you call `setUseLiterals(true)`, so
 quotes and query operators in user input cannot change the SQL statement. Each
 database still parses the text with its own query syntax. Some forms report a
 syntax error for unbalanced input, such as `to_tsquery`, `CONTAINS` and FTS5
-`MATCH`. To accept any input, use `websearchToTsQuery`, natural language mode,
-or `FREETEXT`.
+`MATCH`. To accept any input, use `websearch`, natural language mode, or
+`freetext`.
+
+## Code Generation
+
+Add `querydsl-sql-fulltext` to the `querydsl-maven-plugin` classpath:
+
+```xml
+<plugin>
+  <groupId>{{ site.group_id }}</groupId>
+  <artifactId>querydsl-maven-plugin</artifactId>
+  <version>{{ site.querydsl_version }}</version>
+  ...
+  <dependencies>
+    <dependency>
+      <groupId>{{ site.group_id }}</groupId>
+      <artifactId>querydsl-sql-fulltext</artifactId>
+      <version>{{ site.querydsl_version }}</version>
+    </dependency>
+  </dependencies>
+</plugin>
+```
+
+The generated query types then contain these fields:
+
+| Database | Generated |
+|:---------|:----------|
+| PostgreSQL | `tsvector` columns as `TsVectorPath`, read as `TsVector` |
+| MySQL, MariaDB | one `FullTextIndex` field per `FULLTEXT` index, named after the index: `ftTitleBody = new FullTextIndex(title, body)` |
+| SQL Server | full-text indexed text columns as `FullTextStringPath`, and `fullTextIndex = new SQLServerFullTextIndex(this, title, body)` |
+| SQLite | the indexed columns of an FTS5 table as `FullTextStringPath`, and `fts5 = new Fts5Table(this)` |
+
+If you write query types by hand, declare the same fields yourself.
 
 ## PostgreSQL
 
@@ -69,72 +100,83 @@ create index on article using gin (to_tsvector('english', body));
 ```
 
 The text search configuration (`regconfig`), such as `"english"`, is the first
-argument of each function. It must be a name like `english` or
+argument of each method. It must be a name like `english` or
 `public.my_config`, and it is written into the SQL as `'english'::regconfig`.
-This lets PostgreSQL use an expression index. Use the overloads without a
+This lets PostgreSQL use an expression index. Use the methods without a
 configuration to fall back to `default_text_search_config`.
 
 ```java
-TsQueryExpression query = PostgreSQLFullText.websearchToTsQuery("english", userInput);
+List<String> titles = queryFactory
+    .select(article.title)
+    .from(article)
+    .where(article.searchVector.websearch("english", userInput))
+    .fetch();
+```
+
+To rank or highlight, build the `tsquery` once and reuse it:
+
+```java
+TsQueryExpression query = article.searchVector.websearchToTsQuery("english", userInput);
 
 List<Tuple> results = queryFactory
-    .select(article.title, article.searchVector.rank(query))
+    .select(article.title, query.headline("english", article.body, "StartSel=<b>, StopSel=</b>"))
     .from(article)
     .where(article.searchVector.matches(query))
     .orderBy(article.searchVector.rank(query).desc())
     .limit(10)
     .fetch();
+```
 
-List<Long> ids = queryFactory
-    .select(article.id)
-    .from(article)
-    .where(PostgreSQLFullText.toTsVector("english", article.body)
-        .matches(PostgreSQLFullText.plainToTsQuery("english", userInput)))
+To search a text column through an expression index, declare a `ToTsVector`
+field in the query type with the same configuration as the index:
+
+```java
+public final ToTsVector bodyVector = new ToTsVector("english", body);
+
+queryFactory.select(article.id).from(article)
+    .where(article.bodyVector.plain("english", userInput))
     .fetch();
-
-StringExpression headline = PostgreSQLFullText.tsHeadline(
-    "english", article.body, query, "StartSel=<b>, StopSel=</b>");
 ```
 
 | Method | SQL |
 |:-------|:----|
-| `toTsVector(config, text)` | `to_tsvector(config, text)` |
-| `toTsQuery(config, query)` | `to_tsquery(config, ?)` |
-| `plainToTsQuery(config, query)` | `plainto_tsquery(config, ?)` |
-| `phraseToTsQuery(config, query)` | `phraseto_tsquery(config, ?)` |
-| `websearchToTsQuery(config, query)` | `websearch_to_tsquery(config, ?)` |
+| `vector.query(config, text)` | `vector @@ to_tsquery(config, ?)` |
+| `vector.plain(config, text)` | `vector @@ plainto_tsquery(config, ?)` |
+| `vector.phrase(config, text)` | `vector @@ phraseto_tsquery(config, ?)` |
+| `vector.websearch(config, text)` | `vector @@ websearch_to_tsquery(config, ?)` |
+| `vector.toTsQuery`, `plainToTsQuery`, `phraseToTsQuery`, `websearchToTsQuery` | the `tsquery` alone |
 | `vector.matches(query)` | `vector @@ query` |
 | `vector.rank(query)`, `vector.rank(query, normalization)` | `ts_rank` |
 | `vector.rankCd(query)`, `vector.rankCd(query, normalization)` | `ts_rank_cd` |
-| `tsHeadline(config, text, query, options)` | `ts_headline` |
+| `query.headline(config, document, options)` | `ts_headline` |
 
 ## MySQL and MariaDB
 
-The columns you pass to `match` must be the columns of a `FULLTEXT` index:
+`MATCH` must name exactly the columns of one `FULLTEXT` index, so each index is a
+field of the query type:
 
 ```sql
 create table article (
   id bigint primary key,
   title varchar(200),
   body text,
-  fulltext index (title, body));
+  fulltext index ft_title_body (title, body));
 ```
 
-A search is a predicate. Its `relevance()` is the same search used as a score:
-
 ```java
-MatchAgainstExpression search =
-    MySQLFullText.match(article.title, article.body).inBooleanMode("+search -engine*");
+public final FullTextIndex ftTitleBody = new FullTextIndex(title, body);
 
 List<String> titles = queryFactory
     .select(article.title)
     .from(article)
-    .where(search)
-    .orderBy(search.relevance().desc())
+    .where(article.ftTitleBody.inNaturalLanguageMode(userInput))
+    .orderBy(article.ftTitleBody.relevance(userInput).desc())
     .fetch();
 ```
 
 The modes are `inNaturalLanguageMode`, `inBooleanMode` and `withQueryExpansion`.
+Each returns a predicate whose `relevance()` is the same search used as a score.
+`relevance(text)` is the natural language relevance.
 
 ## SQL Server
 
@@ -148,25 +190,25 @@ create fulltext index on article (title, body)
   key index pk_article on article_catalog with change_tracking auto;
 ```
 
+The indexed columns are `FullTextStringPath`s. Their `contains` is the
+full-text `CONTAINS` predicate instead of `LIKE`:
+
 ```java
-List<Long> ids = queryFactory
-    .select(article.id)
-    .from(article)
-    .where(SQLServerFullText.contains(article.body, "FORMSOF(INFLECTIONAL, rank)"))
+queryFactory.select(article.id).from(article)
+    .where(article.body.contains("FORMSOF(INFLECTIONAL, rank)"))
     .fetch();
 
-queryFactory.select(article.id)
-    .from(article)
-    .where(SQLServerFullText.freetext(List.of(article.title, article.body), userInput))
+queryFactory.select(article.id).from(article)
+    .where(article.body.freetext(userInput))
     .fetch();
 ```
 
-`containsTable` and `freetextTable` return a `FullTextTable`. Join it on its
-`KEY` column and sort by its `RANK` column:
+`fullTextIndex` searches every indexed column. Its `containsTable` and
+`freetextTable` return a `FullTextTable`. Join it on its `KEY` column and sort by
+its `RANK` column:
 
 ```java
-FullTextTable matches = SQLServerFullText.containsTable(
-    article, List.of(article.title, article.body), "search OR documents", "ft");
+FullTextTable matches = article.fullTextIndex.containsTable("search OR documents", "ft");
 
 List<Tuple> ranked = queryFactory
     .select(article.title, matches.rank())
@@ -179,44 +221,23 @@ List<Tuple> ranked = queryFactory
 
 ## SQLite FTS5
 
-Map the FTS5 virtual table like any other table. Search the whole table or a
-single column:
+Map the FTS5 virtual table like any other table:
 
 ```sql
 create virtual table article using fts5(id unindexed, title, body);
 ```
 
+The indexed columns are `FullTextStringPath`s, whose `contains` is `MATCH` on
+that column. The `fts5` field searches the whole table and gives the auxiliary
+functions:
+
 ```java
 List<Tuple> results = queryFactory
-    .select(article.title, SQLiteFullText.highlight(article, 2, "<b>", "</b>"))
+    .select(article.title, article.fts5.highlight(article.body, "<b>", "</b>"))
     .from(article)
-    .where(SQLiteFullText.match(article, "pasta OR noodle*"))
-    .orderBy(SQLiteFullText.bm25(article).asc())
+    .where(article.fts5.match("pasta OR noodle*"))
+    .orderBy(article.fts5.bm25().asc())
     .fetch();
 ```
 
-A lower `bm25` score is a better match. The column index of `highlight` and
-`snippet` is the position of the column in the `create virtual table` statement,
-starting at zero.
-
-## Code Generation
-
-If you add `querydsl-sql-fulltext` to the `querydsl-maven-plugin` classpath,
-PostgreSQL `tsvector` columns are generated as `TsVectorPath`. Their values are
-read as `TsVector`, which holds the text form of the vector.
-
-```xml
-<plugin>
-  <groupId>{{ site.group_id }}</groupId>
-  <artifactId>querydsl-maven-plugin</artifactId>
-  <version>{{ site.querydsl_version }}</version>
-  ...
-  <dependencies>
-    <dependency>
-      <groupId>{{ site.group_id }}</groupId>
-      <artifactId>querydsl-sql-fulltext</artifactId>
-      <version>{{ site.querydsl_version }}</version>
-    </dependency>
-  </dependencies>
-</plugin>
-```
+A lower `bm25` score is a better match.
