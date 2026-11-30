@@ -156,9 +156,6 @@ The following modules have been removed from this fork:
 | Module | Reason | Alternative |
 |:-------|:-------|:------------|
 | `querydsl-jdo` | JDO usage has declined significantly | Use JPA instead |
-| `querydsl-lucene3` | Lucene 3 is EOL | Use Lucene/Elasticsearch client directly |
-| `querydsl-lucene4` | Lucene 4 is EOL | Use Lucene/Elasticsearch client directly |
-| `querydsl-lucene5` | Lucene integration is rarely used | Use Lucene/Elasticsearch client directly |
 | `querydsl-hibernate-search` | Hibernate Search has its own query DSL | Use Hibernate Search API directly |
 
 If you depend on any of these modules, you have two options:
@@ -173,6 +170,7 @@ If you depend on any of these modules, you have two options:
 |:-------|:------------|
 | [`querydsl-r2dbc`]({{ site.baseurl }}/tutorials/r2dbc) | Reactive, non-blocking database access via R2DBC and Project Reactor |
 | [`querydsl-kotlin`]({{ site.baseurl }}/tutorials/kotlin) | Kotlin extension functions — use `+`, `-`, `*`, `/`, `%` operators on expressions |
+| [`querydsl-lucene`]({{ site.baseurl }}/tutorials/lucene) | Apache Lucene 10 queries and index writes; replaces `querydsl-lucene3`/`4`/`5` with the `com.querydsl.lucene` package (Java 21) |
 
 ## Step-by-Step Migration
 
@@ -184,8 +182,9 @@ If you depend on any of these modules, you have two options:
 4. **Update the version** — set the version to `{{ site.querydsl_version }}`.
 5. **Replace apt-maven-plugin** — switch to `maven-compiler-plugin` with
    `querydsl-apt` as a compiler dependency.
-6. **Remove references to dropped modules** — if you used `querydsl-jdo`,
-   `querydsl-lucene*`, or `querydsl-hibernate-search`, find alternatives.
+6. **Remove references to dropped modules** — if you used `querydsl-jdo` or
+   `querydsl-hibernate-search`, find alternatives. Users of `querydsl-lucene3`/`4`/`5`
+   move to [`querydsl-lucene`]({{ site.baseurl }}/tutorials/lucene).
 7. **Clean and rebuild** — run `mvn clean install` to regenerate all Q-types.
 8. **Run your tests** — verify that all queries work as expected.
 

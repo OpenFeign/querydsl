@@ -17,6 +17,7 @@ import com.datastax.oss.driver.api.core.CqlSession;
 import com.datastax.oss.driver.api.core.DriverException;
 import com.datastax.oss.driver.api.core.cql.ResultSet;
 import com.datastax.oss.driver.api.core.cql.SimpleStatement;
+import com.datastax.oss.driver.api.core.data.CqlVector;
 import com.querydsl.core.QueryException;
 import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
@@ -27,10 +28,22 @@ final class CqlExecution {
 
   static SimpleStatement toStatement(CqlSerializer serializer) {
     var bindableValues =
-        serializer.getConstants().stream()
-            .map(constant -> constant instanceof Enum<?> e ? e.name() : constant)
-            .toArray();
+        serializer.getConstants().stream().map(CqlExecution::toBindableValue).toArray();
     return SimpleStatement.newInstance(serializer.toString(), bindableValues);
+  }
+
+  private static Object toBindableValue(Object constant) {
+    if (constant instanceof Enum<?> e) {
+      return e.name();
+    }
+    if (constant instanceof float[] vector) {
+      var components = new Float[vector.length];
+      for (var i = 0; i < vector.length; i++) {
+        components[i] = vector[i];
+      }
+      return CqlVector.newInstance(components);
+    }
+    return constant;
   }
 
   static ResultSet executeCustomized(

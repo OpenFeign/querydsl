@@ -140,6 +140,11 @@ different statement. `pagingState()` is the raw state, which is not checked. A p
 to clients and back can be read and changed by them, so sign it in the application (an HMAC, for
 example) and verify it before using it again.
 
+### Vector Search
+
+`vector<float, n>` columns are read and bound as `float[]`. `orderByAnnOf(column, vector)` finds
+the nearest neighbours through an SAI index; see [Querying Vectors]({{ site.baseurl }}/tutorials/vector#cassandra).
+
 ### Errors
 
 When Cassandra rejects a statement, the driver error is rethrown as a `QueryException` whose message
