@@ -71,6 +71,8 @@ public class CassandraQuery<T> {
 
   private final List<OrderSpecifier<?>> orderBy = new ArrayList<>();
 
+  @Nullable private AnnOrder annOrder;
+
   @Nullable private Long limit;
 
   @Nullable private Long perPartitionLimit;
@@ -117,6 +119,12 @@ public class CassandraQuery<T> {
     return this;
   }
 
+  /** {@code ORDER BY column ANN OF ?}, which needs an SAI index on the column and a limit. */
+  public CassandraQuery<T> orderByAnnOf(Path<float[]> vectorColumn, float[] vector) {
+    annOrder = new AnnOrder(vectorColumn, vector);
+    return this;
+  }
+
   /** Groups by primary key columns, the only columns CQL can group by. */
   public CassandraQuery<T> groupBy(Path<?>... keys) {
     groupBy.addAll(Arrays.asList(keys));
@@ -152,7 +160,7 @@ public class CassandraQuery<T> {
   }
 
   public SimpleStatement toStatement() {
-    return buildSelectStatement(resolveProjection(), orderBy, limit);
+    return buildSelectStatement(resolveProjection(), true, limit);
   }
 
   public List<T> fetch() {
@@ -171,7 +179,7 @@ public class CassandraQuery<T> {
   @Nullable
   public T fetchFirst() {
     var resolvedProjection = resolveProjection();
-    var row = customizeAndExecute(buildSelectStatement(resolvedProjection, orderBy, 1L)).one();
+    var row = customizeAndExecute(buildSelectStatement(resolvedProjection, true, 1L)).one();
     return row != null ? CqlRowMapping.createRowMapper(resolvedProjection).apply(row) : null;
   }
 
@@ -183,8 +191,7 @@ public class CassandraQuery<T> {
   public T fetchOne() {
     var resolvedProjection = resolveProjection();
     var rowLimit = limit != null ? Math.min(limit, 2L) : 2L;
-    var resultSet =
-        customizeAndExecute(buildSelectStatement(resolvedProjection, orderBy, rowLimit));
+    var resultSet = customizeAndExecute(buildSelectStatement(resolvedProjection, true, rowLimit));
     var rows = resultSet.all();
     if (rows.size() > 1) {
       throw new NonUniqueResultException();
@@ -197,11 +204,11 @@ public class CassandraQuery<T> {
   /** Counts the matching rows, ignoring {@code limit}. */
   public long fetchCount() {
     if (!groupBy.isEmpty() || perPartitionLimit != null) {
-      var statement = buildSelectStatement(resolveProjection(), List.of(), null);
+      var statement = buildSelectStatement(resolveProjection(), false, null);
       return StreamSupport.stream(customizeAndExecute(statement).spliterator(), false).count();
     }
     var countAllExpression = ExpressionUtils.operation(Long.class, Ops.AggOps.COUNT_ALL_AGG);
-    var row = customizeAndExecute(buildSelectStatement(countAllExpression, List.of(), null)).one();
+    var row = customizeAndExecute(buildSelectStatement(countAllExpression, false, null)).one();
     return row != null ? row.getLong(0) : 0L;
   }
 
@@ -245,10 +252,13 @@ public class CassandraQuery<T> {
   }
 
   private SimpleStatement buildSelectStatement(
-      Expression<?> selectedExpression,
-      List<OrderSpecifier<?>> orderSpecifiers,
-      @Nullable Long rowLimit) {
+      Expression<?> selectedExpression, boolean ordered, @Nullable Long rowLimit) {
     var table = requireEntity();
+    List<OrderSpecifier<?>> orderSpecifiers = ordered ? orderBy : List.of();
+    var nearestNeighbourOrder = ordered ? annOrder : null;
+    if (nearestNeighbourOrder != null) {
+      requireAnnCompatibleClauses(rowLimit);
+    }
     for (OrderSpecifier<?> order : orderSpecifiers) {
       table.requireColumnRole(order.getTarget(), "ORDER BY", Role.CLUSTERING);
     }
@@ -271,6 +281,10 @@ public class CassandraQuery<T> {
       serializer.append(order.isAscending() ? " asc" : " desc");
       first = false;
     }
+    if (nearestNeighbourOrder != null) {
+      serializer.append(" order by ").handle(nearestNeighbourOrder.vectorColumn());
+      serializer.append(" ann of ").visitConstant(nearestNeighbourOrder.vector());
+    }
     if (perPartitionLimit != null) {
       serializer.append(" per partition limit ").append(perPartitionLimit.toString());
     }
@@ -281,6 +295,19 @@ public class CassandraQuery<T> {
       serializer.append(" allow filtering");
     }
     return CqlExecution.toStatement(serializer);
+  }
+
+  private void requireAnnCompatibleClauses(@Nullable Long rowLimit) {
+    if (!orderBy.isEmpty()) {
+      throw new IllegalStateException("CQL cannot combine ANN ordering with orderBy: " + orderBy);
+    }
+    if (rowLimit == null) {
+      throw new IllegalStateException("CQL requires a limit with ANN ordering, call limit() first");
+    }
+    if (!groupBy.isEmpty() || perPartitionLimit != null) {
+      throw new IllegalStateException(
+          "CQL does not support groupBy or perPartitionLimit with ANN ordering");
+    }
   }
 
   @SuppressWarnings("unchecked")
@@ -307,4 +334,6 @@ public class CassandraQuery<T> {
   public String toString() {
     return entity != null ? toStatement().getQuery() : super.toString();
   }
+
+  private record AnnOrder(Path<float[]> vectorColumn, float[] vector) {}
 }

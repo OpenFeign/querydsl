@@ -24,6 +24,7 @@ import com.querydsl.core.types.ParamExpression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.SubQueryExpression;
+import com.querydsl.vector.VectorOps;
 import java.util.Collection;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
@@ -92,6 +93,12 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
   @Override
   protected void visitOperation(
       Class<?> type, Operator operator, List<? extends Expression<?>> args) {
+    if (operator instanceof VectorOps) {
+      throw new UnsupportedOperationException(
+          ("CQL has no %s function. Use CassandraQuery.orderByAnnOf for nearest neighbours and"
+                  + " CqlVectorExpressions for similarity scores")
+              .formatted(operator));
+    }
     if (!templates.isSupported(operator) && !(inCondition && operator == Ops.NE)) {
       throw new UnsupportedOperationException(
           "CQL does not support the %s operator".formatted(operator));
