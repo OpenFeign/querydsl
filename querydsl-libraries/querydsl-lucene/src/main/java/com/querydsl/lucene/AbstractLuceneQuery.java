@@ -39,6 +39,7 @@ import org.apache.lucene.index.StoredFields;
 import org.apache.lucene.search.BooleanClause.Occur;
 import org.apache.lucene.search.BooleanQuery;
 import org.apache.lucene.search.IndexSearcher;
+import org.apache.lucene.search.KnnFloatVectorQuery;
 import org.apache.lucene.search.MatchAllDocsQuery;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.Sort;
@@ -160,6 +161,19 @@ public abstract class AbstractLuceneQuery<T, Q extends AbstractLuceneQuery<T, Q>
         where == null ? MatchAllDocsQuery.INSTANCE : serializer.toQuery(where, metadata);
     if (filters.isEmpty()) {
       return searchQuery;
+    }
+    if (searchQuery instanceof KnnFloatVectorQuery knnQuery) {
+      var knnFilterBuilder = new BooleanQuery.Builder();
+      if (knnQuery.getFilter() != null) {
+        knnFilterBuilder.add(knnQuery.getFilter(), Occur.FILTER);
+      }
+      filters.forEach(filter -> knnFilterBuilder.add(filter, Occur.FILTER));
+      return new KnnFloatVectorQuery(
+          knnQuery.getField(),
+          knnQuery.getTargetCopy(),
+          knnQuery.getK(),
+          knnFilterBuilder.build(),
+          knnQuery.getSearchStrategy());
     }
     var booleanQueryBuilder = new BooleanQuery.Builder().add(searchQuery, Occur.MUST);
     filters.forEach(filter -> booleanQueryBuilder.add(filter, Occur.FILTER));

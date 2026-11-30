@@ -19,7 +19,8 @@ import com.querydsl.core.types.Operator;
 public enum LuceneOps implements Operator {
   NATIVE_QUERY(Object.class),
   PHRASE_TEXT(String.class),
-  TERM_TEXT(String.class);
+  TERM_TEXT(String.class),
+  KNN(Boolean.class);
 
   private final Class<?> type;
 
