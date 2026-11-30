@@ -112,11 +112,11 @@
     <mysql.version>26.10.0</mysql.version>
     <mariadb.version>4.0.0</mariadb.version>
     <singlestore.version>1.2.12</singlestore.version>
-    <mssql.version>13.6.2.jre11</mssql.version>
+    <mssql.version>13.6.3.jre11</mssql.version>
     <cubrid.version>9.3.9.0002</cubrid.version>
     <sqlite.version>3.54.1.0</sqlite.version>
     <turso.version>0.8.3</turso.version>
-    <duckdb.version>2.0.0.1</duckdb.version>
+    <duckdb.version>2.0.1.0</duckdb.version>
     <teradata.version>13.10.00.35</teradata.version>
     <firebird.version>6.0.7</firebird.version>
     <mongodb.version>5.15.0</mongodb.version>
@@ -1068,6 +1068,7 @@
         <excludedGroups>com.querydsl.core.testutil.Database,
                         com.querydsl.core.testutil.MongoDB,
                         com.querydsl.core.testutil.Cassandra,
+                        com.querydsl.core.testutil.CockroachDB,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
                         com.querydsl.core.testutil.Derby,
@@ -1104,6 +1105,7 @@
         <excludedGroups>com.querydsl.core.testutil.ExternalDatabase,
                         com.querydsl.core.testutil.MongoDB,
                         com.querydsl.core.testutil.Cassandra,
+                        com.querydsl.core.testutil.CockroachDB,
                         com.querydsl.core.testutil.CUBRID,
                         com.querydsl.core.testutil.DB2,
                         com.querydsl.core.testutil.Firebird,

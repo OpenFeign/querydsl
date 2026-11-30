@@ -41,6 +41,8 @@ public enum Target {
   ORACLE,
   /** PostgreSQL */
   POSTGRESQL,
+  /** CockroachDB (PostgreSQL-compatible) */
+  COCKROACHDB,
   /** Microsoft SQL Server */
   SQLSERVER,
   /** SingleStore */

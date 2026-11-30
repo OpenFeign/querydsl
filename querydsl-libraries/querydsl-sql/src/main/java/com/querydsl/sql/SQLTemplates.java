@@ -255,6 +255,10 @@ public class SQLTemplates extends Templates {
 
   private boolean batchToBulkSupported = true;
 
+  private boolean onConflictSupported = false;
+
+  private boolean onConflictOnConstraintSupported = false;
+
   private int listMaxSize = 0;
 
   private boolean supportsUnquotedReservedWordsAsIdentifier = false;
@@ -848,6 +852,14 @@ public class SQLTemplates extends Templates {
     return batchToBulkSupported;
   }
 
+  public final boolean isOnConflictSupported() {
+    return onConflictSupported;
+  }
+
+  public final boolean isOnConflictOnConstraintSupported() {
+    return onConflictOnConstraintSupported;
+  }
+
   public final QueryFlag getForShareFlag() {
     return forShareFlag;
   }
@@ -1320,6 +1332,14 @@ public class SQLTemplates extends Templates {
 
   protected void setBatchToBulkSupported(boolean b) {
     this.batchToBulkSupported = b;
+  }
+
+  protected void setOnConflictSupported(boolean b) {
+    this.onConflictSupported = b;
+  }
+
+  protected void setOnConflictOnConstraintSupported(boolean b) {
+    this.onConflictOnConstraintSupported = b;
   }
 
   protected void setForShareFlag(QueryFlag flag) {

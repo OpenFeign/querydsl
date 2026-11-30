@@ -28,6 +28,8 @@ import com.querydsl.core.types.ParameterizedExpression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.PathMetadata;
 import com.querydsl.core.types.PathType;
+import com.querydsl.vector.VectorOps;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +38,7 @@ import java.util.function.UnaryOperator;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.search.BooleanClause.Occur;
 import org.apache.lucene.search.BooleanQuery;
+import org.apache.lucene.search.KnnFloatVectorQuery;
 import org.apache.lucene.search.MatchAllDocsQuery;
 import org.apache.lucene.search.MatchNoDocsQuery;
 import org.apache.lucene.search.PhraseQuery;
@@ -118,11 +121,14 @@ public class LuceneSerializer {
     if (operator == LuceneOps.NATIVE_QUERY) {
       return (Query) ((Constant<?>) operation.getArg(0)).getConstant();
     }
+    if (operator == LuceneOps.KNN) {
+      return toKnnQuery(operation, null, metadata);
+    }
     if (!(operator instanceof Ops ops)) {
       throw unsupportedOperatorException(operator);
     }
     return switch (ops) {
-      case AND -> toBooleanQuery(operation, Occur.MUST, metadata);
+      case AND -> toConjunctionQuery(operation, metadata);
       case OR -> toBooleanQuery(operation, Occur.SHOULD, metadata);
       case NOT -> negate(toQuery(operation.getArg(0), metadata));
       case EQ -> toEqualsQuery(operation, metadata);
@@ -153,21 +159,50 @@ public class LuceneSerializer {
   }
 
   private Query toBooleanQuery(Operation<?> operation, Occur occur, QueryMetadata metadata) {
+    return toBooleanQuery(flatten(operation, new ArrayList<>()), occur, metadata);
+  }
+
+  private Query toBooleanQuery(List<Expression<?>> clauses, Occur occur, QueryMetadata metadata) {
     var builder = new BooleanQuery.Builder();
-    addClauses(builder, operation, occur, metadata);
+    clauses.forEach(clause -> builder.add(toQuery(clause, metadata), occur));
     return builder.build();
   }
 
-  private void addClauses(
-      BooleanQuery.Builder builder, Operation<?> operation, Occur occur, QueryMetadata metadata) {
+  private static List<Expression<?>> flatten(Operation<?> operation, List<Expression<?>> clauses) {
     for (Expression<?> arg : operation.getArgs()) {
       if (ExpressionUtils.extract(arg) instanceof Operation<?> child
           && child.getOperator() == operation.getOperator()) {
-        addClauses(builder, child, occur, metadata);
+        flatten(child, clauses);
       } else {
-        builder.add(toQuery(arg, metadata), occur);
+        clauses.add(arg);
       }
     }
+    return clauses;
+  }
+
+  private Query toConjunctionQuery(Operation<?> operation, QueryMetadata metadata) {
+    var clauses = flatten(operation, new ArrayList<>());
+    var knnClauses =
+        clauses.stream()
+            .map(ExpressionUtils::extract)
+            .filter(
+                clause ->
+                    clause instanceof Operation<?> clauseOperation
+                        && clauseOperation.getOperator() == LuceneOps.KNN)
+            .toList();
+    if (knnClauses.size() != 1) {
+      return toBooleanQuery(clauses, Occur.MUST, metadata);
+    }
+    var knnClause = (Operation<?>) knnClauses.get(0);
+    clauses.removeIf(clause -> ExpressionUtils.extract(clause) == knnClause);
+    return toKnnQuery(knnClause, toBooleanQuery(clauses, Occur.FILTER, metadata), metadata);
+  }
+
+  private Query toKnnQuery(Operation<?> operation, @Nullable Query filter, QueryMetadata metadata) {
+    var field = toField((Path<?>) operation.getArg(0));
+    var target = (float[]) resolveOperandValue(operation.getArg(1), metadata);
+    var k = (Integer) resolveOperandValue(operation.getArg(2), metadata);
+    return new KnnFloatVectorQuery(field, target, k, filter);
   }
 
   private static Query negate(Query query) {
@@ -294,6 +329,7 @@ public class LuceneSerializer {
   }
 
   private Path<?> extractFieldPath(Expression<?> expr) {
+    rejectVectorOperand(expr);
     if (expr instanceof Path<?> path) {
       return path;
     } else if (expr instanceof Operation<?> operation
@@ -306,6 +342,23 @@ public class LuceneSerializer {
     }
     throw new UnsupportedOperationException(
         "Lucene queries can only test document fields, not " + expr);
+  }
+
+  static void rejectVectorDistance(Expression<?> expr) {
+    if (expr instanceof Operation<?> operation && operation.getOperator() instanceof VectorOps) {
+      throw new UnsupportedOperationException(
+          operation.getOperator()
+              + " cannot be computed by Lucene, which only ranks the hits of"
+              + " LuceneExpressions.knn by the similarity function of the vector field");
+    }
+  }
+
+  private static void rejectVectorOperand(Expression<?> expr) {
+    rejectVectorDistance(expr);
+    if (expr.getType() == float[].class) {
+      throw new UnsupportedOperationException(
+          "Vector field " + expr + " can only be searched with LuceneExpressions.knn");
+    }
   }
 
   public String toField(Path<?> path) {

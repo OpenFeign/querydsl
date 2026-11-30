@@ -18,8 +18,8 @@ env:
   MAVEN_OPTS: -Xmx3200m
   MVNW_VERBOSE: true
   # Modules that contain database-tagged tests, grouped by the databases they cover.
-  SQL_MODULES: ":querydsl-jpa,:querydsl-r2dbc,:querydsl-sql,:querydsl-sql-spatial,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector"
-  ORACLE_MODULES: ":querydsl-jpa,:querydsl-sql,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector"
+  SQL_MODULES: ":querydsl-jpa,:querydsl-r2dbc,:querydsl-sql,:querydsl-sql-spatial,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json"
+  ORACLE_MODULES: ":querydsl-jpa,:querydsl-sql,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json"
 
 jobs:
   warm-up:
@@ -145,7 +145,7 @@ jobs:
       - name: Restore build artifacts
         uses: ./.github/actions/restore-build
       - name: Start MySQL
-        run: docker compose up -d --wait --wait-timeout 900 mysql || { docker compose logs mysql; exit 1; }
+        run: docker compose up -d --wait --wait-timeout 900 mysql mysql9 || { docker compose logs mysql mysql9; exit 1; }
       - name: Test MySQL
         run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl ${{ env.SQL_MODULES }} -Dgroups=com.querydsl.core.testutil.MySQL
       - name: Publish test report
@@ -287,6 +287,28 @@ jobs:
           report_paths: "**/target/surefire-reports/TEST-*.xml"
           check_name: "Test report (Firebird)"
 
+  cockroachdb:
+    if: ${{ !github.event.pull_request.draft }}
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build
+      - name: Restore build artifacts
+        uses: ./.github/actions/restore-build
+      - name: Start CockroachDB
+        run: docker compose up -d --wait --wait-timeout 900 cockroachdb || { docker compose logs cockroachdb; exit 1; }
+      - name: Test CockroachDB
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql,:querydsl-vector,:querydsl-sql-vector -Dgroups=com.querydsl.core.testutil.CockroachDB
+      - name: Publish test report
+        uses: mikepenz/action-junit-report@v6
+        if: always()
+        with:
+          report_paths: "**/target/surefire-reports/TEST-*.xml"
+          check_name: "Test report (CockroachDB)"
+
   mongodb:
     if: ${{ !github.event.pull_request.draft }}
     needs: compile
@@ -367,7 +389,7 @@ jobs:
       - name: Start SQL Server
         run: docker compose up -d --wait --wait-timeout 900 sqlserver || { docker compose logs sqlserver; exit 1; }
       - name: Test SQL Server
-        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql,:querydsl-r2dbc,:querydsl-vector,:querydsl-sql-vector -Dgroups=com.querydsl.core.testutil.SQLServer
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl :querydsl-sql,:querydsl-r2dbc,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json -Dgroups=com.querydsl.core.testutil.SQLServer
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()
@@ -453,6 +475,7 @@ jobs:
       - oracle
       - cubrid
       - firebird
+      - cockroachdb
       - mongodb
       - cassandra
       - db2

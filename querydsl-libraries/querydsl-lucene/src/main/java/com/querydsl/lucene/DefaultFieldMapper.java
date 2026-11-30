@@ -14,12 +14,16 @@
 package com.querydsl.lucene;
 
 import com.querydsl.core.types.Path;
+import java.nio.ByteBuffer;
 import java.util.List;
 import org.apache.lucene.document.Field.Store;
+import org.apache.lucene.document.KnnFloatVectorField;
 import org.apache.lucene.document.SortedDocValuesField;
+import org.apache.lucene.document.StoredField;
 import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
 import org.apache.lucene.index.IndexableField;
+import org.apache.lucene.index.VectorSimilarityFunction;
 import org.apache.lucene.util.BytesRef;
 
 /**
@@ -33,20 +37,47 @@ import org.apache.lucene.util.BytesRef;
  *   <li>keyword paths of the serializer, and any other type via {@code toString()}: an untokenized
  *       {@code StringField}, sortable when single valued
  *   <li>other {@code String} paths: a tokenized {@code TextField}
+ *   <li>{@code float[]} paths: a {@code KnnFloatVectorField}, stored as bytes for {@link #toVector}
  * </ul>
  */
 public class DefaultFieldMapper implements LuceneFieldMapper {
 
   private final LuceneSerializer serializer;
 
+  private final VectorSimilarityFunction vectorSimilarity;
+
   public DefaultFieldMapper(LuceneSerializer serializer) {
+    this(serializer, VectorSimilarityFunction.EUCLIDEAN);
+  }
+
+  public DefaultFieldMapper(
+      LuceneSerializer serializer, VectorSimilarityFunction vectorSimilarity) {
     this.serializer = serializer;
+    this.vectorSimilarity = vectorSimilarity;
+  }
+
+  /** Reads a vector stored by this mapper */
+  public static float[] toVector(IndexableField storedField) {
+    var bytes = storedField.binaryValue();
+    var vector = new float[bytes.length / Float.BYTES];
+    ByteBuffer.wrap(bytes.bytes, bytes.offset, bytes.length).asFloatBuffer().get(vector);
+    return vector;
   }
 
   @Override
   public List<IndexableField> toFields(
       Path<?> path, String fieldName, Object pathValue, boolean multiValued) {
     var valueType = LuceneSerializer.valueType(path);
+    if (valueType == float[].class) {
+      if (!(pathValue instanceof float[] vector)) {
+        throw typeMismatch(path, pathValue, valueType);
+      }
+      var bytes = ByteBuffer.allocate(vector.length * Float.BYTES);
+      bytes.asFloatBuffer().put(vector);
+      return List.of(
+          new KnnFloatVectorField(fieldName, vector, vectorSimilarity),
+          new StoredField(fieldName, bytes.array()));
+    }
     if (Number.class.isAssignableFrom(valueType)) {
       var pointType = PointType.of(valueType);
       if (!(pathValue instanceof Number number)) {

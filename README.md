@@ -90,6 +90,7 @@ For running tests, a Docker Compose setup is provided. It comes with the followi
 * MySQL 5.5.34
 * MariaDB 11.8
 * Apache Cassandra 5.0
+* CockroachDB 26.2
 * Cubrid 9.2
 
 You will need to install [Docker] and [docker-compose].
