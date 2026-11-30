@@ -124,6 +124,7 @@ Lucene keeps the top `offset + limit` hits in memory before the first result is 
 | `startsWith` | `PrefixQuery` |
 | `like`, `endsWith`, `contains` | `WildcardQuery`; `like` accepts `*`/`?` and `%`/`_` |
 | `LuceneExpressions.fuzzyLike` | `FuzzyQuery` |
+| `LuceneExpressions.knn` | `KnnFloatVectorQuery`, see [Vector search](#vector-search) |
 | `LuceneExpressions.wrapQuery(Query)` | any Lucene query, as is |
 
 `like` passes its pattern to Lucene as is, so a value from a lower-trust source can add
@@ -139,6 +140,45 @@ between two paths, ...) throw an `UnsupportedOperationException` too, when the q
 grouping, aggregation and subqueries are not part of the API.
 
 Index number fields as points, as `IntField`, `LongField`, `FloatField` and `DoubleField` do. Sorting uses doc values: `SortedNumericDocValues` for numbers (written by those fields) and `SortedDocValues` for strings. For other layouts, override `LuceneSerializer.toSortField` or pass a `Sort`.
+
+### Vector search
+
+Add `querydsl-vector` to the annotation processor path to generate `float[]` properties as
+`VectorPath`:
+
+```xml
+<path>
+  <groupId>{{ site.group_id }}</groupId>
+  <artifactId>querydsl-vector</artifactId>
+  <version>{{ site.querydsl_version }}</version>
+</path>
+```
+
+`DefaultFieldMapper` indexes each `float[]` value as a `KnnFloatVectorField` and also stores
+it, so projections can read it back. Vectors use Lucene's default `EUCLIDEAN` similarity. Pass
+another `VectorSimilarityFunction` to the mapper to change it:
+
+```java
+var mapper = new DefaultFieldMapper(serializer, VectorSimilarityFunction.COSINE);
+new LuceneInsertClause(writer, serializer, mapper).populate(article, sample).execute();
+```
+
+`LuceneExpressions.knn(path, target, k)` finds the `k` nearest documents and ranks them
+first. Predicates that are and-ed with it, and `filter(Query)` clauses, become the
+`KnnFloatVectorQuery` filter. This means they narrow the candidates before the search, so the
+query still returns up to `k` hits:
+
+```java
+List<Document> nearest = new LuceneQuery(serializer, searcher)
+    .where(knn(article.embedding, question, 10), article.category.eq("faq"))
+    .fetch();
+```
+
+You can use `knn` with `or` and `not` like any other clause. Lucene computes no distance
+values. It only ranks hits by the similarity of the field. Because of this, `l2Distance`,
+`cosineDistance` and the other `VectorPath` operations throw an
+`UnsupportedOperationException` in `where`, `orderBy` and projections. So does any other
+operator on a vector path.
 
 ## Writing
 

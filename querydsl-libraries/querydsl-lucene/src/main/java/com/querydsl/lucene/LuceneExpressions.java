@@ -13,8 +13,11 @@
  */
 package com.querydsl.lucene;
 
+import com.querydsl.core.types.ConstantImpl;
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.Expressions;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.search.FuzzyQuery;
 import org.apache.lucene.search.Query;
@@ -33,6 +36,18 @@ public final class LuceneExpressions {
   public static BooleanExpression fuzzyLike(
       Path<String> path, String termText, int maxEdits, int prefixLength) {
     return wrapQuery(new FuzzyQuery(createTerm(path, termText), maxEdits, prefixLength));
+  }
+
+  /**
+   * The {@code k} documents nearest to {@code target}, ranked by the similarity function the vector
+   * field was indexed with. Predicates and-ed with it narrow the candidates before the search.
+   */
+  public static BooleanExpression knn(Path<float[]> path, float[] target, int k) {
+    return knn(path, ConstantImpl.create(target), k);
+  }
+
+  public static BooleanExpression knn(Path<float[]> path, Expression<float[]> target, int k) {
+    return Expressions.booleanOperation(LuceneOps.KNN, path, target, ConstantImpl.create(k));
   }
 
   public static BooleanExpression wrapQuery(Query luceneQuery) {
