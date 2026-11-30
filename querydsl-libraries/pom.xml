@@ -35,6 +35,7 @@
     <!-- NoSQL -->
     <module>querydsl-mongodb</module>
     <module>querydsl-lucene</module>
+    <module>querydsl-cassandra</module>
 
     <!-- Languages -->
     <module>querydsl-scala</module>

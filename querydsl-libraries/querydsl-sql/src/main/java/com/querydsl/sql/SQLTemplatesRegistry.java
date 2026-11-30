@@ -59,6 +59,8 @@ public class SQLTemplatesRegistry {
       return OracleTemplates.builder();
     } else if (name.equals("postgresql")) {
       return PostgreSQLTemplates.builder();
+    } else if (name.equals("singlestore")) {
+      return SingleStoreTemplates.builder();
     } else if (name.equals("sqlite")) {
       return SQLiteTemplates.builder();
     } else if (name.equals("turso")) {
