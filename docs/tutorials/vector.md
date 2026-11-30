@@ -13,6 +13,7 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | Database | SQL templates | JPA (Hibernate) |
 |:---------|:--------------|:----------------|
 | PostgreSQL + [pgvector](https://github.com/pgvector/pgvector) | `PGvectorTemplates` | yes |
+| CockroachDB 24.2+ | `CockroachDBVectorTemplates` | yes |
 | Oracle 23ai | `OracleVectorTemplates` | yes |
 | Db2 12.1.2+ | `DB2VectorTemplates` | yes |
 | SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
@@ -32,6 +33,9 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - |
 
 A `-` means the database has no such function, so the query fails.
+
+CockroachDB uses the pgvector operators, except for `l1Distance`. CockroachDB
+has no `<+>` operator, so `l1Distance` renders as `l1_distance(..)`.
 
 You can use a `float[]` or another vector expression for each distance. Use
 `VectorExpressions.createConstantVector(float[])` to turn a value into an
