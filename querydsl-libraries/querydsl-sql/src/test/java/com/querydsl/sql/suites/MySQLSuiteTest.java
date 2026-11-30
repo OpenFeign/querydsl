@@ -5,6 +5,7 @@ import com.querydsl.sql.Connections;
 import com.querydsl.sql.DeleteBase;
 import com.querydsl.sql.InsertBase;
 import com.querydsl.sql.KeywordQuotingBase;
+import com.querydsl.sql.LateralJoinBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
 import com.querydsl.sql.MySQLTemplates;
@@ -32,6 +33,9 @@ public class MySQLSuiteTest extends AbstractSuite {
 
   @Nested
   class KeywordQuoting extends KeywordQuotingBase {}
+
+  @Nested
+  class LateralJoin extends LateralJoinBase {}
 
   @Nested
   class LikeEscape extends LikeEscapeBase {}

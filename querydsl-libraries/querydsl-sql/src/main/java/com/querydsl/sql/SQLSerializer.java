@@ -217,6 +217,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
   }
 
   protected void handleJoinTarget(JoinExpression je) {
+    var tableSample = TableSampleFlag.serialize(je, templates);
+    var tableSampleBeforeAlias = tableSample != null && templates.isTableSampleBeforeAlias();
     // type specifier
     if (je.getTarget() instanceof RelationalPath && templates.isSupportsAlias()) {
       final RelationalPath<?> pe = (RelationalPath<?>) je.getTarget();
@@ -235,6 +237,9 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
             precededByDot = false;
           }
           appendTableName(schemaAndTable.getTable(), precededByDot);
+          if (tableSampleBeforeAlias) {
+            append(tableSample);
+          }
           append(templates.getTableAlias());
         }
       }
@@ -242,6 +247,9 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     inJoin = true;
     handle(je.getTarget());
     inJoin = false;
+    if (tableSample != null && !tableSampleBeforeAlias) {
+      append(tableSample);
+    }
   }
 
   public void serialize(QueryMetadata metadata, boolean forCountRow) {
@@ -910,6 +918,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
           if (je.getCondition() != null) {
             append(templates.getOn()).handle(je.getCondition());
           }
+        } else if (i > 0 && LateralJoinFlag.isLateral(je)) {
+          templates.serializeLateralJoin(je, this);
         } else {
           serialize(JoinFlag.Position.START, je.getFlags());
           if (!serialize(JoinFlag.Position.OVERRIDE, je.getFlags()) && i > 0) {
