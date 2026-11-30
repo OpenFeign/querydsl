@@ -18,7 +18,7 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import java.util.List;
 import org.jboss.logging.Logger;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @Path("fruits")
 @ApplicationScoped
@@ -93,7 +93,7 @@ public class FruitResource {
   @Provider
   public static class ErrorMapper implements ExceptionMapper<Exception> {
 
-    @Inject ObjectMapper objectMapper;
+    @Inject JsonMapper jsonMapper;
 
     @Override
     public Response toResponse(Exception exception) {
@@ -104,7 +104,7 @@ public class FruitResource {
         code = applicationException.getResponse().getStatus();
       }
 
-      var exceptionJson = objectMapper.createObjectNode();
+      var exceptionJson = jsonMapper.createObjectNode();
       exceptionJson.put("exceptionType", exception.getClass().getName());
       exceptionJson.put("code", code);
 
