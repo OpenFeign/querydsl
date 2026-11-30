@@ -71,6 +71,8 @@ public class DB2Templates extends SQLTemplates {
     setDefaultValues("\nvalues (default)");
     setNullsFirst(null);
     setNullsLast(null);
+    setLateralSupported(true);
+    setTableSampleSupported(true);
 
     setPrecedence(Precedence.ARITH_HIGH, Ops.CONCAT);
     setPrecedence(

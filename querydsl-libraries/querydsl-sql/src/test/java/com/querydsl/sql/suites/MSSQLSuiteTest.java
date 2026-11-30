@@ -5,6 +5,7 @@ import com.querydsl.sql.Connections;
 import com.querydsl.sql.DeleteBase;
 import com.querydsl.sql.InsertBase;
 import com.querydsl.sql.KeywordQuotingBase;
+import com.querydsl.sql.LateralJoinBase;
 import com.querydsl.sql.LikeEscapeBase;
 import com.querydsl.sql.MergeBase;
 import com.querydsl.sql.MergeUsingBase;
@@ -13,6 +14,7 @@ import com.querydsl.sql.SQLServer2008Templates;
 import com.querydsl.sql.SelectBase;
 import com.querydsl.sql.SelectWindowFunctionsBase;
 import com.querydsl.sql.SubqueriesBase;
+import com.querydsl.sql.TableSampleBase;
 import com.querydsl.sql.TypesBase;
 import com.querydsl.sql.UnionBase;
 import com.querydsl.sql.UpdateBase;
@@ -36,6 +38,9 @@ public class MSSQLSuiteTest extends AbstractSuite {
   class KeywordQuoting extends KeywordQuotingBase {}
 
   @Nested
+  class LateralJoin extends LateralJoinBase {}
+
+  @Nested
   class LikeEscape extends LikeEscapeBase {}
 
   @Nested
@@ -55,6 +60,9 @@ public class MSSQLSuiteTest extends AbstractSuite {
 
   @Nested
   class Subqueries extends SubqueriesBase {}
+
+  @Nested
+  class TableSample extends TableSampleBase {}
 
   @Nested
   class Types extends TypesBase {}

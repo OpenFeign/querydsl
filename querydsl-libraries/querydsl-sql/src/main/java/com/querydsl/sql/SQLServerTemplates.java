@@ -13,6 +13,8 @@
  */
 package com.querydsl.sql;
 
+import com.querydsl.core.JoinExpression;
+import com.querydsl.core.JoinType;
 import com.querydsl.core.QueryFlag;
 import com.querydsl.core.QueryFlag.Position;
 import com.querydsl.core.QueryMetadata;
@@ -20,10 +22,12 @@ import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.dsl.Expressions;
+import java.math.BigDecimal;
 import java.sql.Types;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code SQLServerTemplates} is an SQL dialect for Microsoft SQL Server
@@ -199,6 +203,33 @@ public class SQLServerTemplates extends SQLTemplates {
       case Types.TIME, TIME_WITH_TIMEZONE -> "CAST('" + literal + "' AS TIME)";
       default -> super.serialize(literal, jdbcType);
     };
+  }
+
+  @Override
+  public void serializeLateralJoin(JoinExpression join, SQLSerializer context) {
+    if (join.getCondition() != null) {
+      throw new IllegalArgumentException(
+          "SQL Server APPLY takes no join condition, filter inside the lateral subquery instead");
+    }
+    var apply =
+        switch (join.getType()) {
+          case LEFTJOIN -> "outer apply";
+          case RIGHTJOIN, FULLJOIN ->
+              throw new IllegalArgumentException(
+                  "LATERAL applies only to inner, left and cross joins");
+          default -> "cross apply";
+        };
+    context.append(getJoinSymbol(JoinType.JOIN).replace("join", apply));
+    context.handleJoinTarget(join);
+  }
+
+  @Override
+  public String getTableSample(TableSampleMethod method, BigDecimal percent, @Nullable Long seed) {
+    if (method != TableSampleMethod.SYSTEM) {
+      throw new UnsupportedOperationException("SQL Server supports only TABLESAMPLE SYSTEM");
+    }
+    var clause = " tablesample system (" + percent.toPlainString() + " percent)";
+    return seed == null ? clause : clause + " repeatable (" + seed + ")";
   }
 
   @Override
