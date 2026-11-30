@@ -1166,7 +1166,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
         && template != null
         && args.get(0) instanceof Path<?>
         && args.get(1) instanceof Constant<?>
-        && operator != Ops.NUMCAST) {
+        && operator != Ops.NUMCAST
+        && templates.getTemplate(operator) != null) {
       Object constant = ((Constant<?>) args.get(1)).getConstant();
       if (!(constant instanceof Collection) || !((Collection) constant).isEmpty()) {
         for (Element element : template.getElements()) {
