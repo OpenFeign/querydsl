@@ -71,6 +71,7 @@ public class SQLCodegenModule extends CodegenModule {
     bindInstance(ENTITYPATH_TYPE, RelationalPathBase.class);
     bind(COLUMN_COMPARATOR, null);
     bind(TABLE_METADATA_READERS, List.<TableMetadataReader>of());
+    bind(SchemaTypeMappings.class, new SchemaTypeMappings());
   }
 
   public String getPrefix() {

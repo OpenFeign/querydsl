@@ -20,6 +20,7 @@ import com.querydsl.codegen.TypeMappings;
 import com.querydsl.codegen.utils.model.ClassType;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.codegen.SQLCodegenModule;
+import com.querydsl.sql.codegen.SchemaTypeMappings;
 import com.querydsl.sql.codegen.TableMetadataReader;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -40,6 +41,13 @@ public final class SqlFullTextCodegenExtension implements Extension {
       return;
     }
     module.get(Configuration.class).registerType("tsvector", TsVector.class);
+    module
+        .get(SchemaTypeMappings.class)
+        .register(
+            "tsvector",
+            new ClassType(TsVectorPath.class),
+            "com.querydsl.sql.fulltext.FullTextColumnTypes",
+            "FullTextColumnTypes.tsvector()");
     module
         .get(TypeMappings.class)
         .register(new ClassType(TsVector.class), new ClassType(TsVectorPath.class));

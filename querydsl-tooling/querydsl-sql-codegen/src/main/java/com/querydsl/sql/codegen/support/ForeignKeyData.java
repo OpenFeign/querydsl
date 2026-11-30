@@ -14,6 +14,7 @@
 package com.querydsl.sql.codegen.support;
 
 import com.querydsl.codegen.utils.model.Type;
+import java.sql.DatabaseMetaData;
 import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
@@ -36,6 +37,10 @@ public class ForeignKeyData implements KeyData {
   private final List<String> foreignColumns = new ArrayList<>();
 
   private final List<String> parentColumns = new ArrayList<>();
+
+  private int deleteRule = DatabaseMetaData.importedKeyNoAction;
+
+  private int updateRule = DatabaseMetaData.importedKeyNoAction;
 
   public ForeignKeyData(
       String name, @Nullable String schema, String parentTable, @Nullable Type type) {
@@ -79,5 +84,21 @@ public class ForeignKeyData implements KeyData {
   @Override
   public Type getType() {
     return type;
+  }
+
+  public int getDeleteRule() {
+    return deleteRule;
+  }
+
+  public void setDeleteRule(int deleteRule) {
+    this.deleteRule = deleteRule;
+  }
+
+  public int getUpdateRule() {
+    return updateRule;
+  }
+
+  public void setUpdateRule(int updateRule) {
+    this.updateRule = updateRule;
   }
 }

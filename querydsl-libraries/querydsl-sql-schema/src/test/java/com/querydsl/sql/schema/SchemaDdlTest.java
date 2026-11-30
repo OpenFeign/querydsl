@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.dsl.DateTimePath;
 import com.querydsl.core.types.dsl.NumberPath;
+import com.querydsl.core.types.dsl.SimplePath;
 import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.PostgreSQLTemplates;
@@ -129,6 +130,21 @@ class SchemaDdlTest {
     assertThatThrownBy(() -> DdlDialect.named("dbase"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Unknown dialect dbase, expected one of [POSTGRESQL, MYSQL, MARIADB]");
+  }
+
+  @Test
+  void vendorTypeIsSpelledVerbatim() {
+    var table =
+        new Table<Tuple>(Tuple.class, "t", null, "t") {
+          final SimplePath<Object> mood = column("mood", ColumnTypes.vendor("mood", Object.class));
+        };
+
+    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(table))
+        .containsExactly(
+            """
+            create table t (
+              mood mood
+            )""");
   }
 
   @Test

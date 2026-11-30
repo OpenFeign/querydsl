@@ -20,6 +20,8 @@ import com.querydsl.codegen.Extension;
 import com.querydsl.codegen.TypeMappings;
 import com.querydsl.codegen.utils.model.ClassType;
 import com.querydsl.sql.Configuration;
+import com.querydsl.sql.codegen.SQLCodegenModule;
+import com.querydsl.sql.codegen.SchemaTypeMappings;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -44,5 +46,13 @@ public final class SqlJsonCodegenExtension implements Extension {
     Set<String> imports = new HashSet<>(module.get(Set.class, CodegenModule.IMPORTS));
     imports.add(JsonPath.class.getPackageName());
     module.bind(CodegenModule.IMPORTS, imports);
+
+    if (module instanceof SQLCodegenModule) {
+      var schemaTypes = module.get(SchemaTypeMappings.class);
+      var jsonPath = new ClassType(JsonPath.class);
+      var columnTypes = "io.github.openfeign.querydsl.sql.json.JsonColumnTypes";
+      schemaTypes.register("json", jsonPath, columnTypes, "JsonColumnTypes.json()");
+      schemaTypes.register("jsonb", jsonPath, columnTypes, "JsonColumnTypes.jsonb()");
+    }
   }
 }

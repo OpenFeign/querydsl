@@ -202,6 +202,12 @@ public class MetaDataExporter {
 
     module.bind(SQLCodegenModule.BEAN_PACKAGE_NAME, beanPackageName);
     module.loadExtensions();
+    if (config.isSchemaDsl()) {
+      if (config.isCreateScalaSources()) {
+        throw new IllegalStateException("schemaDsl generates Java sources only");
+      }
+      module.bind(Serializer.class, SchemaTableSerializer.class);
+    }
 
     classes.clear();
     typeMappings = module.get(TypeMappings.class);
@@ -210,6 +216,10 @@ public class MetaDataExporter {
     beanSerializer = module.get(Serializer.class, SQLCodegenModule.BEAN_SERIALIZER);
     namingStrategy = module.get(NamingStrategy.class);
     tableMetadataReaders = module.get(List.class, SQLCodegenModule.TABLE_METADATA_READERS);
+    if (config.isSchemaDsl()) {
+      tableMetadataReaders = new ArrayList<>(tableMetadataReaders);
+      tableMetadataReaders.add(new IndexMetadataReader());
+    }
 
     var templates = sqlTemplatesRegistry.getTemplates(md);
     if (templates != null) {
@@ -420,6 +430,7 @@ public class MetaDataExporter {
     var nullable = columns.getInt("NULLABLE");
     var columnDefaultValue = columns.getString("COLUMN_DEF");
     var columnIndex = columns.getInt("ORDINAL_POSITION");
+    var autoIncrement = config.isSchemaDsl() && "YES".equals(columns.getString("IS_AUTOINCREMENT"));
 
     var propertyName = namingStrategy.getPropertyName(normalizedColumnName, classModel);
     Class<?> clazz =
@@ -458,6 +469,11 @@ public class MetaDataExporter {
       column = column.withDigits(columnDigits.intValue());
     }
     property.getData().put("COLUMN", column);
+    if (config.isSchemaDsl()) {
+      property.getData().put(SchemaTableSerializer.TYPE_NAME, typeName);
+      property.getData().put(SchemaTableSerializer.COLUMN_DEF, columnDefaultValue);
+      property.getData().put(SchemaTableSerializer.IS_AUTOINCREMENT, autoIncrement);
+    }
 
     if (config.isColumnAnnotations()) {
       property.addAnnotation(new ColumnImpl(normalizedColumnName));

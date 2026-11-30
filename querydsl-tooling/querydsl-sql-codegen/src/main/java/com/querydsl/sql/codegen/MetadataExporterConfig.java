@@ -269,4 +269,12 @@ public interface MetadataExporterConfig {
    * @return the serializer class
    */
   Class<? extends Serializer> getSerializerClass();
+
+  /**
+   * @return whether to generate {@code querydsl-sql-schema} table declarations instead of classic
+   *     query types
+   */
+  default boolean isSchemaDsl() {
+    return false;
+  }
 }

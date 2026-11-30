@@ -101,6 +101,11 @@ public final class ColumnTypes {
     return of(StandardType.BYTES, byte[].class, Types.VARBINARY);
   }
 
+  /** A type spelled verbatim on every dialect, for types without a portable or module mapping. */
+  public static <T> ColumnType<SimplePath<T>> vendor(String typeName, Class<T> javaType) {
+    return new VendorColumnType<>(typeName, javaType);
+  }
+
   private static <P extends Path<?>> ColumnType<P> of(
       StandardType type, Class<?> javaType, int jdbcType) {
     return new StandardColumnType<>(type, javaType, jdbcType, 0, 0);

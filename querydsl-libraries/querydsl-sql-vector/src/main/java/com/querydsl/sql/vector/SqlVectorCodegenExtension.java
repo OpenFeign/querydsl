@@ -15,7 +15,14 @@ package com.querydsl.sql.vector;
 
 import com.querydsl.codegen.AbstractModule;
 import com.querydsl.codegen.Extension;
+import com.querydsl.codegen.utils.model.ClassType;
 import com.querydsl.sql.Configuration;
+import com.querydsl.sql.codegen.SQLCodegenModule;
+import com.querydsl.sql.codegen.SchemaTypeMappings;
+import com.querydsl.sql.codegen.TableMetadataReader;
+import com.querydsl.vector.VectorPath;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * {@code SqlVectorCodegenExtension} maps vector columns to {@code float[]} in SQL code generation
@@ -25,5 +32,21 @@ public final class SqlVectorCodegenExtension implements Extension {
   @Override
   public void addSupport(AbstractModule module) {
     module.get(Configuration.class).registerType("vector", float[].class);
+    if (module instanceof SQLCodegenModule) {
+      module
+          .get(SchemaTypeMappings.class)
+          .register(
+              "vector",
+              new ClassType(VectorPath.class),
+              "com.querydsl.sql.vector.VectorColumnTypes",
+              "VectorColumnTypes.vector({size})");
+      @SuppressWarnings("unchecked")
+      List<TableMetadataReader> readers =
+          new ArrayList<>(module.get(List.class, SQLCodegenModule.TABLE_METADATA_READERS));
+      if (readers.stream().noneMatch(VectorDimensionReader.class::isInstance)) {
+        readers.add(new VectorDimensionReader());
+        module.bind(SQLCodegenModule.TABLE_METADATA_READERS, readers);
+      }
+    }
   }
 }

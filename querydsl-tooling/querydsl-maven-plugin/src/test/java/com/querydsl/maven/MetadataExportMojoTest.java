@@ -76,6 +76,21 @@ public class MetadataExportMojoTest {
   }
 
   @Test
+  public void execute_with_schemaDsl() throws Exception {
+    var target = new File("target/export-schema-dsl").getCanonicalFile();
+    mojo.setTargetFolder(target.getAbsolutePath());
+    mojo.setSchemaDsl(true);
+    mojo.execute();
+
+    assertThat(new File(target, "com/example/QNoSchemaTable.java"))
+        .content()
+        .contains("public class QNoSchemaTable extends Table<Tuple> {")
+        .contains(
+            "public final NumberPath<Integer> col1 = integer(\"COL1\", c ->"
+                + " c.property(\"col1\"));");
+  }
+
+  @Test
   public void execute_with_customTypes() throws Exception {
     var target = new File("target/export2").getCanonicalFile();
     mojo.setTargetFolder(target.getAbsolutePath());

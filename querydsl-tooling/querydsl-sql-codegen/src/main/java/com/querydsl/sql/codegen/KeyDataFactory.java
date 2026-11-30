@@ -42,6 +42,10 @@ public class KeyDataFactory {
 
   private static final int FK_NAME = 12;
 
+  private static final int FK_UPDATE_RULE = 10;
+
+  private static final int FK_DELETE_RULE = 11;
+
   private static final int FK_PARENT_COLUMN_NAME = 4;
 
   private static final int FK_PARENT_TABLE_NAME = 3;
@@ -138,6 +142,8 @@ public class KeyDataFactory {
                   parentSchemaName,
                   parentTableName,
                   createType(parentSchemaName, parentTableName));
+          data.setUpdateRule(foreignKeys.getShort(FK_UPDATE_RULE));
+          data.setDeleteRule(foreignKeys.getShort(FK_DELETE_RULE));
           foreignKeyData.put(name, data);
         }
         data.add(foreignColumn, parentColumnName);

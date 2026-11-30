@@ -87,6 +87,8 @@ public class MetadataExporterConfigImpl implements MetadataExporterConfig {
 
   private Class<? extends Serializer> serializerClass;
 
+  private boolean schemaDsl;
+
   @Override
   public String getNamePrefix() {
     return namePrefix;
@@ -455,5 +457,14 @@ public class MetadataExporterConfigImpl implements MetadataExporterConfig {
 
   public void setSerializerClass(Class<? extends Serializer> serializerClass) {
     this.serializerClass = serializerClass;
+  }
+
+  @Override
+  public boolean isSchemaDsl() {
+    return schemaDsl;
+  }
+
+  public void setSchemaDsl(boolean schemaDsl) {
+    this.schemaDsl = schemaDsl;
   }
 }

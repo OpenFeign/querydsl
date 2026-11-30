@@ -187,6 +187,43 @@ The `schema-ddl` goal renders tables from the compiled project:
 including classic Q-classes and classes from dependencies. Without `outputFile`, the script
 goes to standard output. `delimiter` (default `;`) terminates each statement.
 
+## Pulling declarations from a database
+
+`querydsl:export` with `schemaDsl` set to `true` generates `Table` declarations instead of
+classic Q-classes. Use it to adopt schema as code on an existing database.
+
+```xml
+<configuration>
+  <jdbcDriver>org.postgresql.Driver</jdbcDriver>
+  <jdbcUrl>jdbc:postgresql://localhost:5432/app</jdbcUrl>
+  <packageName>com.example.db</packageName>
+  <targetFolder>${project.basedir}/src/main/java</targetFolder>
+  <schemaDsl>true</schemaDsl>
+</configuration>
+```
+
+What gets generated:
+
+- **Columns.** Types, nullability, identity columns and defaults, the last as `defaultSql`
+  with the database's own spelling. When a property name differs from its column name, the
+  column gets `property(...)`.
+- **Keys and indexes.** The primary key, foreign keys with their delete and update rules,
+  and plain and unique indexes.
+- **Vendor types.** With `querydsl-sql-json`, `-vector`, `-spatial` or `-fulltext` on the
+  plugin classpath, jsonb, vector (including its dimension), geometry and tsvector columns map
+  to the module's column types.
+- **Unmapped types.** Any other vendor type becomes `ColumnTypes.vendor("type", Object.class)`.
+
+JDBC metadata cannot report some things, so the generated declarations leave them out:
+
+- check constraints
+- partial index conditions
+- index methods such as GIN, HNSW, `fulltext` or `spatial`
+- geometry SRIDs and subtypes
+
+Add these to the declaration by hand. The generated code is Java only. Type, numeric and
+rename mappings of the classic export don't apply.
+
 ## Atlas
 
 Atlas [external schemas](https://atlasgo.io/atlas-schema/external) run a program that prints

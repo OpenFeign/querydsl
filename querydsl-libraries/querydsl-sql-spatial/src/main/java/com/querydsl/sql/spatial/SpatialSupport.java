@@ -15,8 +15,14 @@ package com.querydsl.sql.spatial;
 
 import com.querydsl.codegen.AbstractModule;
 import com.querydsl.codegen.Extension;
+import com.querydsl.codegen.utils.model.ClassType;
+import com.querydsl.spatial.GeometryPath;
+import com.querydsl.spatial.LineStringPath;
+import com.querydsl.spatial.PointPath;
+import com.querydsl.spatial.PolygonPath;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.codegen.SQLCodegenModule;
+import com.querydsl.sql.codegen.SchemaTypeMappings;
 import org.geolatte.geom.Geometry;
 import org.geolatte.geom.GeometryCollection;
 import org.geolatte.geom.LineString;
@@ -56,5 +62,27 @@ public final class SpatialSupport implements Extension {
   public void addSupport(AbstractModule module) {
     module.bindInstance(SQLCodegenModule.ENTITYPATH_TYPE, RelationalPathSpatial.class);
     registerTypes(module.get(Configuration.class));
+    if (!(module instanceof SQLCodegenModule)) {
+      return;
+    }
+    var schemaTypes = module.get(SchemaTypeMappings.class);
+    registerSchemaType(schemaTypes, "geometry", GeometryPath.class, Geometry.class, "geometry");
+    registerSchemaType(schemaTypes, "point", PointPath.class, Point.class, "point");
+    registerSchemaType(
+        schemaTypes, "linestring", LineStringPath.class, LineString.class, "lineString");
+    registerSchemaType(schemaTypes, "polygon", PolygonPath.class, Polygon.class, "polygon");
+  }
+
+  private static void registerSchemaType(
+      SchemaTypeMappings schemaTypes,
+      String typeName,
+      Class<?> pathClass,
+      Class<?> geometryClass,
+      String factory) {
+    schemaTypes.register(
+        typeName,
+        new ClassType(pathClass, new ClassType(geometryClass)),
+        "com.querydsl.sql.spatial.SpatialColumnTypes",
+        "SpatialColumnTypes." + factory + "(0)");
   }
 }

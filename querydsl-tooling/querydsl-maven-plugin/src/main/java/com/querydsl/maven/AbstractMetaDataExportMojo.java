@@ -133,6 +133,10 @@ public abstract class AbstractMetaDataExportMojo extends AbstractMojo
   /** name for serializer class */
   @Parameter private String serializerClass;
 
+  /** generate querydsl-sql-schema table declarations instead of classic query types */
+  @Parameter(property = "querydsl.schemaDsl", defaultValue = "false")
+  private boolean schemaDsl;
+
   /** serialize beans as well */
   @Parameter(defaultValue = "false")
   private boolean exportBeans;
@@ -389,6 +393,15 @@ public abstract class AbstractMetaDataExportMojo extends AbstractMojo
 
   public void setSerializerClass(String serializerClass) {
     this.serializerClass = serializerClass;
+  }
+
+  @Override
+  public boolean isSchemaDsl() {
+    return schemaDsl;
+  }
+
+  public void setSchemaDsl(boolean schemaDsl) {
+    this.schemaDsl = schemaDsl;
   }
 
   public void setExportBeans(boolean exportBeans) {
