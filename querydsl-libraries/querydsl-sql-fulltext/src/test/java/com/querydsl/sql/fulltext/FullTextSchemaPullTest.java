@@ -21,7 +21,7 @@ import com.querydsl.sql.codegen.MetadataExporterConfigImpl;
 import com.querydsl.sql.codegen.SQLCodegenModule;
 import com.querydsl.sql.codegen.SchemaTypeMappings;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import java.io.File;
 import java.nio.file.Files;
 import java.sql.DriverManager;
@@ -45,16 +45,16 @@ class FullTextSchemaPullTest {
 
   @Test
   @Tag("com.querydsl.core.testutil.PostgreSQL")
-  void postgresql() throws Exception {
-    var ddl = SchemaDdl.of(DdlDialect.POSTGRESQL);
+  void pullsTsvectorColumnFromPostgreSQL() throws Exception {
+    var ddl = DdlGenerator.of(DdlDialect.POSTGRESQL);
     try (var connection =
             DriverManager.getConnection(
                 "jdbc:postgresql://localhost:5433/querydsl", "querydsl", "querydsl");
         var statement = connection.createStatement()) {
-      for (String sql : ddl.drop(searchDocument)) {
+      for (String sql : ddl.dropStatements(searchDocument)) {
         statement.execute(sql);
       }
-      for (String sql : ddl.create(searchDocument)) {
+      for (String sql : ddl.createStatements(searchDocument)) {
         statement.execute(sql);
       }
       try {
@@ -72,7 +72,7 @@ class FullTextSchemaPullTest {
                 "public final TsVectorPath search = column(\"search\","
                     + " FullTextColumnTypes.tsvector());");
       } finally {
-        for (String sql : ddl.drop(searchDocument)) {
+        for (String sql : ddl.dropStatements(searchDocument)) {
           statement.execute(sql);
         }
       }

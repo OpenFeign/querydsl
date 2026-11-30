@@ -27,17 +27,17 @@ class DuckDBSchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.DUCKDB;
   }
 
   @Override
-  protected boolean cascades() {
+  protected boolean supportsCascadingDeletes() {
     return false;
   }
 
   @Override
-  protected boolean generatedKeys() {
+  protected boolean supportsGeneratedKeys() {
     return false;
   }
 }

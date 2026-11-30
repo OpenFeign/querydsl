@@ -28,7 +28,7 @@ class MariaDBSchemaTest extends AbstractSchemaDatabaseTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MARIADB;
   }
 }

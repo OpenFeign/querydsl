@@ -15,8 +15,8 @@ package com.querydsl.maven;
 
 import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
-import com.querydsl.sql.schema.SchemaReader;
+import com.querydsl.sql.schema.DdlGenerator;
+import com.querydsl.sql.schema.QueryTypeSchemaReader;
 import com.querydsl.sql.schema.Table;
 import com.querydsl.sql.schema.UnsupportedDdlException;
 import java.io.File;
@@ -82,16 +82,17 @@ public class SchemaDdlMojo extends AbstractMojo {
     }
     DdlDialect ddlDialect;
     try {
-      ddlDialect = DdlDialect.named(dialect);
+      ddlDialect = DdlDialect.forName(dialect);
     } catch (IllegalArgumentException e) {
       throw new MojoFailureException(e.getMessage(), e);
     }
-    try (var loader = new URLClassLoader(classpath(), getClass().getClassLoader())) {
-      var tables = tables(loader);
+    try (var loader = new URLClassLoader(buildClasspath(), getClass().getClassLoader())) {
+      var tables = findTables(loader);
       if (tables.isEmpty()) {
         throw new MojoFailureException("No tables found in packages " + packages + " or classes");
       }
-      write(SchemaDdl.of(ddlDialect).script(SchemaReader.read(tables), delimiter));
+      writeScript(
+          DdlGenerator.of(ddlDialect).createScript(QueryTypeSchemaReader.read(tables), delimiter));
     } catch (IOException e) {
       throw new MojoExecutionException(e.getMessage(), e);
     } catch (IllegalArgumentException | UnsupportedDdlException e) {
@@ -99,7 +100,7 @@ public class SchemaDdlMojo extends AbstractMojo {
     }
   }
 
-  private URL[] classpath() throws MojoExecutionException {
+  private URL[] buildClasspath() throws MojoExecutionException {
     try {
       List<URL> urls = new ArrayList<>();
       for (String element : project.getCompileClasspathElements()) {
@@ -111,12 +112,12 @@ public class SchemaDdlMojo extends AbstractMojo {
     }
   }
 
-  private List<RelationalPath<?>> tables(ClassLoader loader)
+  private List<RelationalPath<?>> findTables(ClassLoader loader)
       throws IOException, MojoFailureException {
     List<RelationalPath<?>> tables = new ArrayList<>();
     if (classes != null) {
       for (String className : classes) {
-        tables.add(SchemaReader.instance(load(loader, className)));
+        tables.add(QueryTypeSchemaReader.instance(loadClass(loader, className)));
       }
     }
     if (packages != null) {
@@ -131,12 +132,12 @@ public class SchemaDdlMojo extends AbstractMojo {
             var name = root.relativize(file).toString();
             if (name.endsWith(".class") && !name.contains("$")) {
               var type =
-                  load(
+                  loadClass(
                       loader,
                       name.substring(0, name.length() - ".class".length())
                           .replace(File.separatorChar, '.'));
               if (Table.class.isAssignableFrom(type) && !Modifier.isAbstract(type.getModifiers())) {
-                tables.add(SchemaReader.instance(type));
+                tables.add(QueryTypeSchemaReader.instance(type));
               }
             }
           }
@@ -146,7 +147,8 @@ public class SchemaDdlMojo extends AbstractMojo {
     return tables;
   }
 
-  private static Class<?> load(ClassLoader loader, String className) throws MojoFailureException {
+  private static Class<?> loadClass(ClassLoader loader, String className)
+      throws MojoFailureException {
     try {
       return Class.forName(className, true, loader);
     } catch (ClassNotFoundException | LinkageError e) {
@@ -154,7 +156,7 @@ public class SchemaDdlMojo extends AbstractMojo {
     }
   }
 
-  private void write(String script) throws IOException {
+  private void writeScript(String script) throws IOException {
     if (outputFile == null) {
       var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
       out.print(script);

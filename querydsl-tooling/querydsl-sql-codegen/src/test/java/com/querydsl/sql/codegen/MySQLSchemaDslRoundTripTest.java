@@ -29,12 +29,12 @@ class MySQLSchemaDslRoundTripTest extends AbstractSchemaDslRoundTripTest {
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MYSQL;
   }
 
   @Override
-  protected String schemaPattern() {
+  protected String getSchemaPattern() {
     return null;
   }
 }

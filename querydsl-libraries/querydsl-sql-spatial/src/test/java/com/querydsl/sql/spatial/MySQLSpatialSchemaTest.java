@@ -25,16 +25,16 @@ class MySQLSpatialSchemaTest extends AbstractSpatialSchemaDatabaseTest {
   @Override
   protected Connection connect() throws SQLException {
     return DriverManager.getConnection(
-        url("mysql", "jdbc:mysql://localhost:3306/querydsl"), "querydsl", "querydsl");
+        resolveUrl("mysql", "jdbc:mysql://localhost:3306/querydsl"), "querydsl", "querydsl");
   }
 
   @Override
-  protected DdlDialect dialect() {
+  protected DdlDialect getDialect() {
     return DdlDialect.MYSQL;
   }
 
   @Override
-  protected String reportedPointType() {
+  protected String getReportedPointType() {
     return "geometry";
   }
 }

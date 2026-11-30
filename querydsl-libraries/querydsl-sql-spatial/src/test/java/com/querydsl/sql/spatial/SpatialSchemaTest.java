@@ -17,14 +17,14 @@ import static com.querydsl.sql.spatial.QPlace.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.sql.schema.DdlDialect;
-import com.querydsl.sql.schema.SchemaDdl;
+import com.querydsl.sql.schema.DdlGenerator;
 import org.junit.jupiter.api.Test;
 
 class SpatialSchemaTest {
 
   @Test
-  void postgis() {
-    assertThat(SchemaDdl.of(DdlDialect.POSTGRESQL).create(place))
+  void rendersGeometryColumnsAndGistIndexOnPostGIS() {
+    assertThat(DdlGenerator.of(DdlDialect.POSTGRESQL).createStatements(place))
         .containsExactly(
             """
             create table ddl_place (
@@ -39,8 +39,8 @@ class SpatialSchemaTest {
   }
 
   @Test
-  void mysql() {
-    assertThat(SchemaDdl.of(DdlDialect.MYSQL).create(place))
+  void rendersSridAndSpatialIndexOnMySQL() {
+    assertThat(DdlGenerator.of(DdlDialect.MYSQL).createStatements(place))
         .containsExactly(
             """
             create table ddl_place (
@@ -55,8 +55,8 @@ class SpatialSchemaTest {
   }
 
   @Test
-  void h2() {
-    assertThat(SchemaDdl.of(DdlDialect.H2).create(place))
+  void rendersGeometryColumnsAndSpatialIndexOnH2() {
+    assertThat(DdlGenerator.of(DdlDialect.H2).createStatements(place))
         .containsExactly(
             """
             create table ddl_place (
@@ -71,8 +71,8 @@ class SpatialSchemaTest {
   }
 
   @Test
-  void mariadb() {
-    assertThat(SchemaDdl.of(DdlDialect.MARIADB).create(place))
+  void rendersRefSystemIdOnMariaDB() {
+    assertThat(DdlGenerator.of(DdlDialect.MARIADB).createStatements(place))
         .first()
         .asString()
         .contains("location point ref_system_id=4326 not null");

@@ -51,61 +51,63 @@ abstract class AbstractSchemaDatabaseTest {
 
   protected abstract Connection connect() throws SQLException;
 
-  protected abstract DdlDialect dialect();
+  protected abstract DdlDialect getDialect();
 
-  protected boolean cascades() {
+  protected boolean supportsCascadingDeletes() {
     return true;
   }
 
-  protected boolean generatedKeys() {
+  protected boolean supportsGeneratedKeys() {
     return true;
   }
 
-  protected boolean metadata() {
+  protected boolean supportsMetadataChecks() {
     return true;
   }
 
-  protected boolean rowProjection() {
+  protected boolean supportsRowProjection() {
     return true;
   }
 
-  protected List<RelationalPath<?>> tables() {
-    return cascades()
+  protected List<RelationalPath<?>> getTablesUnderTest() {
+    return supportsCascadingDeletes()
         ? List.of(customer, order, category, legacyAccount, payment)
         : List.of(customer, order, legacyAccount, payment);
   }
 
   @BeforeAll
-  void createSchema() throws SQLException {
-    order = cascades() ? QOrder.order : new QOrder("o", false);
+  void connectAndRecreateSchema() throws SQLException {
+    order = supportsCascadingDeletes() ? QOrder.order : new QOrder("o", false);
     connection = connect();
-    var ddl = SchemaDdl.of(dialect());
-    for (String sql : ddl.drop(tables().toArray(new RelationalPath<?>[0]))) {
+    var ddl = DdlGenerator.of(getDialect());
+    for (String sql : ddl.dropStatements(getTablesUnderTest())) {
       try (var statement = connection.createStatement()) {
         statement.execute(sql);
       } catch (SQLException e) {
         assertThat(sql).startsWith("drop table");
       }
     }
-    execute(ddl.create(tables()));
-    queryFactory = new SQLQueryFactory(new Configuration(dialect().templates()), () -> connection);
+    executeDdlStatements(ddl.createStatements(getTablesUnderTest()));
+    queryFactory =
+        new SQLQueryFactory(
+            new Configuration(getDialect().getDefaultTemplates()), () -> connection);
   }
 
   @AfterAll
-  void dropSchema() throws SQLException {
-    execute(SchemaDdl.of(dialect()).drop(tables().toArray(new RelationalPath<?>[0])));
+  void dropSchemaAndDisconnect() throws SQLException {
+    executeDdlStatements(DdlGenerator.of(getDialect()).dropStatements(getTablesUnderTest()));
     connection.close();
   }
 
   @BeforeEach
-  void clearRows() {
+  void deleteOrdersAndCustomers() {
     queryFactory.delete(order).execute();
     queryFactory.delete(customer).execute();
   }
 
   @Test
-  void identityDefaultsAndRowProjection() {
-    assumeTrue(rowProjection());
+  void insertFillsIdentityAndDefaultsIntoOrderRow() {
+    assumeTrue(supportsRowProjection());
     var customerId = insertCustomer("Ann", "ann@example.com");
     queryFactory
         .insert(order)
@@ -171,7 +173,7 @@ abstract class AbstractSchemaDatabaseTest {
 
   @Test
   void deleteCascadesToOrders() {
-    assumeTrue(cascades());
+    assumeTrue(supportsCascadingDeletes());
     var customerId = insertCustomer("Eve", null);
     queryFactory
         .insert(order)
@@ -186,29 +188,29 @@ abstract class AbstractSchemaDatabaseTest {
 
   @Test
   void metadataMatchesDeclaration() throws SQLException {
-    assumeTrue(metadata());
+    assumeTrue(supportsMetadataChecks());
     var metaData = connection.getMetaData();
 
-    assertThat(nullableColumns(metaData, "ddl_orders"))
+    assertThat(readNotNullColumns(metaData, "ddl_orders"))
         .containsExactlyInAnyOrder("created_at", "customer_id", "id", "status", "total");
-    assertThat(indexNames(metaData, "ddl_orders")).contains("ix_ddl_orders_customer");
-    assumeTrue(cascades());
-    assertThat(deleteRules(metaData, "ddl_orders"))
+    assertThat(readIndexNames(metaData, "ddl_orders")).contains("ix_ddl_orders_customer");
+    assumeTrue(supportsCascadingDeletes());
+    assertThat(readForeignKeyDeleteRules(metaData, "ddl_orders"))
         .containsExactly(DatabaseMetaData.importedKeyCascade);
-    assertThat(deleteRules(metaData, "ddl_category"))
+    assertThat(readForeignKeyDeleteRules(metaData, "ddl_category"))
         .containsExactly(DatabaseMetaData.importedKeySetNull);
   }
 
   private Long insertCustomer(String name, String email) {
     var insert = queryFactory.insert(customer).set(customer.name, name).set(customer.email, email);
-    if (generatedKeys()) {
+    if (supportsGeneratedKeys()) {
       return insert.executeWithKey(customer.id);
     }
     insert.execute();
     return queryFactory.select(customer.id.max()).from(customer).fetchOne();
   }
 
-  private void execute(List<String> statements) throws SQLException {
+  private void executeDdlStatements(List<String> statements) throws SQLException {
     try (var statement = connection.createStatement()) {
       for (String sql : statements) {
         statement.execute(sql);
@@ -216,14 +218,14 @@ abstract class AbstractSchemaDatabaseTest {
     }
   }
 
-  protected String identifier(String name) {
+  protected String toMetadataTableName(String name) {
     return name;
   }
 
-  private List<String> nullableColumns(DatabaseMetaData metaData, String table)
+  private List<String> readNotNullColumns(DatabaseMetaData metaData, String table)
       throws SQLException {
     List<String> notNull = new ArrayList<>();
-    try (var columns = metaData.getColumns(null, null, identifier(table), null)) {
+    try (var columns = metaData.getColumns(null, null, toMetadataTableName(table), null)) {
       while (columns.next()) {
         if (columns.getInt("NULLABLE") == DatabaseMetaData.columnNoNulls) {
           notNull.add(columns.getString("COLUMN_NAME").toLowerCase(Locale.ROOT));
@@ -233,9 +235,11 @@ abstract class AbstractSchemaDatabaseTest {
     return notNull;
   }
 
-  private List<Integer> deleteRules(DatabaseMetaData metaData, String table) throws SQLException {
+  private List<Integer> readForeignKeyDeleteRules(DatabaseMetaData metaData, String table)
+      throws SQLException {
     List<Integer> rules = new ArrayList<>();
-    try (var keys = metaData.getImportedKeys(connection.getCatalog(), null, identifier(table))) {
+    try (var keys =
+        metaData.getImportedKeys(connection.getCatalog(), null, toMetadataTableName(table))) {
       while (keys.next()) {
         rules.add(keys.getInt("DELETE_RULE"));
       }
@@ -243,10 +247,11 @@ abstract class AbstractSchemaDatabaseTest {
     return rules;
   }
 
-  private List<String> indexNames(DatabaseMetaData metaData, String table) throws SQLException {
+  private List<String> readIndexNames(DatabaseMetaData metaData, String table) throws SQLException {
     List<String> names = new ArrayList<>();
     try (var indexes =
-        metaData.getIndexInfo(connection.getCatalog(), null, identifier(table), false, false)) {
+        metaData.getIndexInfo(
+            connection.getCatalog(), null, toMetadataTableName(table), false, false)) {
       while (indexes.next()) {
         var name = indexes.getString("INDEX_NAME");
         if (name != null) {
