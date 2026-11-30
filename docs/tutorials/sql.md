@@ -239,6 +239,7 @@ different relational databases. The available dialects are:
 - `MySQLTemplates`
 - `OracleTemplates`
 - `PostgreSQLTemplates`
+- `SingleStoreTemplates` (see [Querying SingleStore]({{ site.baseurl }}/tutorials/singlestore))
 - `SQLiteTemplates`
 - `SQLServerTemplates`
 - `SQLServer2005Templates`
