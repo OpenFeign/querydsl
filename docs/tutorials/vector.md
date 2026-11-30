@@ -19,22 +19,23 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | MariaDB 11.7+ | `MariaDBVectorTemplates` | `l2Distance` and `cosineDistance` only |
 | SingleStore 8.5+ | `SingleStoreVectorTemplates` | no |
 | MySQL 9 | `MySQLVectorTemplates` | storage and `dimensionCount` only |
+| DuckDB (`FLOAT[n]` arrays) | `DuckDBVectorTemplates` | no |
 
 Lucene 10 indexes use `LuceneExpressions.knn` instead of these distance methods. See
 [Vector search]({{ site.baseurl }}/tutorials/lucene#vector-search) in the Lucene tutorial.
 
 ## Operations
 
-| Method | pgvector | Oracle and Db2 | SQL Server | MariaDB | SingleStore |
-|:-------|:---------|:---------------|:-----------|:--------|:------------|
-| `l2Distance` | `<->` | `VECTOR_DISTANCE(.., EUCLIDEAN)` | `VECTOR_DISTANCE('euclidean', ..)` | `VEC_DISTANCE_EUCLIDEAN` | `EUCLIDEAN_DISTANCE` |
-| `l2SquaredDistance` | `(<->)^2` | `VECTOR_DISTANCE(.., EUCLIDEAN_SQUARED)` | `SQUARE(VECTOR_DISTANCE('euclidean', ..))` | `POWER(VEC_DISTANCE_EUCLIDEAN, 2)` | `POWER(EUCLIDEAN_DISTANCE, 2)` |
-| `cosineDistance` | `<=>` | `VECTOR_DISTANCE(.., COSINE)` | `VECTOR_DISTANCE('cosine', ..)` | `VEC_DISTANCE_COSINE` | computed from `DOT_PRODUCT` |
-| `innerProduct` | `(<#>) * -1` | `VECTOR_DISTANCE(.., DOT) * -1` | `VECTOR_DISTANCE('dot', ..) * -1` | - | `DOT_PRODUCT` |
-| `negativeInnerProduct` | `<#>` | `VECTOR_DISTANCE(.., DOT)` | `VECTOR_DISTANCE('dot', ..)` | - | `DOT_PRODUCT * -1` |
-| `l1Distance` | `<+>` | `VECTOR_DISTANCE(.., MANHATTAN)` | - | - | - |
-| `dimensionCount` | `vector_dims` | `VECTOR_DIMENSION_COUNT` | `VECTORPROPERTY(.., 'Dimensions')` | `LENGTH(..) DIV 4` | `VECTOR_NUM_ELEMENTS` |
-| `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - | `SQRT(DOT_PRODUCT(v, v))` |
+| Method | pgvector | Oracle and Db2 | SQL Server | MariaDB | SingleStore | DuckDB |
+|:-------|:---------|:---------------|:-----------|:--------|:------------|:-------|
+| `l2Distance` | `<->` | `VECTOR_DISTANCE(.., EUCLIDEAN)` | `VECTOR_DISTANCE('euclidean', ..)` | `VEC_DISTANCE_EUCLIDEAN` | `EUCLIDEAN_DISTANCE` | `ARRAY_DISTANCE` |
+| `l2SquaredDistance` | `(<->)^2` | `VECTOR_DISTANCE(.., EUCLIDEAN_SQUARED)` | `SQUARE(VECTOR_DISTANCE('euclidean', ..))` | `POWER(VEC_DISTANCE_EUCLIDEAN, 2)` | `POWER(EUCLIDEAN_DISTANCE, 2)` | `POWER(ARRAY_DISTANCE, 2)` |
+| `cosineDistance` | `<=>` | `VECTOR_DISTANCE(.., COSINE)` | `VECTOR_DISTANCE('cosine', ..)` | `VEC_DISTANCE_COSINE` | computed from `DOT_PRODUCT` | `ARRAY_COSINE_DISTANCE` |
+| `innerProduct` | `(<#>) * -1` | `VECTOR_DISTANCE(.., DOT) * -1` | `VECTOR_DISTANCE('dot', ..) * -1` | - | `DOT_PRODUCT` | `ARRAY_INNER_PRODUCT` |
+| `negativeInnerProduct` | `<#>` | `VECTOR_DISTANCE(.., DOT)` | `VECTOR_DISTANCE('dot', ..)` | - | `DOT_PRODUCT * -1` | `ARRAY_NEGATIVE_INNER_PRODUCT` |
+| `l1Distance` | `<+>` | `VECTOR_DISTANCE(.., MANHATTAN)` | - | - | - | - |
+| `dimensionCount` | `vector_dims` | `VECTOR_DIMENSION_COUNT` | `VECTORPROPERTY(.., 'Dimensions')` | `LENGTH(..) DIV 4` | `VECTOR_NUM_ELEMENTS` | `ARRAY_LENGTH` |
+| `l2Norm` | `vector_norm` | `VECTOR_NORM` | `VECTOR_NORM(.., 'norm2')` | - | `SQRT(DOT_PRODUCT(v, v))` | `SQRT(ARRAY_INNER_PRODUCT(v, v))` |
 
 A `-` means the database has no such function, so the query fails.
 SingleStore has no cosine distance function, so `cosineDistance` divides the dot
@@ -92,6 +93,11 @@ The Db2 driver cannot send vector parameters, so `DB2VectorType` sends each
 vector as text wrapped in `VECTOR(?, n, FLOAT32)`. SingleStore rejects untyped
 binary vectors, so `SingleStoreVectorType` casts each one with `? :> VECTOR(n)`. SQL Server needs the
 `mssql-jdbc` driver, which provides `microsoft.sql.Vector`.
+
+DuckDB stores vectors in fixed-size `FLOAT[n]` columns. The driver sends arrays
+as variable-size lists, so `DuckDBVectorType` casts each parameter with
+`CAST(CAST(? AS FLOAT[]) AS FLOAT[n])`. Code generation does not recognize `FLOAT[n]` columns as
+vectors, so declare the `VectorPath` in your query type yourself.
 
 ### Code Generation
 

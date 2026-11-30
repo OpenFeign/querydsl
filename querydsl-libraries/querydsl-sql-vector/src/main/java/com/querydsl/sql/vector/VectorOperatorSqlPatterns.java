@@ -113,4 +113,18 @@ public final class VectorOperatorSqlPatterns {
     operatorTemplates.put(VectorOps.L2_NORM, "sqrt(dot_product({0}, {0}))");
     return operatorTemplates;
   }
+
+  /** DuckDB has no Manhattan distance, so {@link VectorOps#L1_DISTANCE} is missing */
+  public static Map<Operator, String> createDuckDBOperatorTemplates() {
+    Map<Operator, String> operatorTemplates = new HashMap<>();
+    operatorTemplates.put(VectorOps.L2_DISTANCE, "array_distance({0}, {1})");
+    operatorTemplates.put(VectorOps.L2_SQUARED_DISTANCE, "power(array_distance({0}, {1}), 2)");
+    operatorTemplates.put(VectorOps.COSINE_DISTANCE, "array_cosine_distance({0}, {1})");
+    operatorTemplates.put(VectorOps.INNER_PRODUCT, "array_inner_product({0}, {1})");
+    operatorTemplates.put(
+        VectorOps.NEGATIVE_INNER_PRODUCT, "array_negative_inner_product({0}, {1})");
+    operatorTemplates.put(VectorOps.DIMENSION_COUNT, "array_length({0})");
+    operatorTemplates.put(VectorOps.L2_NORM, "sqrt(array_inner_product({0}, {0}))");
+    return operatorTemplates;
+  }
 }
