@@ -13,6 +13,7 @@
  */
 package fluentq.sql.spatial;
 
+import com.google.auto.service.AutoService;
 import fluentq.spatial.GeometryExpression;
 import fluentq.spatial.SpatialOps;
 import fluentq.sql.CockroachDBTemplates;
@@ -32,6 +33,7 @@ import fluentq.sql.types.StringAsObjectType;
 import java.util.function.Consumer;
 
 /** Adds the {@link SpatialOps} patterns and the geometry types to the supported dialects. */
+@AutoService(SQLTemplatesExtension.class)
 public final class SpatialTemplatesExtension implements SQLTemplatesExtension {
 
   @Override

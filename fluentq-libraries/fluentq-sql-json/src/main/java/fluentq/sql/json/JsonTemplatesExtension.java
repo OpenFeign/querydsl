@@ -13,6 +13,7 @@
  */
 package fluentq.sql.json;
 
+import com.google.auto.service.AutoService;
 import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.H2Templates;
 import fluentq.sql.MariaDBTemplates;
@@ -26,6 +27,7 @@ import fluentq.sql.SingleStoreTemplates;
 import fluentq.sql.json.types.JsonNodeType;
 
 /** Adds the {@link JsonOps} patterns and the {@code JsonNode} type to the supported dialects. */
+@AutoService(SQLTemplatesExtension.class)
 public final class JsonTemplatesExtension implements SQLTemplatesExtension {
 
   @Override

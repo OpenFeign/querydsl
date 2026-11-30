@@ -14,6 +14,7 @@
 package fluentq.sql;
 
 import java.util.List;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -44,6 +45,12 @@ public final class SQLDialects {
         SingleStoreTemplates.builder(),
         TeradataTemplates.builder(),
         TursoTemplates.builder());
+  }
+
+  public static List<String> findRegisteredServiceClassNames(Class<?> service) {
+    return ServiceLoader.load(service).stream()
+        .map(provider -> provider.type().getName())
+        .collect(Collectors.toList());
   }
 
   public static Set<Class<?>> findDialectsContributedBy(

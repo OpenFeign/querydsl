@@ -27,7 +27,7 @@ This helper script will:
 
 ### SQL templates removed on 8.x
 
-On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered in `META-INF/services`), so their dialect-specific templates no longer exist. A master change to one of them goes into the matching `registry.registerDialect(...)` entry of the module's extension:
+On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered with `@AutoService`, which writes the `META-INF/services` file at compile time), so their dialect-specific templates no longer exist. A master change to one of them goes into the matching `registry.registerDialect(...)` entry of the module's extension:
 
 | master class | 8.x target |
 |:-------------|:-----------|

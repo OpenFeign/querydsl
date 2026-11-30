@@ -14,9 +14,11 @@
 package fluentq.sql.json;
 
 import static fluentq.sql.SQLDialects.findDialectsContributedBy;
+import static fluentq.sql.SQLDialects.findRegisteredServiceClassNames;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import fluentq.codegen.Extension;
 import fluentq.sql.Configuration;
 import fluentq.sql.H2Templates;
 import fluentq.sql.MariaDBTemplates;
@@ -24,6 +26,7 @@ import fluentq.sql.MySQLTemplates;
 import fluentq.sql.OracleTemplates;
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLServer2012Templates;
+import fluentq.sql.SQLTemplatesExtension;
 import fluentq.sql.SQLiteTemplates;
 import fluentq.sql.json.types.JsonNodeType;
 import org.junit.jupiter.api.Test;
@@ -44,6 +47,14 @@ class JsonTemplatesExtensionTest {
             PostgreSQLTemplates.class,
             SQLServer2012Templates.class,
             SQLiteTemplates.class);
+  }
+
+  @Test
+  void registersItsServicesWithServiceLoader() {
+    assertThat(findRegisteredServiceClassNames(SQLTemplatesExtension.class))
+        .contains(JsonTemplatesExtension.class.getName());
+    assertThat(findRegisteredServiceClassNames(Extension.class))
+        .contains(JsonSupport.class.getName(), SqlJsonCodegenExtension.class.getName());
   }
 
   @Test

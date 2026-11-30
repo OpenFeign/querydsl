@@ -13,6 +13,7 @@
  */
 package io.github.openfeign.querydsl.sql.json;
 
+import com.google.auto.service.AutoService;
 import com.querydsl.sql.CockroachDBTemplates;
 import com.querydsl.sql.H2Templates;
 import com.querydsl.sql.MariaDBTemplates;
@@ -26,6 +27,7 @@ import com.querydsl.sql.SingleStoreTemplates;
 import io.github.openfeign.querydsl.sql.json.types.JsonNodeType;
 
 /** Adds the {@link JsonOps} patterns and the {@code JsonNode} type to the supported dialects. */
+@AutoService(SQLTemplatesExtension.class)
 @Deprecated
 public final class JsonTemplatesExtension implements SQLTemplatesExtension {
 

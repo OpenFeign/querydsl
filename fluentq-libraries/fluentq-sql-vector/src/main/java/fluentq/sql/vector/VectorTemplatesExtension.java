@@ -23,6 +23,7 @@ import static fluentq.sql.vector.VectorOperatorSqlPatterns.createPGvectorOperato
 import static fluentq.sql.vector.VectorOperatorSqlPatterns.createSQLServerOperatorTemplates;
 import static fluentq.sql.vector.VectorOperatorSqlPatterns.createSingleStoreOperatorTemplates;
 
+import com.google.auto.service.AutoService;
 import fluentq.core.types.Operator;
 import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.DB2Templates;
@@ -40,6 +41,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /** Adds the vector distance patterns and binds the vector types of vector columns. */
+@AutoService(SQLTemplatesExtension.class)
 public final class VectorTemplatesExtension implements SQLTemplatesExtension {
 
   @Override

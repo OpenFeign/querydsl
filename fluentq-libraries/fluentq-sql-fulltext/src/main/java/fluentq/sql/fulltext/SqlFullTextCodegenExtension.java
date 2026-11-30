@@ -13,6 +13,7 @@
  */
 package fluentq.sql.fulltext;
 
+import com.google.auto.service.AutoService;
 import fluentq.codegen.AbstractModule;
 import fluentq.codegen.CodegenModule;
 import fluentq.codegen.Extension;
@@ -31,6 +32,7 @@ import java.util.Set;
  * TsVectorPath} and adds the full-text indexes of MySQL, MariaDB, SQL Server and SQLite FTS5 tables
  * to the query types in SQL code generation
  */
+@AutoService(Extension.class)
 public final class SqlFullTextCodegenExtension implements Extension {
 
   @SuppressWarnings("unchecked")

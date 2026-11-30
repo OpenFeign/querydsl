@@ -14,13 +14,16 @@
 package fluentq.sql.fulltext;
 
 import static fluentq.sql.SQLDialects.findDialectsContributedBy;
+import static fluentq.sql.SQLDialects.findRegisteredServiceClassNames;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fluentq.codegen.Extension;
 import fluentq.sql.Configuration;
 import fluentq.sql.MariaDBTemplates;
 import fluentq.sql.MySQLTemplates;
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLServer2012Templates;
+import fluentq.sql.SQLTemplatesExtension;
 import fluentq.sql.SQLiteTemplates;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
@@ -41,6 +44,14 @@ class FullTextTemplatesExtensionTest {
             PostgreSQLTemplates.class,
             SQLServer2012Templates.class,
             SQLiteTemplates.class);
+  }
+
+  @Test
+  void registersItsServicesWithServiceLoader() {
+    assertThat(findRegisteredServiceClassNames(SQLTemplatesExtension.class))
+        .contains(FullTextTemplatesExtension.class.getName());
+    assertThat(findRegisteredServiceClassNames(Extension.class))
+        .contains(SqlFullTextCodegenExtension.class.getName());
   }
 
   @Test

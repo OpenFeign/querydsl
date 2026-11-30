@@ -13,6 +13,7 @@
  */
 package fluentq.sql.spatial;
 
+import com.google.auto.service.AutoService;
 import fluentq.codegen.AbstractModule;
 import fluentq.codegen.Extension;
 import fluentq.sql.Configuration;
@@ -31,6 +32,7 @@ import org.geolatte.geom.Polygon;
  *
  * @author tiwe
  */
+@AutoService(Extension.class)
 public final class SpatialSupport implements Extension {
 
   private static void registerTypes(Configuration configuration) {

@@ -13,6 +13,7 @@
  */
 package com.querydsl.sql.spatial;
 
+import com.google.auto.service.AutoService;
 import com.querydsl.spatial.GeometryExpression;
 import com.querydsl.spatial.SpatialOps;
 import com.querydsl.sql.CockroachDBTemplates;
@@ -32,6 +33,7 @@ import com.querydsl.sql.types.StringAsObjectType;
 import java.util.function.Consumer;
 
 /** Adds the {@link SpatialOps} patterns and the geometry types to the supported dialects. */
+@AutoService(SQLTemplatesExtension.class)
 @Deprecated
 public final class SpatialTemplatesExtension implements SQLTemplatesExtension {
 

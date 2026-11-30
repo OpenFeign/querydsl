@@ -1,9 +1,11 @@
 package fluentq.sql.spatial;
 
 import static fluentq.sql.SQLDialects.findDialectsContributedBy;
+import static fluentq.sql.SQLDialects.findRegisteredServiceClassNames;
 import static fluentq.sql.spatial.SpatialDialects.buildWithOnlySpatialExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import fluentq.codegen.Extension;
 import fluentq.core.types.Operator;
 import fluentq.spatial.SpatialOps;
 import fluentq.sql.Configuration;
@@ -16,6 +18,7 @@ import fluentq.sql.SQLServer2008Templates;
 import fluentq.sql.SQLServer2012Templates;
 import fluentq.sql.SQLServerTemplates;
 import fluentq.sql.SQLTemplates;
+import fluentq.sql.SQLTemplatesExtension;
 import fluentq.sql.SchemaAndTable;
 import fluentq.sql.TeradataTemplates;
 import org.geolatte.geom.Geometry;
@@ -45,6 +48,14 @@ class SpatialTemplatesExtensionTest {
             SQLServer2012Templates.class,
             SQLServerTemplates.class,
             TeradataTemplates.class);
+  }
+
+  @Test
+  void registersItsServicesWithServiceLoader() {
+    assertThat(findRegisteredServiceClassNames(SQLTemplatesExtension.class))
+        .contains("fluentq.sql.spatial.SpatialTemplatesExtension");
+    assertThat(findRegisteredServiceClassNames(Extension.class))
+        .contains("fluentq.sql.spatial.SpatialSupport", "fluentq.spatial.apt.SpatialSupport");
   }
 
   @Test

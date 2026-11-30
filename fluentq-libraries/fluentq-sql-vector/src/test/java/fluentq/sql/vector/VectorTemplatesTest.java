@@ -14,10 +14,12 @@
 package fluentq.sql.vector;
 
 import static fluentq.sql.SQLDialects.findDialectsContributedBy;
+import static fluentq.sql.SQLDialects.findRegisteredServiceClassNames;
 import static fluentq.sql.vector.VectorDialects.createVectorOnlyConfiguration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import fluentq.codegen.Extension;
 import fluentq.core.types.dsl.NumberExpression;
 import fluentq.spatial.SpatialOps;
 import fluentq.sql.CockroachDBTemplates;
@@ -30,8 +32,10 @@ import fluentq.sql.OracleTemplates;
 import fluentq.sql.PostgreSQLTemplates;
 import fluentq.sql.SQLQuery;
 import fluentq.sql.SQLServer2012Templates;
+import fluentq.sql.SQLTemplatesExtension;
 import fluentq.sql.SingleStoreTemplates;
 import fluentq.vector.VectorOps;
+import fluentq.vector.apt.FloatArrayVectorPathExtension;
 import org.junit.jupiter.api.Test;
 
 class VectorTemplatesTest {
@@ -56,6 +60,16 @@ class VectorTemplatesTest {
             PostgreSQLTemplates.class,
             SQLServer2012Templates.class,
             SingleStoreTemplates.class);
+  }
+
+  @Test
+  void registersItsServicesWithServiceLoader() {
+    assertThat(findRegisteredServiceClassNames(SQLTemplatesExtension.class))
+        .contains(VectorTemplatesExtension.class.getName());
+    assertThat(findRegisteredServiceClassNames(Extension.class))
+        .contains(
+            SqlVectorCodegenExtension.class.getName(),
+            FloatArrayVectorPathExtension.class.getName());
   }
 
   @Test

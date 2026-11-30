@@ -13,6 +13,7 @@
  */
 package fluentq.sql.fulltext;
 
+import com.google.auto.service.AutoService;
 import fluentq.sql.CockroachDBTemplates;
 import fluentq.sql.MariaDBTemplates;
 import fluentq.sql.MySQLTemplates;
@@ -25,6 +26,7 @@ import fluentq.sql.SingleStoreTemplates;
 /**
  * Adds the {@link FullTextOps} patterns and the {@code tsvector} type to the supported dialects.
  */
+@AutoService(SQLTemplatesExtension.class)
 public final class FullTextTemplatesExtension implements SQLTemplatesExtension {
 
   @Override

@@ -14,6 +14,7 @@
 package fluentq.sql.json;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.google.auto.service.AutoService;
 import fluentq.codegen.AbstractModule;
 import fluentq.codegen.CodegenModule;
 import fluentq.codegen.Extension;
@@ -24,6 +25,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** {@code SqlJsonCodegenExtension} maps json and jsonb columns to {@link JsonPath} */
+@AutoService(Extension.class)
 public final class SqlJsonCodegenExtension implements Extension {
 
   @Override
