@@ -18,6 +18,9 @@ Vectors are mapped to `float[]` and exposed as `VectorPath` in query types.
 | SQL Server 2025 | `SQLServerVectorTemplates` | yes, except `l1Distance` |
 | MariaDB 11.7+ | `MariaDBVectorTemplates` | `l2Distance` and `cosineDistance` only |
 
+Lucene 10 indexes use `LuceneExpressions.knn` instead of these distance methods. See
+[Vector search]({{ site.baseurl }}/tutorials/lucene#vector-search) in the Lucene tutorial.
+
 ## Operations
 
 | Method | pgvector | Oracle and Db2 | SQL Server | MariaDB |

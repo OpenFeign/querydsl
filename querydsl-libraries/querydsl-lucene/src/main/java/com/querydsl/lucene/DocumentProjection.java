@@ -38,6 +38,7 @@ final class DocumentProjection<T> implements Function<Document, T> {
   }
 
   private static Path<?> requirePath(Expression<?> projectionArg) {
+    LuceneSerializer.rejectVectorDistance(projectionArg);
     if (projectionArg instanceof Path<?> path) {
       return path;
     }
@@ -67,6 +68,9 @@ final class DocumentProjection<T> implements Function<Document, T> {
     }
     if (type == String.class) {
       return indexableField.stringValue();
+    }
+    if (type == float[].class) {
+      return DefaultFieldMapper.toVector(indexableField);
     }
     var number = indexableField.numericValue();
     if (number != null && Number.class.isAssignableFrom(type)) {
