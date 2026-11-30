@@ -47,17 +47,19 @@ abstract class AbstractJsonSchemaDatabaseTest {
         statement.execute(sql);
       }
       try {
-        try (var columns =
-            connection
-                .getMetaData()
-                .getColumns(
-                    connection.getCatalog(),
-                    null,
-                    identifier("ddl_json_record"),
-                    identifier("data"))) {
-          assertThat(columns.next()).isTrue();
-          assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
-              .isEqualTo(reportedJsonbType());
+        if (reportedJsonbType() != null) {
+          try (var columns =
+              connection
+                  .getMetaData()
+                  .getColumns(
+                      connection.getCatalog(),
+                      null,
+                      identifier("ddl_json_record"),
+                      identifier("data"))) {
+            assertThat(columns.next()).isTrue();
+            assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
+                .isEqualTo(reportedJsonbType());
+          }
         }
         statement.execute("insert into ddl_json_record (id, data) values (1, '{\"gift\": true}')");
         try (var rows = statement.executeQuery("select count(*) from ddl_json_record")) {

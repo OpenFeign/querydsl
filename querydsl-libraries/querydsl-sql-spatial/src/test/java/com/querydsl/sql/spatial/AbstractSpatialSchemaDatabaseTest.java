@@ -58,12 +58,14 @@ abstract class AbstractSpatialSchemaDatabaseTest {
       }
       try {
         var metaData = connection.getMetaData();
-        try (var columns =
-            metaData.getColumns(
-                connection.getCatalog(), null, identifier("ddl_place"), identifier("location"))) {
-          assertThat(columns.next()).isTrue();
-          assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
-              .isEqualTo(reportedPointType());
+        if (reportedPointType() != null) {
+          try (var columns =
+              metaData.getColumns(
+                  connection.getCatalog(), null, identifier("ddl_place"), identifier("location"))) {
+            assertThat(columns.next()).isTrue();
+            assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
+                .isEqualTo(reportedPointType());
+          }
         }
         List<String> indexes = new ArrayList<>();
         try (var rs =

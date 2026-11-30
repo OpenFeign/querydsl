@@ -44,6 +44,8 @@ public interface DdlDialect {
 
   DdlDialect DB2 = new DB2DdlDialect();
 
+  DdlDialect COCKROACHDB = new CockroachDBDdlDialect();
+
   static List<DdlDialect> values() {
     return List.of(
         POSTGRESQL,
@@ -57,7 +59,8 @@ public interface DdlDialect {
         DUCKDB,
         SQLSERVER,
         ORACLE,
-        DB2);
+        DB2,
+        COCKROACHDB);
   }
 
   static DdlDialect named(String name) {

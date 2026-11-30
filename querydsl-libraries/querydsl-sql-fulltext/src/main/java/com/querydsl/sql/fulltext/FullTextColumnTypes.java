@@ -57,7 +57,7 @@ public final class FullTextColumnTypes {
 
     @Override
     public String ddlType(DdlDialect dialect) {
-      if (dialect.name().equals("POSTGRESQL")) {
+      if (dialect.name().equals("POSTGRESQL") || dialect.name().equals("COCKROACHDB")) {
         return "tsvector";
       }
       throw new UnsupportedDdlException(dialect, "tsvector columns");

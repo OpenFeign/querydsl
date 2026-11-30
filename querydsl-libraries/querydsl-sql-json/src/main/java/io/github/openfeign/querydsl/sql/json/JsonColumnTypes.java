@@ -59,6 +59,7 @@ public final class JsonColumnTypes {
     public String ddlType(DdlDialect dialect) {
       return switch (dialect.name()) {
         case "POSTGRESQL" -> binary ? "jsonb" : "json";
+        case "COCKROACHDB" -> "jsonb";
         case "MYSQL", "MARIADB", "H2", "DUCKDB", "SQLSERVER", "ORACLE" -> "json";
         case "SQLITE", "TURSO" -> "text";
         default -> throw new UnsupportedDdlException(dialect, "json columns");

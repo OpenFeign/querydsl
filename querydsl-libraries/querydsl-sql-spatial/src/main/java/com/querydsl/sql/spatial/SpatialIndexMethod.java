@@ -24,7 +24,7 @@ public enum SpatialIndexMethod implements IndexMethod {
   @Override
   public String kind(DdlDialect dialect) {
     return switch (dialect.name()) {
-      case "POSTGRESQL" -> "";
+      case "POSTGRESQL", "COCKROACHDB" -> "";
       case "MYSQL", "MARIADB", "H2" -> "spatial";
       default -> throw new UnsupportedDdlException(dialect, "spatial indexes");
     };
@@ -32,6 +32,9 @@ public enum SpatialIndexMethod implements IndexMethod {
 
   @Override
   public String using(DdlDialect dialect) {
-    return dialect.name().equals("POSTGRESQL") ? "gist" : "";
+    return switch (dialect.name()) {
+      case "POSTGRESQL", "COCKROACHDB" -> "gist";
+      default -> "";
+    };
   }
 }

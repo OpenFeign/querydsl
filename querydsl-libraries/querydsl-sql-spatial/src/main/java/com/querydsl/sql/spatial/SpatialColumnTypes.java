@@ -102,7 +102,7 @@ public final class SpatialColumnTypes {
     public String ddlType(DdlDialect dialect) {
       var name = shape.name().toLowerCase(Locale.ROOT);
       return switch (dialect.name()) {
-        case "POSTGRESQL" -> {
+        case "POSTGRESQL", "COCKROACHDB" -> {
           if (srid > 0) {
             yield "geometry(" + shape.postgis + ", " + srid + ")";
           }

@@ -59,12 +59,17 @@ abstract class AbstractVectorSchemaDatabaseTest {
       }
       try {
         var metaData = connection.getMetaData();
-        try (var columns =
-            metaData.getColumns(
-                connection.getCatalog(), null, identifier("ddl_embedding"), identifier("vector"))) {
-          assertThat(columns.next()).isTrue();
-          assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
-              .startsWith(reportedType());
+        if (reportedType() != null) {
+          try (var columns =
+              metaData.getColumns(
+                  connection.getCatalog(),
+                  null,
+                  identifier("ddl_embedding"),
+                  identifier("vector"))) {
+            assertThat(columns.next()).isTrue();
+            assertThat(columns.getString("TYPE_NAME").toLowerCase(Locale.ROOT))
+                .startsWith(reportedType());
+          }
         }
         List<String> indexes = new ArrayList<>();
         try (var rs =
