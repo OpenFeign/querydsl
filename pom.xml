@@ -112,7 +112,7 @@
     <mysql.version>26.10.0</mysql.version>
     <mariadb.version>4.0.0</mariadb.version>
     <singlestore.version>1.2.12</singlestore.version>
-    <mssql.version>13.6.2.jre11</mssql.version>
+    <mssql.version>13.6.3.jre11</mssql.version>
     <cubrid.version>9.3.9.0002</cubrid.version>
     <sqlite.version>3.54.1.0</sqlite.version>
     <turso.version>0.8.3</turso.version>
