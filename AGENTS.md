@@ -25,6 +25,21 @@ This helper script will:
 4. Apply the translated diff to your current working tree.
 5. Automatically run the wrapper generator script `scripts/generate-compat-wrappers.py` to regenerate the backwards-compatibility layer.
 
+## Porting master changes after the split
+
+On 8.x the stateless parts of the SQL query, clause and factory hierarchies are interfaces with default methods, shared by JDBC and R2DBC. Master keeps the old class layout, so some master files no longer map one-to-one onto 8.x files. `scripts/split-map.json` is the porting map: for each affected master file it lists the 8.x destination files and a porting note.
+
+The dialect leaf queries extend `AbstractSQLQuery` / `AbstractR2DBCQuery` directly and implement their dialect's `*CommonQuery` interface. If you make a new method for a specific dialect that only adds flags, put it on that dialect's `*CommonQuery` interface. If the method needs state or changes the result type `T`, put it in the leaf class.
+
+`scripts/apply-upstream-patch.py` reads `scripts/split-map.json`:
+
+- It applies the files that are not in the map first, in one step. If that fails, the script exits with status 1 and the working tree is untouched.
+- The script does not apply hunks of files marked `manual`. It prints `PORT MANUALLY: <master path>` with the 8.x destination files. It writes the translated hunks to a `*.manual.patch` file.
+- Files marked `check` are applied with `git apply --reject`. Files marked `move` are applied the same way, to their destination file. If a file has rejected hunks, it is reported as `PORT MANUALLY` with its `.rej` file. If a file applies cleanly, it is reported as `CHECK`.
+- If anything needs a manual port, the script exits with status 2. It does not regenerate the compat layer. Port the flagged hunks, delete the `.rej` files, and then run `python3 scripts/generate-compat-wrappers.py`.
+
+Every PR that moves more methods into these interfaces must update `scripts/split-map.json`.
+
 ## Build and Verification Commands
 
 ### Essential Build Commands

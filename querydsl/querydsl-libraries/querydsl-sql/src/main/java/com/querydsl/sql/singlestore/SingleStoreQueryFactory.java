@@ -14,17 +14,20 @@
 package com.querydsl.sql.singlestore;
 
 import com.querydsl.sql.Configuration;
+import com.querydsl.sql.RelationalPath;
 import com.querydsl.sql.SQLQueryFactory;
 import com.querydsl.sql.SQLTemplates;
 import com.querydsl.sql.SingleStoreTemplates;
+import com.querydsl.sql.dml.SQLInsertClause;
 import com.querydsl.sql.mysql.MySQLCompatibleQueryFactory;
+import com.querydsl.sql.mysql.MySQLReplaceClause;
 import java.sql.Connection;
 import java.util.function.Supplier;
 
 /** SingleStore specific implementation of SQLQueryFactory */
 @Deprecated
 public class SingleStoreQueryFactory extends SQLQueryFactory
-    implements MySQLCompatibleQueryFactory {
+    implements MySQLCompatibleQueryFactory<SQLInsertClause> {
 
   public SingleStoreQueryFactory(Configuration configuration, Supplier<Connection> connection) {
     super(configuration, connection);
@@ -36,5 +39,9 @@ public class SingleStoreQueryFactory extends SQLQueryFactory
 
   public SingleStoreQueryFactory(SQLTemplates templates, Supplier<Connection> connection) {
     this(new Configuration(templates), connection);
+  }
+
+  public MySQLReplaceClause replace(RelationalPath<?> entity) {
+    return new MySQLReplaceClause(getConnection(), configuration, entity);
   }
 }

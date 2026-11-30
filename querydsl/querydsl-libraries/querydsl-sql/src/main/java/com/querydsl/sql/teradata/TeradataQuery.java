@@ -20,6 +20,7 @@ import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Predicate;
+import com.querydsl.sql.AbstractSQLQuery;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.SQLOps;
 import com.querydsl.sql.SQLTemplates;
@@ -36,7 +37,7 @@ import java.util.function.Supplier;
  * @author tiwe
  */
 @Deprecated
-public class TeradataQuery<T> extends AbstractTeradataQuery<T, TeradataQuery<T>> {
+public class TeradataQuery<T> extends AbstractSQLQuery<T, TeradataQuery<T>> {
 
   public TeradataQuery(Connection conn) {
     this(conn, new Configuration(TeradataTemplates.DEFAULT), new DefaultQueryMetadata());

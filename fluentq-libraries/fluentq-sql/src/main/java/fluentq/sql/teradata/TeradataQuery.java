@@ -20,6 +20,7 @@ import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
 import fluentq.core.types.ExpressionUtils;
 import fluentq.core.types.Predicate;
+import fluentq.sql.AbstractSQLQuery;
 import fluentq.sql.Configuration;
 import fluentq.sql.SQLOps;
 import fluentq.sql.SQLTemplates;
@@ -35,7 +36,7 @@ import java.util.function.Supplier;
  * @param <T> result type
  * @author tiwe
  */
-public class TeradataQuery<T> extends AbstractTeradataQuery<T, TeradataQuery<T>> {
+public class TeradataQuery<T> extends AbstractSQLQuery<T, TeradataQuery<T>> {
 
   public TeradataQuery(Connection conn) {
     this(conn, new Configuration(TeradataTemplates.DEFAULT), new DefaultQueryMetadata());

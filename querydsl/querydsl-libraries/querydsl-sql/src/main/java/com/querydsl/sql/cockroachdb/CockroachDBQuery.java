@@ -21,10 +21,11 @@ import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.sql.AbstractSQLQuery;
 import com.querydsl.sql.CockroachDBTemplates;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.SQLTemplates;
-import com.querydsl.sql.postgresql.AbstractPostgreSQLQuery;
+import com.querydsl.sql.postgresql.PostgreSQLCommonQuery;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.function.Supplier;
@@ -35,7 +36,8 @@ import java.util.function.Supplier;
  * @param <T> the result type
  */
 @Deprecated
-public class CockroachDBQuery<T> extends AbstractPostgreSQLQuery<T, CockroachDBQuery<T>> {
+public class CockroachDBQuery<T> extends AbstractSQLQuery<T, CockroachDBQuery<T>>
+    implements PostgreSQLCommonQuery<CockroachDBQuery<T>> {
 
   private static final String AS_OF_SYSTEM_TIME_CLAUSE = "\nas of system time {0s}";
 

@@ -36,6 +36,7 @@ import fluentq.sql.ColumnMetadata;
 import fluentq.sql.RelationalPath;
 import fluentq.sql.SQLBindings;
 import fluentq.sql.dml.DefaultMapper;
+import fluentq.sql.dml.FlaggedClause;
 import fluentq.sql.dml.Mapper;
 import io.r2dbc.spi.Batch;
 import io.r2dbc.spi.Connection;
@@ -61,7 +62,7 @@ import reactor.core.publisher.Mono;
  * @author mc_fish
  */
 public abstract class AbstractR2DBCInsertClause<C extends AbstractR2DBCInsertClause<C>>
-    extends AbstractR2DBCClause<C> implements ReactiveInsertClause<C> {
+    extends AbstractR2DBCClause<C> implements ReactiveInsertClause<C>, FlaggedClause<C> {
 
   protected static final Logger logger =
       Logger.getLogger(AbstractR2DBCInsertClause.class.getName());

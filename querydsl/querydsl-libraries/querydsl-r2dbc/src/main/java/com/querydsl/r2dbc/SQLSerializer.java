@@ -13,6 +13,8 @@
  */
 package com.querydsl.r2dbc;
 
+import static com.querydsl.sql.SQLTemplates.RECURSIVE;
+
 import com.querydsl.core.JoinExpression;
 import com.querydsl.core.JoinFlag;
 import com.querydsl.core.QueryFlag;
@@ -285,7 +287,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       var recursive = false;
       for (QueryFlag flag : flags) {
         if (flag.getPosition() == Position.WITH) {
-          if (flag.getFlag() == SQLTemplates.RECURSIVE) {
+          if (flag.getFlag() == RECURSIVE || flag.getFlag() == SQLTemplates.RECURSIVE) {
             recursive = true;
             continue;
           }
@@ -740,7 +742,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       var recursive = false;
       for (QueryFlag flag : flags) {
         if (flag.getPosition() == Position.WITH) {
-          if (flag.getFlag() == SQLTemplates.RECURSIVE) {
+          if (flag.getFlag() == RECURSIVE || flag.getFlag() == SQLTemplates.RECURSIVE) {
             recursive = true;
             continue;
           }

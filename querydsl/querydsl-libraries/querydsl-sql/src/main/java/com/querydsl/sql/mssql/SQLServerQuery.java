@@ -17,6 +17,7 @@ import com.querydsl.core.DefaultQueryMetadata;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
+import com.querydsl.sql.AbstractSQLQuery;
 import com.querydsl.sql.Configuration;
 import com.querydsl.sql.SQLServerTemplates;
 import com.querydsl.sql.SQLTemplates;
@@ -32,7 +33,8 @@ import java.util.function.Supplier;
  * @author tiwe
  */
 @Deprecated
-public class SQLServerQuery<T> extends AbstractSQLServerQuery<T, SQLServerQuery<T>> {
+public class SQLServerQuery<T> extends AbstractSQLQuery<T, SQLServerQuery<T>>
+    implements SQLServerCommonQuery<SQLServerQuery<T>> {
 
   public SQLServerQuery(Connection conn) {
     this(conn, SQLServerTemplates.DEFAULT, new DefaultQueryMetadata());

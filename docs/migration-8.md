@@ -111,6 +111,22 @@ EclipseLink 6. Stay on 7.x for Jakarta Persistence 3.2 and Hibernate ORM 7. See
 * The protected `lockModes` map on `AbstractHibernateQuery` is replaced by a single `lockMode`
   field.
 
+### SQL and R2DBC dialect queries
+
+Dialect features are interfaces with default methods, shared by the JDBC and R2DBC queries:
+`MySQLCommonQuery`, `PostgreSQLCommonQuery`, `OracleCommonQuery`, `SQLServerCommonQuery`,
+`RowLockingQuery`, `SQLJoinableQuery`.
+
+* `AbstractMySQLQuery`, `AbstractPostgreSQLQuery`, `AbstractOracleQuery`,
+  `AbstractSQLServerQuery`, `AbstractTeradataQuery`, `AbstractR2DBCMySQLQuery`,
+  `AbstractR2DBCPostgreQuery` and `AbstractR2DBCSQLServerQuery` are removed. Custom dialect
+  queries extend `AbstractSQLQuery` or `AbstractR2DBCQuery` and implement the dialect's
+  `*CommonQuery` interface.
+* R2DBC uses `SQLServerTableHints` from the `sql.mssql` package; the `r2dbc.mssql` copy is
+  removed.
+* `MySQLCompatibleQueryFactory` is generic over its insert clause, and `replace()` is declared
+  on `MySQLQueryFactory` and `SingleStoreQueryFactory` instead.
+
 ---
 
 ## Automated Migration with OpenRewrite

@@ -21,6 +21,7 @@ import fluentq.sql.Configuration;
 import fluentq.sql.MySQLTemplates;
 import fluentq.sql.RelationalPath;
 import fluentq.sql.SQLTemplates;
+import fluentq.sql.dml.SQLInsertClause;
 import java.sql.Connection;
 import java.util.function.Supplier;
 
@@ -30,7 +31,7 @@ import java.util.function.Supplier;
  * @author tiwe
  */
 public class MySQLQueryFactory extends AbstractSQLQueryFactory<MySQLQuery<?>>
-    implements MySQLCompatibleQueryFactory {
+    implements MySQLCompatibleQueryFactory<SQLInsertClause> {
 
   public MySQLQueryFactory(Configuration configuration, Supplier<Connection> connection) {
     super(configuration, connection);
@@ -47,6 +48,10 @@ public class MySQLQueryFactory extends AbstractSQLQueryFactory<MySQLQuery<?>>
   @Override
   public MySQLQuery<?> query() {
     return new MySQLQuery<Void>(connection, configuration);
+  }
+
+  public MySQLReplaceClause replace(RelationalPath<?> entity) {
+    return new MySQLReplaceClause(getConnection(), configuration, entity);
   }
 
   @Override
