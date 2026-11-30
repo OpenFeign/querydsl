@@ -54,6 +54,8 @@ public class PostgreSQLTemplates extends SQLTemplates {
     setSupportsUnquotedReservedWordsAsIdentifier(true);
 
     setForShareSupported(true);
+    setOnConflictSupported(true);
+    setOnConflictOnConstraintSupported(true);
 
     setPrecedence(Precedence.COMPARISON - 3, Ops.IS_NULL, Ops.IS_NOT_NULL);
     setPrecedence(Precedence.COMPARISON - 2, Ops.CONCAT, Ops.MATCHES);

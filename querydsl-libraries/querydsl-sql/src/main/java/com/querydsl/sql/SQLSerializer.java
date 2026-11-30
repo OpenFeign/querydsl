@@ -43,6 +43,7 @@ import com.querydsl.core.util.CollectionUtils;
 import com.querydsl.core.util.StringUtils;
 import com.querydsl.sql.dml.SQLInsertBatch;
 import com.querydsl.sql.dml.SQLMergeUsingCase;
+import com.querydsl.sql.dml.SQLOnConflict;
 import com.querydsl.sql.types.Null;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -103,6 +104,8 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
   protected boolean inSubquery = false;
 
   protected boolean useLiterals = false;
+
+  @Nullable private SQLOnConflict<?> onConflict;
 
   public SQLSerializer(Configuration conf) {
     this(conf, false);
@@ -692,18 +695,20 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       List<Expression<?>> values,
       @Nullable SubQueryExpression<?> subQuery) {
     this.entity = entity;
+    checkOnConflictSupported();
     templates.serializeInsert(metadata, entity, columns, values, subQuery, this);
   }
 
   public void serializeInsert(
       QueryMetadata metadata, RelationalPath<?> entity, List<SQLInsertBatch> batches) {
     this.entity = entity;
+    checkOnConflictSupported();
     templates.serializeInsert(metadata, entity, batches, this);
   }
 
   protected void serializeForInsert(
       QueryMetadata metadata, RelationalPath<?> entity, List<SQLInsertBatch> batches) {
-    serializeForInsert(
+    serializeInsertRow(
         metadata, entity, batches.get(0).getColumns(), batches.get(0).getValues(), null);
     for (var i = 1; i < batches.size(); i++) {
       append(COMMA);
@@ -711,9 +716,87 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       handle(COMMA, batches.get(i).getValues());
       append(")");
     }
+    serializeOnConflict();
   }
 
   protected void serializeForInsert(
+      QueryMetadata metadata,
+      RelationalPath<?> entity,
+      List<Path<?>> columns,
+      List<Expression<?>> values,
+      @Nullable SubQueryExpression<?> subQuery) {
+    serializeInsertRow(metadata, entity, columns, values, subQuery);
+    serializeOnConflict();
+  }
+
+  private void checkOnConflictSupported() {
+    if (onConflict == null) {
+      return;
+    }
+    var dialect = templates.getClass().getSimpleName();
+    if (!templates.isOnConflictSupported()) {
+      throw new UnsupportedOperationException("ON CONFLICT is not supported by " + dialect);
+    }
+    if (onConflict.getConstraint() != null && !templates.isOnConflictOnConstraintSupported()) {
+      throw new UnsupportedOperationException(
+          "ON CONFLICT ON CONSTRAINT is not supported by " + dialect);
+    }
+    if (onConflict.getAction() == SQLOnConflict.Action.UPDATE
+        && onConflict.getUpdates().isEmpty()) {
+      throw new IllegalStateException("ON CONFLICT DO UPDATE requires at least one set(...)");
+    }
+  }
+
+  protected void serializeOnConflict() {
+    if (onConflict == null) {
+      return;
+    }
+    append("\non conflict");
+    if (onConflict.getConstraint() != null) {
+      append(" on constraint ");
+      append(templates.quoteIdentifier(onConflict.getConstraint()));
+    } else if (!onConflict.getTargetColumns().isEmpty()) {
+      skipParent = true;
+      append(" (");
+      handle(COMMA, onConflict.getTargetColumns());
+      append(")");
+      if (onConflict.getTargetWhere() != null) {
+        var originalUseLiterals = useLiterals;
+        useLiterals = true;
+        append(templates.getWhere());
+        handle(onConflict.getTargetWhere());
+        useLiterals = originalUseLiterals;
+      }
+      skipParent = false;
+    }
+    if (onConflict.getAction() == SQLOnConflict.Action.NOTHING) {
+      append(" do nothing");
+      return;
+    }
+    append(" do update\n");
+    append(templates.getSet());
+    var first = true;
+    for (Map.Entry<Path<?>, Expression<?>> update : onConflict.getUpdates().entrySet()) {
+      if (!first) {
+        append(COMMA);
+      }
+      skipParent = true;
+      handle(update.getKey());
+      skipParent = false;
+      append(" = ");
+      if (!useLiterals && update.getValue() instanceof Constant<?>) {
+        constantPaths.add(update.getKey());
+      }
+      handle(update.getValue());
+      first = false;
+    }
+    if (onConflict.getUpdateWhere() != null) {
+      append(templates.getWhere());
+      handle(onConflict.getUpdateWhere());
+    }
+  }
+
+  private void serializeInsertRow(
       QueryMetadata metadata,
       RelationalPath<?> entity,
       List<Path<?>> columns,
@@ -1202,6 +1285,10 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
 
   public void setUseLiterals(boolean useLiterals) {
     this.useLiterals = useLiterals;
+  }
+
+  public void setOnConflict(@Nullable SQLOnConflict<?> onConflict) {
+    this.onConflict = onConflict;
   }
 
   protected void setSkipParent(boolean b) {
