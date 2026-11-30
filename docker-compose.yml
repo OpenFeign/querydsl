@@ -69,6 +69,14 @@ services:
       timeout: 5s
       retries: 30
 
+  singlestore:
+    image: ghcr.io/singlestore-labs/singlestoredb-dev:0.2.92
+    platform: linux/amd64
+    ports:
+      - "3308:3306"
+    environment:
+      - ROOT_PASSWORD=querydsl
+
   oracle:
     image: gvenzl/oracle-free:23.26.4-slim-faststart
     platform: linux/amd64

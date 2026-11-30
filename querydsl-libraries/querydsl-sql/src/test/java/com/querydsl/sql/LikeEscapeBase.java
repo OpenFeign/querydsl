@@ -13,9 +13,11 @@
  */
 package com.querydsl.sql;
 
+import static com.querydsl.core.Target.SINGLESTORE;
 import static com.querydsl.sql.Constants.survey;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.querydsl.core.testutil.ExcludeIn;
 import java.sql.SQLException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +53,7 @@ public abstract class LikeEscapeBase extends AbstractBaseTest {
   }
 
   @Test
+  @ExcludeIn(SINGLESTORE)
   public void like_with_escape() {
     assertThat(query().from(survey).where(survey.name.like("a!%", '!')).fetchCount()).isEqualTo(1);
     assertThat(query().from(survey).where(survey.name.like("a!_", '!')).fetchCount()).isEqualTo(1);
@@ -59,6 +62,7 @@ public abstract class LikeEscapeBase extends AbstractBaseTest {
   }
 
   @Test
+  @ExcludeIn(SINGLESTORE)
   public void like_escaping_conclusion() {
     assertThat(
             query().from(survey).where(survey.name.like("a!%")).fetchCount()
