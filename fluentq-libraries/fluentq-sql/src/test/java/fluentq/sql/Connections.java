@@ -681,7 +681,10 @@ public final class Connections {
 
     // numbers
     dropTable(templates, "NUMBER_TEST");
-    stmt.execute("create table NUMBER_TEST(col1 char(1))");
+    stmt.execute("create table NUMBER_TEST(col1 smallint)");
+
+    dropTable(templates, "DECIMAL_TEST");
+    stmt.execute("create table DECIMAL_TEST(ID int primary key, AMOUNT decimal(12,2))");
 
     // xml
     dropTable(templates, "XML_TEST");

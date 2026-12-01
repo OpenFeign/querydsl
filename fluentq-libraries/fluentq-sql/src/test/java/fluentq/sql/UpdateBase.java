@@ -16,6 +16,7 @@ package fluentq.sql;
 import static fluentq.core.Target.CUBRID;
 import static fluentq.core.Target.DB2;
 import static fluentq.core.Target.DERBY;
+import static fluentq.core.Target.FIREBIRD;
 import static fluentq.core.Target.H2;
 import static fluentq.core.Target.MARIADB;
 import static fluentq.core.Target.MYSQL;
@@ -35,6 +36,7 @@ import fluentq.core.types.dsl.Expressions;
 import fluentq.core.types.dsl.Param;
 import fluentq.sql.domain.QEmployee;
 import fluentq.sql.domain.QSurvey;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
@@ -227,6 +229,28 @@ public abstract class UpdateBase extends AbstractBaseTest {
     update.set(survey1.name, "AA");
     update.where(query().from(employee).where(survey1.id.eq(employee.id)).notExists());
     assertThat(update.execute()).isEqualTo(0);
+  }
+
+  @Test
+  @IncludeIn(FIREBIRD)
+  public void decimal_parameters_keep_scale() {
+    var table = new RelationalPathBase<>(Object.class, "DECIMAL_TEST", null, "DECIMAL_TEST");
+    var id = Expressions.numberPath(Integer.class, table, "ID");
+    var amount = Expressions.numberPath(BigDecimal.class, table, "AMOUNT");
+    delete(table).execute();
+
+    insert(table).set(id, 1).set(amount, new BigDecimal("12.50")).execute();
+    assertThat(query().from(table).select(amount).fetchOne()).isEqualTo(new BigDecimal("12.50"));
+
+    assertThat(
+            update(table)
+                .set(amount, new BigDecimal("7.25"))
+                .where(amount.eq(new BigDecimal("12.50")))
+                .execute())
+        .isEqualTo(1);
+    assertThat(query().from(table).select(amount).fetchOne()).isEqualTo(new BigDecimal("7.25"));
+
+    assertThat(delete(table).where(amount.eq(new BigDecimal("7.25"))).execute()).isEqualTo(1);
   }
 
   @Test
