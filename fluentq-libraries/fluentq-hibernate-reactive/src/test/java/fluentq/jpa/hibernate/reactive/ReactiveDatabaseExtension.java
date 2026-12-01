@@ -45,6 +45,10 @@ class ReactiveDatabaseExtension
 
   private CompletableFuture<Void> transactionFinished;
 
+  Vertx getVertx() {
+    return vertx;
+  }
+
   Mutiny.SessionFactory getSessionFactory() {
     return sessionFactory;
   }

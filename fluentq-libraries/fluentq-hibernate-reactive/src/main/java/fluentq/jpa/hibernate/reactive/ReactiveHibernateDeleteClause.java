@@ -13,7 +13,7 @@
  */
 package fluentq.jpa.hibernate.reactive;
 
-import static fluentq.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+import static fluentq.jpa.hibernate.reactive.ReactiveHibernateExecutor.toMonoOnVertxContext;
 
 import fluentq.core.JoinType;
 import fluentq.core.dml.ReactiveDeleteClause;
@@ -47,7 +47,7 @@ public class ReactiveHibernateDeleteClause
 
   @Override
   public Mono<Long> execute() {
-    return mono(this::executeAsUni);
+    return toMonoOnVertxContext(this::executeAsUni);
   }
 
   @Override
