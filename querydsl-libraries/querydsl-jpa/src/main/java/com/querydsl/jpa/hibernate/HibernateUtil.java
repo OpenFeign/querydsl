@@ -18,6 +18,8 @@ import com.querydsl.core.types.ParamNotSetException;
 import com.querydsl.core.types.dsl.Param;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -87,27 +89,37 @@ public final class HibernateUtil {
       org.hibernate.query.Query<?> query,
       List<Object> constants,
       Map<ParamExpression<?>, Object> params) {
-    for (var i = 0; i < constants.size(); i++) {
-      var val = constants.get(i);
-
-      if (val instanceof Param) {
-        Param<?> param = (Param<?>) val;
-        val = params.get(val);
-        if (val == null) {
-          throw new ParamNotSetException(param);
-        }
-      }
-
-      setValueWithNumberedLabel(query, i + 1, val);
+    var values = resolveConstants(constants, params);
+    for (var i = 0; i < values.size(); i++) {
+      setValueWithNumberedLabel(query, i + 1, values.get(i));
     }
+  }
+
+  public static List<Object> resolveConstants(
+      List<Object> constants, Map<ParamExpression<?>, Object> params) {
+    List<Object> values = new ArrayList<>(constants.size());
+    for (Object constant : constants) {
+      var val = constant instanceof Param<?> param ? requireParam(params, param) : constant;
+      values.add(
+          val instanceof Object[] array && !BUILT_IN.contains(val.getClass())
+              ? Arrays.asList(array)
+              : val);
+    }
+    return values;
+  }
+
+  private static Object requireParam(Map<ParamExpression<?>, Object> params, Param<?> param) {
+    var val = params.get(param);
+    if (val == null) {
+      throw new ParamNotSetException(param);
+    }
+    return val;
   }
 
   private static void setValueWithNumberedLabel(
       org.hibernate.query.Query<?> query, Integer key, Object val) {
     if (val instanceof Collection<?> collection) {
       query.setParameterList(key, collection);
-    } else if (val instanceof Object[] objects && !BUILT_IN.contains(val.getClass())) {
-      query.setParameterList(key, objects);
     } else {
       query.setParameter(key, val);
     }

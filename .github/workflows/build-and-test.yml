@@ -18,7 +18,7 @@ env:
   MAVEN_OPTS: -Xmx3200m
   MVNW_VERBOSE: true
   # Modules that contain database-tagged tests, grouped by the databases they cover.
-  SQL_MODULES: ":querydsl-jpa,:querydsl-r2dbc,:querydsl-sql,:querydsl-sql-spatial,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json,:querydsl-sql-fulltext"
+  SQL_MODULES: ":querydsl-jpa,:querydsl-hibernate-reactive,:querydsl-r2dbc,:querydsl-sql,:querydsl-sql-spatial,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json,:querydsl-sql-fulltext"
   ORACLE_MODULES: ":querydsl-jpa,:querydsl-sql,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json"
 
 jobs:
@@ -214,6 +214,8 @@ jobs:
         run: docker compose up -d --wait --wait-timeout 900 postgresql pgvector || { docker compose logs postgresql pgvector; exit 1; }
       - name: Test PostgreSQL
         run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl ${{ env.SQL_MODULES }} -Dgroups=com.querydsl.core.testutil.PostgreSQL
+      - name: Test PostgreSQL examples
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci,examples -pl :querydsl-example-hibernate-reactive -Dgroups=com.querydsl.core.testutil.PostgreSQL
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()
@@ -411,9 +413,9 @@ jobs:
       - name: Prepare example prerequisites
         run: >
           ./mvnw -B -o install -Deasyjacoco.skip=true -Pquickbuild
-          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-kotlin-codegen,:querydsl-mongodb,:querydsl-r2dbc,:querydsl-sql-json -am
+          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-kotlin-codegen,:querydsl-mongodb,:querydsl-r2dbc,:querydsl-sql-json,:querydsl-hibernate-reactive -am
       - name: Build and test examples
-        run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples
+        run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples -DexcludedGroups=com.querydsl.core.testutil.PostgreSQL
 
   examples-quarkus:
     if: ${{ !github.event.pull_request.draft }}

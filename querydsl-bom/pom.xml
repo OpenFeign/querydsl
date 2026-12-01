@@ -81,6 +81,11 @@
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-hibernate-reactive</artifactId>
+        <version>7.9-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-jpa-codegen</artifactId>
         <version>7.9-SNAPSHOT</version>
       </dependency>
