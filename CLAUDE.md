@@ -87,6 +87,7 @@ cd querydsl-examples/querydsl-example-jpa-spring
   - `fluentq-lucene/`: Apache Lucene 10 queries and index writes (compiled for Java 21)
   - `fluentq-collections/`: In-memory collections querying
   - `fluentq-r2dbc/`: R2DBC reactive database support
+  - `fluentq-hibernate-reactive/`: Hibernate Reactive queries, reusing the fluentq-jpa serializers and mix-ins
   - `fluentq-spatial/`: Spatial/GIS query extensions
   - `fluentq-kotlin/`: Kotlin language support
   - `fluentq-scala/`: Scala language support

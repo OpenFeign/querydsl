@@ -75,6 +75,10 @@ public class JPAQueryMixin<T> extends QueryMixin<T> {
 
   public static final JoinFlag FETCH = new JoinFlag("fetch ");
 
+  public static boolean hasFetchJoin(QueryMetadata metadata) {
+    return metadata.getJoins().stream().anyMatch(join -> join.hasFlag(FETCH));
+  }
+
   public JPAQueryMixin() {
     this(null, new DefaultQueryMetadata());
   }

@@ -33,6 +33,7 @@
     <!-- JPA -->
     <module>fluentq-jpa</module>
     <module>fluentq-jpa-spring</module>
+    <module>fluentq-hibernate-reactive</module>
     <!-- NoSQL -->
     <module>fluentq-mongodb</module>
     <module>fluentq-lucene</module>

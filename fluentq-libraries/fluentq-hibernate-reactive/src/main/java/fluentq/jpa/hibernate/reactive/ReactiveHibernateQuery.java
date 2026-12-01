@@ -1,0 +1,67 @@
+/*
+ * Copyright 2015, The FluentQ Team (http://www.fluentq.com/team)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package fluentq.jpa.hibernate.reactive;
+
+import fluentq.core.DefaultQueryMetadata;
+import fluentq.core.QueryMetadata;
+import fluentq.core.Tuple;
+import fluentq.core.types.Expression;
+import fluentq.jpa.HQLTemplates;
+import fluentq.jpa.JPQLTemplates;
+import org.hibernate.reactive.mutiny.Mutiny;
+
+public class ReactiveHibernateQuery<T>
+    extends AbstractReactiveHibernateQuery<T, ReactiveHibernateQuery<T>> {
+
+  public ReactiveHibernateQuery(Mutiny.SessionFactory sessionFactory) {
+    this(ReactiveSessionProvider.ofSessionFactory(sessionFactory), HQLTemplates.DEFAULT);
+  }
+
+  public ReactiveHibernateQuery(Mutiny.Session session) {
+    this(ReactiveSessionProvider.ofSession(session), HQLTemplates.DEFAULT);
+  }
+
+  public ReactiveHibernateQuery(ReactiveSessionProvider sessionProvider, JPQLTemplates templates) {
+    this(sessionProvider, templates, new DefaultQueryMetadata());
+  }
+
+  public ReactiveHibernateQuery(
+      ReactiveSessionProvider sessionProvider, JPQLTemplates templates, QueryMetadata metadata) {
+    super(sessionProvider, templates, metadata);
+  }
+
+  @Override
+  public ReactiveHibernateQuery<T> clone() {
+    var q =
+        new ReactiveHibernateQuery<T>(getSessionProvider(), getTemplates(), getMetadata().clone());
+    q.clone(this);
+    return q;
+  }
+
+  @Override
+  public <U> ReactiveHibernateQuery<U> select(Expression<U> expr) {
+    queryMixin.setProjection(expr);
+    @SuppressWarnings("unchecked")
+    var newType = (ReactiveHibernateQuery<U>) this;
+    return newType;
+  }
+
+  @Override
+  public ReactiveHibernateQuery<Tuple> select(Expression<?>... exprs) {
+    queryMixin.setProjection(exprs);
+    @SuppressWarnings("unchecked")
+    var newType = (ReactiveHibernateQuery<Tuple>) this;
+    return newType;
+  }
+}

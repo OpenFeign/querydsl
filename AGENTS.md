@@ -40,6 +40,18 @@ The dialect leaf queries extend `AbstractSQLQuery` / `AbstractR2DBCQuery` direct
 
 Every PR that moves more methods into these interfaces must update `scripts/split-map.json`.
 
+### JPA and Hibernate Reactive mix-ins
+
+`fluentq-hibernate-reactive` shares two default-method mix-ins with `fluentq-jpa`, so master's `AbstractReactiveHibernateQuery` delegates do not exist on 8.x:
+
+| master | 8.x |
+|---|---|
+| `AbstractReactiveHibernateQuery` join, `from`, `on` and `fetchJoin` delegates | `fluentq.jpa.JPQLJoinableQuery` default methods |
+| `AbstractReactiveHibernateQuery` and `AbstractHibernateQuery` `setCacheable`, `setCacheRegion`, `setComment`, `setFlushMode`, `setReadOnly` | `fluentq.jpa.hibernate.HibernateOptionsQuery` default methods |
+| `AbstractHibernateQuery` `cacheable`, `readOnly`, `cacheRegion`, `comment`, `flushMode` fields and the reactive `QueryOptions` fields for them | `fluentq.jpa.hibernate.HibernateQueryOptions` |
+
+`JPAQueryBase` keeps its own join methods: `JPQLQuery<T>` and `JPQLSubQuery<T>` declare them with fixed return types, and a class cannot inherit an abstract and a default method with the same signature. A master change to the joins of `JPAQueryBase` goes to `JPQLJoinableQuery` too. `setLockMode` stays on each query, because Hibernate ORM 8 takes one lock mode per query and Hibernate Reactive takes one per alias.
+
 ### SQL templates removed on 8.x
 
 On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered with `@AutoService`, which writes the `META-INF/services` file at compile time), so their dialect-specific templates (`PostGISTemplates`, `PostgreSQLJsonTemplates`, `PGvectorTemplates`, ...) no longer exist. `scripts/split-map.json` marks each of them `manual` and names the extension class whose `registry.registerDialect(...)` entry gets the change. Changes to the shared helpers (`JsonOperatorSqlPatterns`, `SpatialTemplatesSupport`, `VectorOperatorSqlPatterns`, `FullTextSqlPatterns`) and to the types still apply directly.

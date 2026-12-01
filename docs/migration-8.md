@@ -110,6 +110,10 @@ EclipseLink 6. Stay on 7.x for Jakarta Persistence 3.2 and Hibernate ORM 7. See
   `UnsupportedOperationException` when it is called with a different mode than an earlier call.
 * The protected `lockModes` map on `AbstractHibernateQuery` is replaced by a single `lockMode`
   field.
+* The protected `cacheable`, `readOnly`, `cacheRegion`, `comment` and `flushMode` fields of
+  `AbstractHibernateQuery` are removed. `setCacheable`, `setCacheRegion`, `setComment`,
+  `setFlushMode` and `setReadOnly` are default methods of `HibernateOptionsQuery`, shared with
+  the Hibernate Reactive query, and subclasses read the values through `getHibernateOptions()`.
 
 ### JSON, spatial, vector and full-text templates (SQL)
 
