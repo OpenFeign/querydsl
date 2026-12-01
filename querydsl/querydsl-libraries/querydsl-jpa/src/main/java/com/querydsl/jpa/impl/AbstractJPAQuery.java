@@ -205,21 +205,11 @@ public abstract class AbstractJPAQuery<T, Q extends AbstractJPAQuery<T, Q>>
     // Deduplicate results when fetchJoin is used.
     // Since Hibernate 6, automatic deduplication on fetch joins was removed,
     // so we handle it at the Querydsl level for all JPA providers.
-    if (hasFetchJoin()) {
+    if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
       results = new ArrayList<>(new LinkedHashSet<>(results));
     }
 
     return results;
-  }
-
-  /**
-   * Check if any join in this query has a fetch join flag.
-   *
-   * @return true if at least one join uses fetchJoin
-   */
-  private boolean hasFetchJoin() {
-    return getMetadata().getJoins().stream()
-        .anyMatch(join -> join.getFlags().contains(JPAQueryMixin.FETCH));
   }
 
   /**
@@ -354,7 +344,7 @@ public abstract class AbstractJPAQuery<T, Q extends AbstractJPAQuery<T, Q>>
   @Override
   public T fetchOne() throws NonUniqueResultException {
     try {
-      if (hasFetchJoin()) {
+      if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
         // When fetchJoin is used, use getResultList with deduplication
         // to avoid NonUniqueResultException caused by JOIN duplicates
         var query = createQuery(getMetadata().getModifiers(), false);

@@ -172,6 +172,7 @@ If you depend on any of these modules, you have two options:
 | Module | Description |
 |:-------|:------------|
 | [`querydsl-r2dbc`]({{ site.baseurl }}/tutorials/r2dbc) | Reactive, non-blocking database access via R2DBC and Project Reactor |
+| [`querydsl-hibernate-reactive`]({{ site.baseurl }}/tutorials/hibernate-reactive) | HQL queries on Hibernate Reactive, returning Mutiny `Uni` or Reactor `Mono`/`Flux` |
 | [`querydsl-kotlin`]({{ site.baseurl }}/tutorials/kotlin) | Kotlin extension functions — use `+`, `-`, `*`, `/`, `%` operators on expressions |
 | [`querydsl-lucene`]({{ site.baseurl }}/tutorials/lucene) | Apache Lucene 10 queries and index writes; replaces `querydsl-lucene3`/`4`/`5` with the `com.querydsl.lucene` package (Java 21) |
 

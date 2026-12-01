@@ -33,14 +33,12 @@ import fluentq.jpa.JPAQueryBase;
 import fluentq.jpa.JPAQueryMixin;
 import fluentq.jpa.JPQLTemplates;
 import fluentq.jpa.ScrollableResultsIterator;
-import jakarta.persistence.QueryFlushMode;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
-import org.hibernate.FlushMode;
 import org.hibernate.LockMode;
 import org.hibernate.ScrollMode;
 import org.hibernate.ScrollableResults;
@@ -57,18 +55,15 @@ import org.jetbrains.annotations.Nullable;
  * @author tiwe
  */
 public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery<T, Q>>
-    extends JPAQueryBase<T, Q> {
+    extends JPAQueryBase<T, Q> implements HibernateOptionsQuery<Q> {
 
   private static final Logger logger = Logger.getLogger(HibernateQuery.class.getName());
 
-  @Nullable protected Boolean cacheable, readOnly;
-  @Nullable protected String cacheRegion, comment;
+  private final HibernateQueryOptions options = new HibernateQueryOptions();
 
   protected int fetchSize = 0;
 
   @Nullable protected LockMode lockMode;
-
-  @Nullable protected FlushMode flushMode;
 
   private final SessionHolder session;
 
@@ -160,23 +155,9 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
     if (timeout > 0) {
       query.setTimeout(timeout);
     }
-    if (cacheable != null) {
-      query.setCacheable(cacheable);
-    }
-    if (cacheRegion != null) {
-      query.setCacheRegion(cacheRegion);
-    }
-    if (comment != null) {
-      query.setComment(comment);
-    }
-    if (readOnly != null) {
-      query.setReadOnly(readOnly);
-    }
+    options.applyTo(query);
     if (lockMode != null) {
       query.setHibernateLockMode(lockMode);
-    }
-    if (flushMode != null) {
-      query.setQueryFlushMode(toQueryFlushMode(flushMode));
     }
 
     if (modifiers != null && modifiers.isRestricting()) {
@@ -197,14 +178,6 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
           new FactoryExpressionTransformer((FactoryExpression<?>) projection));
     }
     return query;
-  }
-
-  private static QueryFlushMode toQueryFlushMode(FlushMode flushMode) {
-    return switch (flushMode) {
-      case ALWAYS -> QueryFlushMode.FLUSH;
-      case MANUAL, COMMIT -> QueryFlushMode.NO_FLUSH;
-      case AUTO -> QueryFlushMode.DEFAULT;
-    };
   }
 
   /**
@@ -240,7 +213,7 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
   public List<T> fetch() {
     try {
       List<T> results = createQuery().list();
-      if (hasFetchJoin()) {
+      if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
         results = new ArrayList<>(new LinkedHashSet<>(results));
       }
       return results;
@@ -278,7 +251,7 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
         var query = createQuery(modifiers, false);
         @SuppressWarnings("unchecked")
         List<T> list = query.list();
-        if (hasFetchJoin()) {
+        if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
           list = new ArrayList<>(new LinkedHashSet<>(list));
         }
         return new QueryResults<>(list, modifiers, total);
@@ -288,16 +261,6 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
     } finally {
       reset();
     }
-  }
-
-  /**
-   * Check if any join in this query has a fetch join flag.
-   *
-   * @return true if at least one join uses fetchJoin
-   */
-  private boolean hasFetchJoin() {
-    return getMetadata().getJoins().stream()
-        .anyMatch(join -> join.getFlags().contains(JPAQueryMixin.FETCH));
   }
 
   protected void logQuery(String queryString) {
@@ -325,39 +288,9 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
     }
   }
 
-  /**
-   * Enable caching of this query result set.
-   *
-   * @param cacheable Should the query results be cacheable?
-   */
-  @SuppressWarnings("unchecked")
-  public Q setCacheable(boolean cacheable) {
-    this.cacheable = cacheable;
-    return (Q) this;
-  }
-
-  /**
-   * Set the name of the cache region.
-   *
-   * @param cacheRegion the name of a query cache region, or {@code null} for the default query
-   *     cache
-   */
-  @SuppressWarnings("unchecked")
-  public Q setCacheRegion(String cacheRegion) {
-    this.cacheRegion = cacheRegion;
-    return (Q) this;
-  }
-
-  /**
-   * Add a comment to the generated SQL.
-   *
-   * @param comment comment
-   * @return the current object
-   */
-  @SuppressWarnings("unchecked")
-  public Q setComment(String comment) {
-    this.comment = comment;
-    return (Q) this;
+  @Override
+  public HibernateQueryOptions getHibernateOptions() {
+    return options;
   }
 
   /**
@@ -391,29 +324,6 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
   }
 
   /**
-   * Override the current session flush mode, just for this query.
-   *
-   * @return the current object
-   */
-  @SuppressWarnings("unchecked")
-  public Q setFlushMode(FlushMode flushMode) {
-    this.flushMode = flushMode;
-    return (Q) this;
-  }
-
-  /**
-   * Entities retrieved by this query will be loaded in a read-only mode where Hibernate will never
-   * dirty-check them or make changes persistent.
-   *
-   * @return the current object
-   */
-  @SuppressWarnings("unchecked")
-  public Q setReadOnly(boolean readOnly) {
-    this.readOnly = readOnly;
-    return (Q) this;
-  }
-
-  /**
    * Set a timeout for the underlying JDBC query.
    *
    * @param timeout the timeout in seconds
@@ -431,7 +341,7 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
     try {
       var modifiers = getMetadata().getModifiers();
       var query = createQuery(modifiers, false);
-      if (hasFetchJoin()) {
+      if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
         List<T> results = query.list();
         results = new ArrayList<>(new LinkedHashSet<>(results));
         if (results.isEmpty()) {
@@ -458,12 +368,9 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
   }
 
   protected void clone(Q query) {
-    cacheable = query.cacheable;
-    cacheRegion = query.cacheRegion;
+    options.copyFrom(query.getHibernateOptions());
     fetchSize = query.fetchSize;
-    flushMode = query.flushMode;
     lockMode = query.lockMode;
-    readOnly = query.readOnly;
     timeout = query.timeout;
   }
 

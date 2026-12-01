@@ -18,7 +18,7 @@ env:
   MAVEN_OPTS: -Xmx3200m
   MVNW_VERBOSE: true
   # Modules that contain database-tagged tests, grouped by the databases they cover.
-  SQL_MODULES: ":fluentq-jpa,:fluentq-r2dbc,:fluentq-sql,:fluentq-sql-spatial,:fluentq-sql-codegen,:fluentq-vector,:fluentq-sql-vector,:fluentq-sql-json,:fluentq-sql-fulltext"
+  SQL_MODULES: ":fluentq-jpa,:fluentq-hibernate-reactive,:fluentq-r2dbc,:fluentq-sql,:fluentq-sql-spatial,:fluentq-sql-codegen,:fluentq-vector,:fluentq-sql-vector,:fluentq-sql-json,:fluentq-sql-fulltext"
   ORACLE_MODULES: ":fluentq-jpa,:fluentq-sql,:fluentq-sql-codegen,:fluentq-vector,:fluentq-sql-vector,:fluentq-sql-json"
 
 jobs:
@@ -214,6 +214,8 @@ jobs:
         run: docker compose up -d --wait --wait-timeout 900 postgresql pgvector || { docker compose logs postgresql pgvector; exit 1; }
       - name: Test PostgreSQL
         run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl ${{ env.SQL_MODULES }} -Dgroups=fluentq.core.testutil.PostgreSQL
+      - name: Test PostgreSQL examples
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci,examples -pl :querydsl-example-hibernate-reactive -Dgroups=fluentq.core.testutil.PostgreSQL
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()
@@ -411,9 +413,9 @@ jobs:
       - name: Prepare example prerequisites
         run: >
           ./mvnw -B -o install -Deasyjacoco.skip=true -Pquickbuild
-          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-sql-json,:fluentq-sql-spring,:fluentq-jpa-spring,:fluentq-kotlin-codegen,:fluentq-mongodb,:fluentq-r2dbc,:fluentq-sql-json,:fluentq-sql-spatial,:fluentq-sql-vector -am
+          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-sql-json,:fluentq-sql-spring,:fluentq-jpa-spring,:fluentq-kotlin-codegen,:fluentq-mongodb,:fluentq-r2dbc,:fluentq-sql-json,:fluentq-sql-spatial,:fluentq-sql-vector,:fluentq-hibernate-reactive -am
       - name: Build and test examples
-        run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples
+        run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples -DexcludedGroups=fluentq.core.testutil.PostgreSQL
 
   examples-quarkus:
     if: ${{ !github.event.pull_request.draft }}

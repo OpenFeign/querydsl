@@ -287,5 +287,39 @@
     "porting": "manual",
     "destination_files": ["fluentq-libraries/fluentq-sql-fulltext/src/main/java/fluentq/sql/fulltext/FullTextTemplatesExtension.java"],
     "porting_note": "Deleted on 8.x. Port patterns into the SQLiteTemplates entry of FullTextTemplatesExtension."
+  },
+  "querydsl-libraries/querydsl-jpa/src/main/java/com/querydsl/jpa/JPAQueryBase.java": {
+    "porting": "check",
+    "destination_files": [
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPAQueryBase.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLJoinableQuery.java"
+    ],
+    "porting_note": "JPAQueryBase keeps its join, from, on and fetchJoin methods because JPQLQuery and JPQLSubQuery pin their return types. JPQLJoinableQuery has the same methods as default methods for the Hibernate Reactive query, so port join changes to both."
+  },
+  "querydsl-libraries/querydsl-jpa/src/main/java/com/querydsl/jpa/hibernate/AbstractHibernateQuery.java": {
+    "porting": "check",
+    "destination_files": [
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/hibernate/AbstractHibernateQuery.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/hibernate/HibernateOptionsQuery.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/hibernate/HibernateQueryOptions.java"
+    ],
+    "porting_note": "setCacheable, setCacheRegion, setComment, setFlushMode and setReadOnly are default methods on HibernateOptionsQuery, and their values live in HibernateQueryOptions, which also applies them to the SelectionQuery. Fetch size, timeout, lock mode and with stay here."
+  },
+  "querydsl-libraries/querydsl-hibernate-reactive/src/main/java/com/querydsl/jpa/hibernate/reactive/AbstractReactiveHibernateQuery.java": {
+    "porting": "check",
+    "destination_files": [
+      "fluentq-libraries/fluentq-hibernate-reactive/src/main/java/fluentq/jpa/hibernate/reactive/AbstractReactiveHibernateQuery.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLJoinableQuery.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/hibernate/HibernateOptionsQuery.java"
+    ],
+    "porting_note": "The join, from, on and fetchJoin delegates are default methods on JPQLJoinableQuery. The option setters except setLockMode are default methods on HibernateOptionsQuery. Results, setLockMode and clone stay here."
+  },
+  "querydsl-libraries/querydsl-hibernate-reactive/src/main/java/com/querydsl/jpa/hibernate/reactive/QueryOptions.java": {
+    "porting": "check",
+    "destination_files": [
+      "fluentq-libraries/fluentq-hibernate-reactive/src/main/java/fluentq/jpa/hibernate/reactive/QueryOptions.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/hibernate/HibernateQueryOptions.java"
+    ],
+    "porting_note": "Cacheable, cache region, comment, read-only and flush mode live in the shared HibernateQueryOptions. Only the per-alias lock modes and applyTo for Mutiny.SelectionQuery stay here."
   }
 }

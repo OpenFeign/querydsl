@@ -292,6 +292,10 @@ public class JPQLSerializer extends SerializerBase<JPQLSerializer> {
         || (metadata.isDistinct() && metadata.getProjection() instanceof FactoryExpression);
   }
 
+  public static boolean isCountedInMemory(JPQLTemplates templates, QueryMetadata metadata) {
+    return !templates.isCountFromSubQuerySupported() && isCountedOverSelectedRows(metadata);
+  }
+
   private enum CountStrategy {
     SUBQUERY,
     DISTINCT_GROUP_BY,

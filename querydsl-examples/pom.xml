@@ -29,6 +29,7 @@
     <module>querydsl-example-kotlin-mongodb-compat</module>
 
     <module>querydsl-example-r2dbc-sql-codegen</module>
+    <module>querydsl-example-hibernate-reactive</module>
   </modules>
 
   <dependencyManagement>
