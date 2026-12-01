@@ -13,7 +13,7 @@
  */
 package com.querydsl.jpa.hibernate.reactive;
 
-import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.toMonoOnVertxContext;
 
 import com.querydsl.core.NonUniqueResultException;
 import com.querydsl.core.Query;
@@ -99,17 +99,17 @@ public abstract class AbstractReactiveHibernateQuery<
 
   @Override
   public Flux<T> fetch() {
-    return mono(this::list).flatMapIterable(rows -> rows);
+    return toMonoOnVertxContext(this::list).flatMapIterable(rows -> rows);
   }
 
   @Override
   public Mono<T> fetchOne() {
-    return mono(this::one);
+    return toMonoOnVertxContext(this::one);
   }
 
   @Override
   public Mono<Long> fetchCount() {
-    return mono(this::count);
+    return toMonoOnVertxContext(this::count);
   }
 
   public Q setCacheable(boolean cacheable) {
