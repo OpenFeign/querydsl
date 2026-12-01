@@ -41,7 +41,7 @@ services:
       retries: 30
 
   postgresql:
-    image: postgis/postgis:16-3.6-alpine
+    image: postgis/postgis:16-3.7-alpine
     platform: linux/amd64
     ports:
       - "5432:5432"
@@ -187,7 +187,7 @@ services:
       retries: 30
 
   cockroachdb:
-    image: cockroachdb/cockroach:v26.2.12
+    image: cockroachdb/cockroach:v26.4.1
     command: start-single-node --insecure --store=type=mem,size=1GiB
     ports:
       - "26257:26257"

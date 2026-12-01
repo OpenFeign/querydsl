@@ -1126,6 +1126,7 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
       if (parameterTemplate != null) {
         handle(Expressions.template(constant.getClass(), parameterTemplate, Q));
       } else if (stage == Stage.SELECT
+          && (!dml || inSubquery)
           && !(constant instanceof Null)
           && configuration.getTemplates().isWrapSelectParameters()) {
         var typeName = configuration.getTypeNameForCast(constant.getClass());
