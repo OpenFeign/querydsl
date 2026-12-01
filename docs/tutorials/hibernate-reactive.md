@@ -60,12 +60,7 @@ The module never opens transactions itself. To use one session explicitly, pass
 it through `ReactiveSessionProvider.ofSession(session)`; a `Supplier<Mutiny.Session>`
 is accepted through `ofSessionSupplier` as well.
 
-The enclosing session is found through the Vert.x context. The Reactor methods
-remember the Vert.x context they are called on, so a `Mono` or `Flux` built inside
-`withTransaction` and subscribed on another thread, for example after
-`subscribeOn(Schedulers.boundedElastic())`, switches back to that context and runs in
-the enclosing transaction. A `Mono` built off the event loop has no context to
-remember; it opens a session of its own when subscribed, as a `Uni` does.
+The enclosing session is found through the Vert.x context. A `Mono` or `Flux` joins the transaction of the Vert.x context it is subscribed on. Reactor methods also remember the Vert.x context they are called on. If you subscribe off the event loop, for example with `subscribeOn(Schedulers.boundedElastic())`, the statement switches back to that remembered context. So a `Mono` built inside `withTransaction` still runs inside the enclosing transaction. However, a `Mono` built off the event loop does not have a context to remember. If you also subscribe to it off the event loop, it starts its own session, just like a `Uni` does.
 
 Hibernate Reactive sessions are not thread-safe and must not run two statements
 at the same time. Chain the statements of one session, never zip them:

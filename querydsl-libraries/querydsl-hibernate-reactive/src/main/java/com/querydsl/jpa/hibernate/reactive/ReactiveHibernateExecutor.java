@@ -36,19 +36,22 @@ import reactor.core.publisher.Mono;
 
 record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTemplates templates) {
 
-  static <T> Mono<T> mono(Supplier<Uni<T>> uni) {
-    var assemblyContext = Vertx.currentContext();
+  static <T> Mono<T> toMonoOnVertxContext(Supplier<Uni<T>> uniSupplier) {
+    var vertxContextAtAssembly = Vertx.currentContext();
     return Mono.fromCompletionStage(
-        () -> onContext(assemblyContext, uni).subscribeAsCompletionStage());
+        () ->
+            subscribeOnVertxContext(vertxContextAtAssembly, uniSupplier)
+                .subscribeAsCompletionStage());
   }
 
-  private static <T> Uni<T> onContext(@Nullable Context context, Supplier<Uni<T>> uni) {
-    if (context == null || context == Vertx.currentContext()) {
-      return uni.get();
+  private static <T> Uni<T> subscribeOnVertxContext(
+      @Nullable Context vertxContext, Supplier<Uni<T>> uniSupplier) {
+    if (vertxContext == null || Vertx.currentContext() != null) {
+      return uniSupplier.get();
     }
     return Uni.createFrom()
-        .deferred(uni::get)
-        .runSubscriptionOn(task -> context.runOnContext(ignored -> task.run()));
+        .deferred(uniSupplier::get)
+        .runSubscriptionOn(task -> vertxContext.runOnContext(ignored -> task.run()));
   }
 
   HQLSerializer serializeSelectToHql(QueryMetadata metadata, boolean forCount) {

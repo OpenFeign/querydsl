@@ -13,7 +13,7 @@
  */
 package com.querydsl.jpa.hibernate.reactive;
 
-import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.toMonoOnVertxContext;
 
 import com.querydsl.core.dml.ReactiveUpdateClause;
 import com.querydsl.core.types.EntityPath;
@@ -49,7 +49,7 @@ public class ReactiveHibernateUpdateClause
 
   @Override
   public Mono<Long> execute() {
-    return mono(this::executeAsUni);
+    return toMonoOnVertxContext(this::executeAsUni);
   }
 
   @Override
