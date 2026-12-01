@@ -2,7 +2,7 @@
 
 Guidance for coding agents working in this repository. Build commands and the
 module layout are in [`CLAUDE.md`](CLAUDE.md); the 8.x branch and how it diverges
-from `master` are described in [`docs/agents.md`](docs/agents.md).
+from `master` are described under [8.x branch](#8x-branch).
 
 ## Branches
 
@@ -23,8 +23,58 @@ Target `8.x`, not `master`, for:
 `8.x` has a different source layout (`fluentq-*` modules, `fluentq.*` packages), so
 PRs for it must be written against that layout, not ported from a `master` diff.
 `master` is synced into `8.x` by porting each change into fluentq and then
-`git merge -s ours`, never a plain merge; see `.agents/AGENTS.md` on `8.x` and
-[`docs/agents.md`](docs/agents.md).
+`git merge -s ours`, never a plain merge; see [`AGENTS.md` on `8.x`](https://github.com/OpenFeign/querydsl/blob/8.x/AGENTS.md)
+and [8.x branch](#8x-branch).
+
+## 8.x branch
+
+`8.x` forked from `master` at `52a3965fb` ("ci: trigger build, deploy and codeql
+workflows on 8.x branch") and takes `master` in through regular sync merges. Check
+how far apart they are with `git merge-base origin/master origin/8.x` and
+`git rev-list --count origin/8.x..origin/master`.
+
+The 8.x side is documented in [`AGENTS.md` on `8.x`](https://github.com/OpenFeign/querydsl/blob/8.x/AGENTS.md):
+the source layout, the upstream patch workflow, `scripts/split-map.json` and the build
+commands. Read it before porting anything.
+
+### What 8.x introduced
+
+- **fluentQ rename**: `com.querydsl.*` becomes `fluentq.*`. The source lives in
+  `fluentq-libraries/` and `fluentq-tooling/`, and only those are edited.
+  `querydsl/` holds `com.querydsl.*` compatibility wrappers generated from it by
+  `scripts/generate-compat-wrappers.py`; never edit them by hand.
+- **`fluentq-tooling/fluentq-rewrite`**: an OpenRewrite recipe that migrates from
+  Querydsl to fluentQ (`META-INF/rewrite/querydsl.yml`), documented in
+  `docs/migration-8.md`.
+- **Default-method mix-ins**: the stateless SQL query, clause and factory layers are
+  interfaces with default methods shared by JDBC and R2DBC, so some `master` files
+  no longer map one-to-one onto 8.x files.
+- **SQL templates extensions**: the optional SQL modules register with the plain
+  dialect templates through `fluentq.sql.SQLTemplatesExtension`, so dialect-specific
+  templates such as `PostGISTemplates` and `PostgreSQLJsonTemplates` are gone.
+- **Porting scripts**: `scripts/apply-upstream-patch.py` and `scripts/split-map.json`.
+
+### Module mapping
+
+| `master` | 8.x source | 8.x compat wrapper |
+|---|---|---|
+| `querydsl-libraries/querydsl-<name>` | `fluentq-libraries/fluentq-<name>` | `querydsl/querydsl-libraries/querydsl-<name>` |
+| `querydsl-tooling/querydsl-<name>` | `fluentq-tooling/fluentq-<name>` | `querydsl/querydsl-tooling/querydsl-<name>` |
+
+Wrappers exist for collections, core, guava, jpa, jpa-spring, kotlin, mongodb,
+r2dbc, scala, spatial, sql, sql-json, sql-spatial and sql-spring, and for every
+tooling module except cassandra-codegen and rewrite. cassandra, lucene,
+sql-fulltext, sql-vector and vector have no wrapper. `fluentq-rewrite` exists only
+on 8.x. A module added to `master` after the last sync, such as
+`querydsl-hibernate-reactive`, has no 8.x counterpart until it is ported.
+
+### Syncing master into 8.x
+
+Port each `master` change with `scripts/apply-upstream-patch.py` as described in
+[`AGENTS.md` on `8.x`](https://github.com/OpenFeign/querydsl/blob/8.x/AGENTS.md),
+then record the merge with `git merge -s ours` so no `master` layout paths leak
+into 8.x. Expect conflicts from the package rename, from `pom.xml` versions and
+dependencies changed on both sides, and from documentation.
 
 ## Releases
 
