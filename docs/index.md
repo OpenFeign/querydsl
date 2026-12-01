@@ -38,6 +38,7 @@ fluent API.
 | [JPA (Hibernate / EclipseLink)]({{ site.baseurl }}/tutorials/jpa) | `{{ site.group_id }}:querydsl-jpa` |
 | [SQL (JDBC)]({{ site.baseurl }}/tutorials/sql) | `{{ site.group_id }}:querydsl-sql` |
 | [R2DBC (Reactive SQL)]({{ site.baseurl }}/tutorials/r2dbc) | `{{ site.group_id }}:querydsl-r2dbc` |
+| [Hibernate Reactive]({{ site.baseurl }}/tutorials/hibernate-reactive) | `{{ site.group_id }}:querydsl-hibernate-reactive` |
 | [MongoDB]({{ site.baseurl }}/tutorials/mongodb) | `{{ site.group_id }}:querydsl-mongodb` |
 | [Lucene]({{ site.baseurl }}/tutorials/lucene) | `{{ site.group_id }}:querydsl-lucene` |
 | [Cassandra]({{ site.baseurl }}/tutorials/cassandra) | `{{ site.group_id }}:querydsl-cassandra` |

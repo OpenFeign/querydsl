@@ -13,20 +13,16 @@
  */
 package com.querydsl.jpa.hibernate;
 
-import com.querydsl.core.JoinType;
 import com.querydsl.core.dml.UpdateClause;
-import com.querydsl.core.support.QueryMixin;
 import com.querydsl.core.types.EntityPath;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.HQLTemplates;
-import com.querydsl.jpa.JPAQueryMixin;
 import com.querydsl.jpa.JPQLSerializer;
 import com.querydsl.jpa.JPQLTemplates;
+import com.querydsl.jpa.JPQLUpdateState;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.hibernate.LockMode;
@@ -41,9 +37,7 @@ import org.hibernate.query.Query;
  */
 public class HibernateUpdateClause implements UpdateClause<HibernateUpdateClause> {
 
-  private final QueryMixin<?> queryMixin = new JPAQueryMixin<Void>();
-
-  private final Map<Path<?>, Expression<?>> updates = new LinkedHashMap<>();
+  private final JPQLUpdateState state;
 
   private final SessionHolder session;
 
@@ -67,67 +61,48 @@ public class HibernateUpdateClause implements UpdateClause<HibernateUpdateClause
       SessionHolder session, EntityPath<?> entity, JPQLTemplates templates) {
     this.session = session;
     this.templates = templates;
-    queryMixin.addJoin(JoinType.DEFAULT, entity);
+    this.state = new JPQLUpdateState(entity);
   }
 
   @Override
   public long execute() {
-    var serializer = new JPQLSerializer(templates, null);
-    serializer.serializeForUpdate(queryMixin.getMetadata(), updates);
+    var serializer = state.serialize(new JPQLSerializer(templates, null));
 
     Query query = session.createQuery(serializer.toString());
     for (Map.Entry<Path<?>, LockMode> entry : lockModes.entrySet()) {
       query.setLockMode(entry.getKey().toString(), entry.getValue());
     }
-    HibernateUtil.setConstants(
-        query, serializer.getConstants(), queryMixin.getMetadata().getParams());
+    HibernateUtil.setConstants(query, serializer.getConstants(), state.getMetadata().getParams());
     return query.executeUpdate();
   }
 
   @Override
   public <T> HibernateUpdateClause set(Path<T> path, T value) {
-    if (value != null) {
-      updates.put(path, Expressions.constant(value));
-    } else {
-      setNull(path);
-    }
+    state.set(path, value);
     return this;
   }
 
   @Override
   public <T> HibernateUpdateClause set(Path<T> path, Expression<? extends T> expression) {
-    if (expression != null) {
-      updates.put(path, expression);
-    } else {
-      setNull(path);
-    }
+    state.set(path, expression);
     return this;
   }
 
   @Override
   public <T> HibernateUpdateClause setNull(Path<T> path) {
-    updates.put(path, Expressions.nullExpression(path));
+    state.setNull(path);
     return this;
   }
 
-  @SuppressWarnings("unchecked")
   @Override
   public HibernateUpdateClause set(List<? extends Path<?>> paths, List<?> values) {
-    for (var i = 0; i < paths.size(); i++) {
-      if (values.get(i) != null) {
-        updates.put(paths.get(i), Expressions.constant(values.get(i)));
-      } else {
-        updates.put(paths.get(i), Expressions.nullExpression(paths.get(i)));
-      }
-    }
+    state.set(paths, values);
     return this;
   }
 
   @Override
   public HibernateUpdateClause where(Predicate... o) {
-    for (Predicate p : o) {
-      queryMixin.where(p);
-    }
+    state.where(o);
     return this;
   }
 
@@ -144,13 +119,11 @@ public class HibernateUpdateClause implements UpdateClause<HibernateUpdateClause
 
   @Override
   public String toString() {
-    var serializer = new JPQLSerializer(templates, null);
-    serializer.serializeForUpdate(queryMixin.getMetadata(), updates);
-    return serializer.toString();
+    return state.serialize(new JPQLSerializer(templates, null)).toString();
   }
 
   @Override
   public boolean isEmpty() {
-    return updates.isEmpty();
+    return state.isEmpty();
   }
 }

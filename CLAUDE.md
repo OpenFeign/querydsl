@@ -87,6 +87,7 @@ cd querydsl-examples/querydsl-example-jpa-spring
   - `querydsl-lucene/`: Apache Lucene 10 queries and index writes (compiled for Java 21)
   - `querydsl-collections/`: In-memory collections querying
   - `querydsl-r2dbc/`: R2DBC reactive database support
+  - `querydsl-hibernate-reactive/`: Hibernate Reactive queries, reusing the querydsl-jpa serializers
   - `querydsl-spatial/`: Spatial/GIS query extensions
   - `querydsl-kotlin/`: Kotlin language support
   - `querydsl-scala/`: Scala language support

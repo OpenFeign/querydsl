@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import org.hibernate.type.BasicTypeReference;
 import org.hibernate.type.StandardBasicTypes;
 
@@ -87,6 +88,15 @@ public final class HibernateUtil {
       org.hibernate.query.Query<?> query,
       List<Object> constants,
       Map<ParamExpression<?>, Object> params) {
+    setConstants(
+        (position, val) -> setValueWithNumberedLabel(query, position, val), constants, params);
+  }
+
+  /** Resolves the parameters and passes each value with its 1-based position to the binder. */
+  public static void setConstants(
+      BiConsumer<Integer, Object> binder,
+      List<Object> constants,
+      Map<ParamExpression<?>, Object> params) {
     for (var i = 0; i < constants.size(); i++) {
       var val = constants.get(i);
 
@@ -98,7 +108,7 @@ public final class HibernateUtil {
         }
       }
 
-      setValueWithNumberedLabel(query, i + 1, val);
+      binder.accept(i + 1, val);
     }
   }
 
