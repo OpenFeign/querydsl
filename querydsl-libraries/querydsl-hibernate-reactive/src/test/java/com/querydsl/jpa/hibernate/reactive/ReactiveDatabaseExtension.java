@@ -70,7 +70,7 @@ class ReactiveDatabaseExtension
     cfg.setProperty(AvailableSettings.JAKARTA_JDBC_USER, "querydsl");
     cfg.setProperty(AvailableSettings.JAKARTA_JDBC_PASSWORD, "querydsl");
     cfg.setProperty(AvailableSettings.DIALECT, QPostgreSQLDialect.class.getName());
-    cfg.setProperty(AvailableSettings.HBM2DDL_AUTO, "update");
+    cfg.setProperty(AvailableSettings.HBM2DDL_AUTO, "create-drop");
     var registry =
         new ReactiveServiceRegistryBuilder()
             .applySettings(cfg.getProperties())
