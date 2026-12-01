@@ -23,18 +23,35 @@ import fluentq.jpa.JPQLTemplates;
 import fluentq.jpa.hibernate.HQLSerializer;
 import fluentq.jpa.hibernate.HibernateUtil;
 import io.smallrye.mutiny.Uni;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.hibernate.reactive.mutiny.Mutiny;
+import org.jetbrains.annotations.Nullable;
 import reactor.core.publisher.Mono;
 
 record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTemplates templates) {
 
-  static <T> Mono<T> mono(Supplier<Uni<T>> uni) {
-    return Mono.fromCompletionStage(() -> uni.get().subscribeAsCompletionStage());
+  static <T> Mono<T> toMonoOnVertxContext(Supplier<Uni<T>> uniSupplier) {
+    var vertxContextAtAssembly = Vertx.currentContext();
+    return Mono.fromCompletionStage(
+        () ->
+            subscribeOnVertxContext(vertxContextAtAssembly, uniSupplier)
+                .subscribeAsCompletionStage());
+  }
+
+  private static <T> Uni<T> subscribeOnVertxContext(
+      @Nullable Context vertxContext, Supplier<Uni<T>> uniSupplier) {
+    if (vertxContext == null || Vertx.currentContext() != null) {
+      return uniSupplier.get();
+    }
+    return Uni.createFrom()
+        .deferred(uniSupplier::get)
+        .runSubscriptionOn(task -> vertxContext.runOnContext(ignored -> task.run()));
   }
 
   HQLSerializer serializeSelectToHql(QueryMetadata metadata, boolean forCount) {

@@ -13,7 +13,7 @@
  */
 package fluentq.jpa.hibernate.reactive;
 
-import static fluentq.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+import static fluentq.jpa.hibernate.reactive.ReactiveHibernateExecutor.toMonoOnVertxContext;
 
 import fluentq.core.NonUniqueResultException;
 import fluentq.core.Query;
@@ -108,17 +108,17 @@ public abstract class AbstractReactiveHibernateQuery<
 
   @Override
   public Flux<T> fetch() {
-    return mono(this::list).flatMapIterable(rows -> rows);
+    return toMonoOnVertxContext(this::list).flatMapIterable(rows -> rows);
   }
 
   @Override
   public Mono<T> fetchOne() {
-    return mono(this::one);
+    return toMonoOnVertxContext(this::one);
   }
 
   @Override
   public Mono<Long> fetchCount() {
-    return mono(this::count);
+    return toMonoOnVertxContext(this::count);
   }
 
   public Q setLockMode(Path<?> path, LockMode lockMode) {
