@@ -18,7 +18,6 @@ import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.jpa.HQLTemplates;
-import com.querydsl.jpa.JPQLQuery;
 import com.querydsl.jpa.JPQLTemplates;
 import org.hibernate.Session;
 import org.hibernate.StatelessSession;
@@ -30,8 +29,7 @@ import org.hibernate.StatelessSession;
  * @author tiwe
  */
 @Deprecated
-public class HibernateQuery<T> extends AbstractHibernateQuery<T, HibernateQuery<T>>
-    implements JPQLQuery<T> {
+public class HibernateQuery<T> extends AbstractHibernateQuery<T, HibernateQuery<T>> {
 
   /** Creates a detached query The query can be attached via the clone method */
   public HibernateQuery() {

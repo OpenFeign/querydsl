@@ -22,7 +22,7 @@ import com.querydsl.core.types.dsl.Expressions;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Sources and joins of a JPQL query, for queries that cannot extend {@link JPAQueryBase}
+ * Sources and joins of a JPQL query, shared by the blocking and the reactive queries
  *
  * @param <Q> concrete query type
  */

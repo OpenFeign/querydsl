@@ -46,11 +46,11 @@ Every PR that moves more methods into these interfaces must update `scripts/spli
 
 | master | 8.x |
 |---|---|
-| `AbstractReactiveHibernateQuery` join, `from`, `on` and `fetchJoin` delegates | `fluentq.jpa.JPQLJoinableQuery` default methods |
+| `JPAQueryBase`, `JPQLQuery`, `JPQLSubQuery` and `AbstractReactiveHibernateQuery` join, `from`, `on` and `fetchJoin` methods | `fluentq.jpa.JPQLJoinableQuery` default methods |
 | `AbstractReactiveHibernateQuery` and `AbstractHibernateQuery` `setCacheable`, `setCacheRegion`, `setComment`, `setFlushMode`, `setReadOnly` | `fluentq.jpa.hibernate.HibernateOptionsQuery` default methods |
 | `AbstractHibernateQuery` `cacheable`, `readOnly`, `cacheRegion`, `comment`, `flushMode` fields and the reactive `QueryOptions` fields for them | `fluentq.jpa.hibernate.HibernateQueryOptions` |
 
-`JPAQueryBase` keeps its own join methods: `JPQLQuery<T>` and `JPQLSubQuery<T>` declare them with fixed return types, and a class cannot inherit an abstract and a default method with the same signature. A master change to the joins of `JPAQueryBase` goes to `JPQLJoinableQuery` too. `setLockMode` stays on each query, because Hibernate ORM 8 takes one lock mode per query and Hibernate Reactive takes one per alias.
+On 8.x `JPQLQuery<T, Q>` and `JPQLSubQuery<T, Q>` carry the self type `Q` and extend `JPQLJoinableQuery<Q>`, so a master change to a join method of `JPAQueryBase`, `JPQLQuery` or `JPQLSubQuery` goes to `JPQLJoinableQuery` only. `JPQLQuery<T>` on master is `JPQLQuery<T, ?>` on 8.x. `setLockMode` stays on each query, because Hibernate ORM 8 takes one lock mode per query and Hibernate Reactive takes one per alias.
 
 ### SQL templates removed on 8.x
 

@@ -294,7 +294,23 @@
       "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPAQueryBase.java",
       "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLJoinableQuery.java"
     ],
-    "porting_note": "JPAQueryBase keeps its join, from, on and fetchJoin methods because JPQLQuery and JPQLSubQuery pin their return types. JPQLJoinableQuery has the same methods as default methods for the Hibernate Reactive query, so port join changes to both."
+    "porting_note": "The join, from, on and fetchJoin methods are default methods on JPQLJoinableQuery; port join changes there only. Serialization, counting and paging stay here."
+  },
+  "querydsl-libraries/querydsl-jpa/src/main/java/com/querydsl/jpa/JPQLQuery.java": {
+    "porting": "manual",
+    "destination_files": [
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLQuery.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLJoinableQuery.java"
+    ],
+    "porting_note": "JPQLQuery<T, Q> extends FetchableQuery<T, Q> and JPQLSubQuery<T, Q> and declares only select. Join declarations are default methods on JPQLJoinableQuery, and JPQLQuery<T> becomes JPQLQuery<T, ?>."
+  },
+  "querydsl-libraries/querydsl-jpa/src/main/java/com/querydsl/jpa/JPQLSubQuery.java": {
+    "porting": "manual",
+    "destination_files": [
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLSubQuery.java",
+      "fluentq-libraries/fluentq-jpa/src/main/java/fluentq/jpa/JPQLJoinableQuery.java"
+    ],
+    "porting_note": "JPQLSubQuery<T, Q> extends ExtendedSubQuery<T>, Query<Q> and JPQLJoinableQuery<Q> and declares only clone and select. Join declarations go to JPQLJoinableQuery, the other query methods come from the core Query interface."
   },
   "querydsl-libraries/querydsl-jpa/src/main/java/com/querydsl/jpa/hibernate/AbstractHibernateQuery.java": {
     "porting": "check",

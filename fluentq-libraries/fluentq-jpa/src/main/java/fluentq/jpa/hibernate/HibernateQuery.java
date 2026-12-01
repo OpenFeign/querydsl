@@ -18,7 +18,6 @@ import fluentq.core.QueryMetadata;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
 import fluentq.jpa.HQLTemplates;
-import fluentq.jpa.JPQLQuery;
 import fluentq.jpa.JPQLTemplates;
 import org.hibernate.Session;
 import org.hibernate.StatelessSession;
@@ -29,8 +28,7 @@ import org.hibernate.StatelessSession;
  * @param <T> result type
  * @author tiwe
  */
-public class HibernateQuery<T> extends AbstractHibernateQuery<T, HibernateQuery<T>>
-    implements JPQLQuery<T> {
+public class HibernateQuery<T> extends AbstractHibernateQuery<T, HibernateQuery<T>> {
 
   /** Creates a detached query The query can be attached via the clone method */
   public HibernateQuery() {

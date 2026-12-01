@@ -30,13 +30,12 @@
   </dependencyManagement>
 
   <dependencies>
-    <!-- The recipe is declarative (META-INF/rewrite/*.yml); the rewrite engine and the
-         core recipes it composes are supplied by the rewrite plugin at apply time, so no
-         compile-scope dependencies are required. The dependencies below are test-only. -->
+    <!-- The rewrite plugin supplies the rewrite engine at apply time, so rewrite-java is
+         provided; the other dependencies are test-only. -->
     <dependency>
       <groupId>org.openrewrite</groupId>
       <artifactId>rewrite-java</artifactId>
-      <scope>test</scope>
+      <scope>provided</scope>
     </dependency>
     <!-- Java parser matching the JDK the tests run on (project test toolchain = 25). -->
     <dependency>

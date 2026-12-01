@@ -32,13 +32,13 @@ public class SubQueryTest extends AbstractQueryTest {
 
   @Test
   public void single_source() {
-    JPQLSubQuery<?> query = selectFrom(cat);
+    JPQLSubQuery<?, ?> query = selectFrom(cat);
     assertThat(query).hasToString("select cat\nfrom Cat cat");
   }
 
   @Test
   public void multiple_sources() {
-    JPQLSubQuery<?> query = select(cat).from(cat, fatcat);
+    JPQLSubQuery<?, ?> query = select(cat).from(cat, fatcat);
     assertThat(query).hasToString("select cat\nfrom Cat cat, Cat fatcat");
   }
 
@@ -198,8 +198,8 @@ public class SubQueryTest extends AbstractQueryTest {
 
   @Test
   public void subQueryShouldBeSerialized() {
-    JPQLSubQuery<Cat> subQuery = select(cat).from(cat).where(cat.alive.isTrue());
-    JPQLSubQuery<Cat> deserializationResult = Serialization.serialize(subQuery);
+    JPQLSubQuery<Cat, ?> subQuery = select(cat).from(cat).where(cat.alive.isTrue());
+    JPQLSubQuery<Cat, ?> deserializationResult = Serialization.serialize(subQuery);
     assertEquals(subQuery, deserializationResult);
   }
 }

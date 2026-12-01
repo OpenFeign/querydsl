@@ -27,7 +27,7 @@ import com.querydsl.core.types.Expression;
  * @author tiwe
  */
 @Deprecated
-public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
+public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?, ?>> {
 
   /**
    * Create a new DELETE clause
@@ -44,7 +44,7 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param <T>
    * @return select(expr)
    */
-  <T> JPQLQuery<T> select(Expression<T> expr);
+  <T> JPQLQuery<T, ?> select(Expression<T> expr);
 
   /**
    * Create a new JPQLQuery instance with the given projection
@@ -52,7 +52,7 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param exprs projection
    * @return select(exprs)
    */
-  JPQLQuery<Tuple> select(Expression<?>... exprs);
+  JPQLQuery<Tuple, ?> select(Expression<?>... exprs);
 
   /**
    * Create a new JPQLQuery instance with the given projection
@@ -61,7 +61,7 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param <T>
    * @return select(distinct expr)
    */
-  <T> JPQLQuery<T> selectDistinct(Expression<T> expr);
+  <T> JPQLQuery<T, ?> selectDistinct(Expression<T> expr);
 
   /**
    * Create a new JPQLQuery instance with the given projection
@@ -69,21 +69,21 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param exprs projection
    * @return select(distinct exprs)
    */
-  JPQLQuery<Tuple> selectDistinct(Expression<?>... exprs);
+  JPQLQuery<Tuple, ?> selectDistinct(Expression<?>... exprs);
 
   /**
    * Create a new JPQLQuery instance with the projection one
    *
    * @return select(1)
    */
-  JPQLQuery<Integer> selectOne();
+  JPQLQuery<Integer, ?> selectOne();
 
   /**
    * Create a new JPQLQuery instance with the projection zero
    *
    * @return select(0)
    */
-  JPQLQuery<Integer> selectZero();
+  JPQLQuery<Integer, ?> selectZero();
 
   /**
    * Create a new JPQLQuery instance with the given source and projection
@@ -92,7 +92,7 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param <T>
    * @return select(from).from(from)
    */
-  <T> JPQLQuery<T> selectFrom(EntityPath<T> from);
+  <T> JPQLQuery<T, ?> selectFrom(EntityPath<T> from);
 
   /**
    * Create a new Query with the given source
@@ -100,7 +100,7 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param from from
    * @return from(from)
    */
-  JPQLQuery<?> from(EntityPath<?> from);
+  JPQLQuery<?, ?> from(EntityPath<?> from);
 
   /**
    * Create a new Query with the given source
@@ -108,7 +108,7 @@ public interface JPQLQueryFactory extends QueryFactory<JPQLQuery<?>> {
    * @param from from
    * @return from(from)
    */
-  JPQLQuery<?> from(EntityPath<?>... from);
+  JPQLQuery<?, ?> from(EntityPath<?>... from);
 
   /**
    * Create a new UPDATE clause

@@ -63,37 +63,37 @@ public class QuerydslJpaRepositoryImpl<T, ID> implements JPQLRepository<T, ID> {
   }
 
   @Override
-  public <U> JPQLQuery<U> select(Expression<U> expr) {
+  public <U> JPQLQuery<U, ?> select(Expression<U> expr) {
     return jpaQueryFactory.select(expr);
   }
 
   @Override
-  public JPQLQuery<Tuple> select(Expression<?>... exprs) {
+  public JPQLQuery<Tuple, ?> select(Expression<?>... exprs) {
     return jpaQueryFactory.select(exprs);
   }
 
   @Override
-  public <U> JPQLQuery<U> selectDistinct(Expression<U> expr) {
+  public <U> JPQLQuery<U, ?> selectDistinct(Expression<U> expr) {
     return jpaQueryFactory.selectDistinct(expr);
   }
 
   @Override
-  public JPQLQuery<Tuple> selectDistinct(Expression<?>... exprs) {
+  public JPQLQuery<Tuple, ?> selectDistinct(Expression<?>... exprs) {
     return jpaQueryFactory.selectDistinct(exprs);
   }
 
   @Override
-  public JPQLQuery<Integer> selectOne() {
+  public JPQLQuery<Integer, ?> selectOne() {
     return jpaQueryFactory.selectOne();
   }
 
   @Override
-  public JPQLQuery<Integer> selectZero() {
+  public JPQLQuery<Integer, ?> selectZero() {
     return jpaQueryFactory.selectZero();
   }
 
   @Override
-  public <U> JPQLQuery<U> selectFrom(EntityPath<U> from) {
+  public <U> JPQLQuery<U, ?> selectFrom(EntityPath<U> from) {
     return jpaQueryFactory.selectFrom(from);
   }
 
