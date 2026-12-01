@@ -214,6 +214,8 @@ jobs:
         run: docker compose up -d --wait --wait-timeout 900 postgresql pgvector || { docker compose logs postgresql pgvector; exit 1; }
       - name: Test PostgreSQL
         run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci -pl ${{ env.SQL_MODULES }} -Dgroups=com.querydsl.core.testutil.PostgreSQL
+      - name: Test PostgreSQL examples
+        run: ./mvnw -B -o install -Deasyjacoco.skip=true -Pci,examples -pl :querydsl-example-hibernate-reactive -Dgroups=com.querydsl.core.testutil.PostgreSQL
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6
         if: always()
@@ -411,9 +413,9 @@ jobs:
       - name: Prepare example prerequisites
         run: >
           ./mvnw -B -o install -Deasyjacoco.skip=true -Pquickbuild
-          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-kotlin-codegen,:querydsl-mongodb,:querydsl-r2dbc,:querydsl-sql-json -am
+          -pl :querydsl-sql-spring,:querydsl-jpa-spring,:querydsl-kotlin-codegen,:querydsl-mongodb,:querydsl-r2dbc,:querydsl-sql-json,:querydsl-hibernate-reactive -am
       - name: Build and test examples
-        run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples
+        run: ./mvnw -B -o install -Pexamples -rf :querydsl-examples -DexcludedGroups=com.querydsl.core.testutil.PostgreSQL
 
   examples-quarkus:
     if: ${{ !github.event.pull_request.draft }}

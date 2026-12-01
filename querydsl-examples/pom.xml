@@ -19,6 +19,7 @@
     <module>querydsl-example-jpa-guice</module>
     <module>querydsl-example-jpa-quarkus</module>
     <module>querydsl-example-jpa-spring</module>
+    <module>querydsl-example-hibernate-reactive</module>
 
     <module>querydsl-example-kotlin-codegen</module>
     <module>querydsl-example-kotlin-jpa</module>

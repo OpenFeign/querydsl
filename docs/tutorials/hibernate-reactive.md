@@ -79,6 +79,9 @@ sessionFactory.withTransaction(
             .chain(() -> queryFactory.selectFrom(customer).list()));
 ```
 
+A runnable Vert.x web application is in
+[`querydsl-example-hibernate-reactive`](https://github.com/OpenFeign/querydsl/tree/master/querydsl-examples/querydsl-example-hibernate-reactive).
+
 ## Results
 
 The query exposes Mutiny methods. It also exposes the Reactor methods of `ReactiveFetchableQuery`, which work on top of them:
