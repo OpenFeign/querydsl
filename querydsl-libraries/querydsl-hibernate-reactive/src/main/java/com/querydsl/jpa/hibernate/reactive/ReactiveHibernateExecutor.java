@@ -23,18 +23,32 @@ import com.querydsl.jpa.JPQLTemplates;
 import com.querydsl.jpa.hibernate.HQLSerializer;
 import com.querydsl.jpa.hibernate.HibernateUtil;
 import io.smallrye.mutiny.Uni;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.hibernate.reactive.mutiny.Mutiny;
+import org.jetbrains.annotations.Nullable;
 import reactor.core.publisher.Mono;
 
 record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTemplates templates) {
 
   static <T> Mono<T> mono(Supplier<Uni<T>> uni) {
-    return Mono.fromCompletionStage(() -> uni.get().subscribeAsCompletionStage());
+    var assemblyContext = Vertx.currentContext();
+    return Mono.fromCompletionStage(
+        () -> onContext(assemblyContext, uni).subscribeAsCompletionStage());
+  }
+
+  private static <T> Uni<T> onContext(@Nullable Context context, Supplier<Uni<T>> uni) {
+    if (context == null || context == Vertx.currentContext()) {
+      return uni.get();
+    }
+    return Uni.createFrom()
+        .deferred(uni::get)
+        .runSubscriptionOn(task -> context.runOnContext(ignored -> task.run()));
   }
 
   HQLSerializer serializeSelectToHql(QueryMetadata metadata, boolean forCount) {

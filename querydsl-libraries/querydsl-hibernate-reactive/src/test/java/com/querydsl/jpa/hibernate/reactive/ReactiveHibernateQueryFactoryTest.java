@@ -25,13 +25,13 @@ import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.Param;
 import com.querydsl.jpa.domain.Cat;
 import com.querydsl.jpa.domain.QCat;
-import io.smallrye.mutiny.CompositeException;
 import io.smallrye.mutiny.Uni;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.hibernate.reactive.mutiny.Mutiny;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -220,13 +220,13 @@ class ReactiveHibernateQueryFactoryTest {
     assertThat(remaining).isZero();
   }
 
-  private void awaitInRolledBackTransaction(Uni<Long> update) {
+  private void awaitInRolledBackTransaction(Supplier<Uni<Long>> update) {
     database
         .getSessionFactory()
         .withTransaction(
             (session, transaction) -> {
               transaction.markForRollback();
-              return update;
+              return update.get();
             })
         .await()
         .indefinitely();
@@ -257,29 +257,70 @@ class ReactiveHibernateQueryFactoryTest {
   void update_built_outside_a_session_is_rolled_back_with_the_enclosing_transaction() {
     var update =
         queryFactory.update(cat).set(cat.name, "Robert").where(cat.id.eq(1001)).executeAsUni();
-    assertThat(nameOfCommittedBobAfter(() -> awaitInRolledBackTransaction(update)))
+    assertThat(nameOfCommittedBobAfter(() -> awaitInRolledBackTransaction(() -> update)))
         .isEqualTo("Bob");
   }
 
   @Test
-  @Disabled(
-      "Off the Vert.x context Hibernate Reactive cannot see the enclosing session, so the update"
-          + " runs and commits in a new session while the transaction fails with HR000069")
-  void reactor_update_moved_off_the_vertx_context_fails_without_committing() {
-    var update =
-        queryFactory
-            .update(cat)
-            .set(cat.name, "Robert")
-            .where(cat.id.eq(1001))
-            .execute()
-            .subscribeOn(Schedulers.boundedElastic());
+  void
+      reactor_update_subscribed_on_bounded_elastic_is_rolled_back_with_the_enclosing_transaction() {
     var name =
         nameOfCommittedBobAfter(
             () ->
-                assertThatThrownBy(() -> awaitInRolledBackTransaction(toUni(update)))
-                    .isInstanceOf(CompositeException.class)
-                    .hasMessageContaining("HR000069"));
+                awaitInRolledBackTransaction(
+                    () ->
+                        toUni(
+                            queryFactory
+                                .update(cat)
+                                .set(cat.name, "Robert")
+                                .where(cat.id.eq(1001))
+                                .execute()
+                                .subscribeOn(Schedulers.boundedElastic()))));
     assertThat(name).isEqualTo("Bob");
+  }
+
+  @Test
+  void reactor_fetch_subscribed_on_bounded_elastic_sees_uncommitted_writes_of_the_transaction() {
+    var names =
+        awaitWithSeededCatsInRolledBackTransaction(
+            session ->
+                toUni(
+                    queryFactory
+                        .select(cat.name)
+                        .from(cat)
+                        .where(seededCats)
+                        .orderBy(cat.id.asc())
+                        .fetch()
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .collectList()));
+    assertThat(names).containsExactly("Bob", "Ruth", "Felix", "Allen");
+  }
+
+  @Test
+  void reactor_failure_on_bounded_elastic_is_propagated_from_the_vertx_context() {
+    var unsetNameParam = new Param<>(String.class, "name");
+    var failure =
+        awaitWithSeededCatsInRolledBackTransaction(
+            session ->
+                toUni(
+                    queryFactory
+                        .selectFrom(cat)
+                        .where(cat.name.eq(unsetNameParam))
+                        .fetch()
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .then(Mono.<Throwable>empty())
+                        .onErrorResume(Mono::just)));
+    assertThat(failure).isInstanceOf(ParamNotSetException.class);
+  }
+
+  @Test
+  void reactor_mono_built_and_blocked_without_vertx_context_opens_its_own_session() {
+    var blocked = new AtomicReference<String>();
+    nameOfCommittedBobAfter(
+        () ->
+            blocked.set(
+                queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).fetchOne().block()));
+    assertThat(blocked).hasValue("Bob");
   }
 
   @Test
