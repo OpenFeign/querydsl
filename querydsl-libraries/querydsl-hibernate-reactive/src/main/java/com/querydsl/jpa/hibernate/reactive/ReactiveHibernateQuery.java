@@ -21,35 +21,30 @@ import com.querydsl.jpa.HQLTemplates;
 import com.querydsl.jpa.JPQLTemplates;
 import org.hibernate.reactive.mutiny.Mutiny;
 
-/**
- * Hibernate Reactive query
- *
- * @param <T> result type
- */
 public class ReactiveHibernateQuery<T>
     extends AbstractReactiveHibernateQuery<T, ReactiveHibernateQuery<T>> {
 
   public ReactiveHibernateQuery(Mutiny.SessionFactory sessionFactory) {
-    this(ReactiveSessionHolder.of(sessionFactory), HQLTemplates.DEFAULT);
+    this(ReactiveSessionProvider.ofSessionFactory(sessionFactory), HQLTemplates.DEFAULT);
   }
 
   public ReactiveHibernateQuery(Mutiny.Session session) {
-    this(ReactiveSessionHolder.of(session), HQLTemplates.DEFAULT);
+    this(ReactiveSessionProvider.ofSession(session), HQLTemplates.DEFAULT);
   }
 
-  public ReactiveHibernateQuery(ReactiveSessionHolder sessionHolder, JPQLTemplates templates) {
-    this(sessionHolder, templates, new DefaultQueryMetadata());
+  public ReactiveHibernateQuery(ReactiveSessionProvider sessionProvider, JPQLTemplates templates) {
+    this(sessionProvider, templates, new DefaultQueryMetadata());
   }
 
   public ReactiveHibernateQuery(
-      ReactiveSessionHolder sessionHolder, JPQLTemplates templates, QueryMetadata metadata) {
-    super(sessionHolder, templates, metadata);
+      ReactiveSessionProvider sessionProvider, JPQLTemplates templates, QueryMetadata metadata) {
+    super(sessionProvider, templates, metadata);
   }
 
   @Override
   public ReactiveHibernateQuery<T> clone() {
     var q =
-        new ReactiveHibernateQuery<T>(getSessionHolder(), getTemplates(), getMetadata().clone());
+        new ReactiveHibernateQuery<T>(getSessionProvider(), getTemplates(), getMetadata().clone());
     q.clone(this);
     return q;
   }

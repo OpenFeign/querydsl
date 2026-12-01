@@ -31,11 +31,7 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
-/**
- * Builds a reactive session factory for the PostgreSQL test database once per test class, and gives
- * every test its own session with a transaction that is rolled back afterwards, so a failing
- * statement cannot abort the transaction of the next test.
- */
+/** Gives every test its own session, in a transaction that is rolled back after the test. */
 class ReactiveDatabaseExtension
     implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
 
@@ -43,18 +39,18 @@ class ReactiveDatabaseExtension
 
   private Mutiny.SessionFactory sessionFactory;
 
-  private ReactiveSessionContext context;
+  private VertxBoundSession boundSession;
 
-  private CompletableFuture<Void> rollback;
+  private CompletableFuture<Void> rollbackSignal;
 
-  private CompletableFuture<Void> finished;
+  private CompletableFuture<Void> transactionFinished;
 
-  Mutiny.SessionFactory sessionFactory() {
+  Mutiny.SessionFactory getSessionFactory() {
     return sessionFactory;
   }
 
-  ReactiveSessionContext context() {
-    return context;
+  VertxBoundSession getBoundSession() {
+    return boundSession;
   }
 
   @Override
@@ -62,30 +58,31 @@ class ReactiveDatabaseExtension
     Mode.mode.set("postgresql");
     Mode.target.set(Target.POSTGRESQL);
     vertx = Vertx.vertx();
-    var cfg = new Configuration();
-    Domain.classes.forEach(cfg::addAnnotatedClass);
-    cfg.setProperty(
+    var configuration = new Configuration();
+    Domain.classes.forEach(configuration::addAnnotatedClass);
+    configuration.setProperty(
         AvailableSettings.JAKARTA_JDBC_URL,
         System.getProperty("postgresql.url", "jdbc:postgresql://localhost:5432/querydsl"));
-    cfg.setProperty(AvailableSettings.JAKARTA_JDBC_USER, "querydsl");
-    cfg.setProperty(AvailableSettings.JAKARTA_JDBC_PASSWORD, "querydsl");
-    cfg.setProperty(AvailableSettings.DIALECT, QPostgreSQLDialect.class.getName());
-    cfg.setProperty(AvailableSettings.HBM2DDL_AUTO, "create-drop");
+    configuration.setProperty(AvailableSettings.JAKARTA_JDBC_USER, "querydsl");
+    configuration.setProperty(AvailableSettings.JAKARTA_JDBC_PASSWORD, "querydsl");
+    configuration.setProperty(AvailableSettings.DIALECT, QPostgreSQLDialect.class.getName());
+    configuration.setProperty(AvailableSettings.HBM2DDL_AUTO, "create-drop");
     var registry =
         new ReactiveServiceRegistryBuilder()
-            .applySettings(cfg.getProperties())
+            .applySettings(configuration.getProperties())
             .addService(VertxInstance.class, () -> vertx)
             .build();
-    sessionFactory = cfg.buildSessionFactory(registry).unwrap(Mutiny.SessionFactory.class);
+    sessionFactory =
+        configuration.buildSessionFactory(registry).unwrap(Mutiny.SessionFactory.class);
   }
 
   @Override
   public void beforeEach(ExtensionContext extensionContext) {
     var vertxContext = vertx.getOrCreateContext();
-    var session = ReactiveSessionContext.block(vertxContext, sessionFactory::openSession);
-    context = new ReactiveSessionContext(vertxContext, session);
-    rollback = new CompletableFuture<>();
-    finished = new CompletableFuture<>();
+    var session = VertxBoundSession.runOnContextAndAwait(vertxContext, sessionFactory::openSession);
+    boundSession = new VertxBoundSession(vertxContext, session);
+    rollbackSignal = new CompletableFuture<>();
+    transactionFinished = new CompletableFuture<>();
     var started = new CompletableFuture<Void>();
     vertxContext.runOnContext(
         ignored ->
@@ -94,14 +91,14 @@ class ReactiveDatabaseExtension
                     transaction -> {
                       transaction.markForRollback();
                       started.complete(null);
-                      return Uni.createFrom().completionStage(rollback);
+                      return Uni.createFrom().completionStage(rollbackSignal);
                     })
                 .subscribe()
                 .with(
-                    finished::complete,
+                    transactionFinished::complete,
                     failure -> {
                       started.completeExceptionally(failure);
-                      finished.completeExceptionally(failure);
+                      transactionFinished.completeExceptionally(failure);
                     }));
     started.join();
   }
@@ -109,10 +106,10 @@ class ReactiveDatabaseExtension
   @Override
   public void afterEach(ExtensionContext extensionContext) {
     try {
-      context.context().runOnContext(ignored -> rollback.complete(null));
-      finished.join();
+      boundSession.vertxContext().runOnContext(ignored -> rollbackSignal.complete(null));
+      transactionFinished.join();
     } finally {
-      context.block(() -> context.session().close());
+      boundSession.runOnContextAndAwait(() -> boundSession.session().close());
     }
   }
 

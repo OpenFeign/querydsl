@@ -21,7 +21,7 @@ import com.querydsl.core.types.Predicate;
 import com.querydsl.jpa.HQLTemplates;
 import com.querydsl.jpa.JPQLSerializer;
 import com.querydsl.jpa.JPQLTemplates;
-import com.querydsl.jpa.JPQLUpdateState;
+import com.querydsl.jpa.JPQLUpdateBuilder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +37,7 @@ import org.hibernate.query.Query;
  */
 public class HibernateUpdateClause implements UpdateClause<HibernateUpdateClause> {
 
-  private final JPQLUpdateState state;
+  private final JPQLUpdateBuilder updateBuilder;
 
   private final SessionHolder session;
 
@@ -61,48 +61,49 @@ public class HibernateUpdateClause implements UpdateClause<HibernateUpdateClause
       SessionHolder session, EntityPath<?> entity, JPQLTemplates templates) {
     this.session = session;
     this.templates = templates;
-    this.state = new JPQLUpdateState(entity);
+    this.updateBuilder = new JPQLUpdateBuilder(entity);
   }
 
   @Override
   public long execute() {
-    var serializer = state.serialize(new JPQLSerializer(templates, null));
+    var serializer = updateBuilder.serializeUpdateInto(new JPQLSerializer(templates, null));
 
     Query query = session.createQuery(serializer.toString());
     for (Map.Entry<Path<?>, LockMode> entry : lockModes.entrySet()) {
       query.setLockMode(entry.getKey().toString(), entry.getValue());
     }
-    HibernateUtil.setConstants(query, serializer.getConstants(), state.getMetadata().getParams());
+    HibernateUtil.setConstants(
+        query, serializer.getConstants(), updateBuilder.getMetadata().getParams());
     return query.executeUpdate();
   }
 
   @Override
   public <T> HibernateUpdateClause set(Path<T> path, T value) {
-    state.set(path, value);
+    updateBuilder.set(path, value);
     return this;
   }
 
   @Override
   public <T> HibernateUpdateClause set(Path<T> path, Expression<? extends T> expression) {
-    state.set(path, expression);
+    updateBuilder.set(path, expression);
     return this;
   }
 
   @Override
   public <T> HibernateUpdateClause setNull(Path<T> path) {
-    state.setNull(path);
+    updateBuilder.setNull(path);
     return this;
   }
 
   @Override
   public HibernateUpdateClause set(List<? extends Path<?>> paths, List<?> values) {
-    state.set(paths, values);
+    updateBuilder.set(paths, values);
     return this;
   }
 
   @Override
   public HibernateUpdateClause where(Predicate... o) {
-    state.where(o);
+    updateBuilder.where(o);
     return this;
   }
 
@@ -119,11 +120,11 @@ public class HibernateUpdateClause implements UpdateClause<HibernateUpdateClause
 
   @Override
   public String toString() {
-    return state.serialize(new JPQLSerializer(templates, null)).toString();
+    return updateBuilder.serializeUpdateInto(new JPQLSerializer(templates, null)).toString();
   }
 
   @Override
   public boolean isEmpty() {
-    return state.isEmpty();
+    return updateBuilder.hasNoAssignments();
   }
 }

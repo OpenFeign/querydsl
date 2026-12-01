@@ -233,7 +233,7 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
   public List<T> fetch() {
     try {
       List<T> results = createQuery().list();
-      if (hasFetchJoin()) {
+      if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
         results = new ArrayList<>(new LinkedHashSet<>(results));
       }
       return results;
@@ -271,7 +271,7 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
         var query = createQuery(modifiers, false);
         @SuppressWarnings("unchecked")
         List<T> list = query.list();
-        if (hasFetchJoin()) {
+        if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
           list = new ArrayList<>(new LinkedHashSet<>(list));
         }
         return new QueryResults<>(list, modifiers, total);
@@ -281,16 +281,6 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
     } finally {
       reset();
     }
-  }
-
-  /**
-   * Check if any join in this query has a fetch join flag.
-   *
-   * @return true if at least one join uses fetchJoin
-   */
-  private boolean hasFetchJoin() {
-    return getMetadata().getJoins().stream()
-        .anyMatch(join -> join.getFlags().contains(JPAQueryMixin.FETCH));
   }
 
   protected void logQuery(String queryString) {
@@ -417,7 +407,7 @@ public abstract class AbstractHibernateQuery<T, Q extends AbstractHibernateQuery
     try {
       var modifiers = getMetadata().getModifiers();
       var query = createQuery(modifiers, false);
-      if (hasFetchJoin()) {
+      if (JPAQueryMixin.hasFetchJoin(getMetadata())) {
         List<T> results = query.list();
         results = new ArrayList<>(new LinkedHashSet<>(results));
         if (results.isEmpty()) {

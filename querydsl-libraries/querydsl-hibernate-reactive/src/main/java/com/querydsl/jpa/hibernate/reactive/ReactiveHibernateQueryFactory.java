@@ -25,21 +25,21 @@ import org.hibernate.reactive.mutiny.Mutiny;
 /** Factory for Hibernate Reactive queries and clauses */
 public class ReactiveHibernateQueryFactory implements QueryFactory<ReactiveHibernateQuery<?>> {
 
-  private final ReactiveSessionHolder sessionHolder;
+  private final ReactiveSessionProvider sessionProvider;
 
   private final JPQLTemplates templates;
 
   public ReactiveHibernateQueryFactory(Mutiny.SessionFactory sessionFactory) {
-    this(ReactiveSessionHolder.of(sessionFactory));
+    this(ReactiveSessionProvider.ofSessionFactory(sessionFactory));
   }
 
-  public ReactiveHibernateQueryFactory(ReactiveSessionHolder sessionHolder) {
-    this(HQLTemplates.DEFAULT, sessionHolder);
+  public ReactiveHibernateQueryFactory(ReactiveSessionProvider sessionProvider) {
+    this(HQLTemplates.DEFAULT, sessionProvider);
   }
 
   public ReactiveHibernateQueryFactory(
-      JPQLTemplates templates, ReactiveSessionHolder sessionHolder) {
-    this.sessionHolder = sessionHolder;
+      JPQLTemplates templates, ReactiveSessionProvider sessionProvider) {
+    this.sessionProvider = sessionProvider;
     this.templates = templates;
   }
 
@@ -67,8 +67,8 @@ public class ReactiveHibernateQueryFactory implements QueryFactory<ReactiveHiber
     return select(Expressions.ZERO);
   }
 
-  public <T> ReactiveHibernateQuery<T> selectFrom(EntityPath<T> from) {
-    return select(from).from(from);
+  public <T> ReactiveHibernateQuery<T> selectFrom(EntityPath<T> entityPath) {
+    return select(entityPath).from(entityPath);
   }
 
   public ReactiveHibernateQuery<?> from(EntityPath<?> from) {
@@ -80,15 +80,15 @@ public class ReactiveHibernateQueryFactory implements QueryFactory<ReactiveHiber
   }
 
   public ReactiveHibernateUpdateClause update(EntityPath<?> path) {
-    return new ReactiveHibernateUpdateClause(sessionHolder, path, templates);
+    return new ReactiveHibernateUpdateClause(sessionProvider, path, templates);
   }
 
   public ReactiveHibernateDeleteClause delete(EntityPath<?> path) {
-    return new ReactiveHibernateDeleteClause(sessionHolder, path, templates);
+    return new ReactiveHibernateDeleteClause(sessionProvider, path, templates);
   }
 
   @Override
   public ReactiveHibernateQuery<?> query() {
-    return new ReactiveHibernateQuery<Void>(sessionHolder, templates);
+    return new ReactiveHibernateQuery<Void>(sessionProvider, templates);
   }
 }

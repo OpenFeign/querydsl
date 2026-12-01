@@ -13,6 +13,8 @@
  */
 package com.querydsl.jpa.hibernate.reactive;
 
+import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+
 import com.querydsl.core.JoinType;
 import com.querydsl.core.dml.ReactiveDeleteClause;
 import com.querydsl.core.support.QueryMixin;
@@ -33,36 +35,37 @@ public class ReactiveHibernateDeleteClause
   private final ReactiveHibernateExecutor executor;
 
   public ReactiveHibernateDeleteClause(
-      ReactiveSessionHolder sessionHolder, EntityPath<?> entity, JPQLTemplates templates) {
-    this.executor = new ReactiveHibernateExecutor(sessionHolder, templates);
+      ReactiveSessionProvider sessionProvider, EntityPath<?> entity, JPQLTemplates templates) {
+    this.executor = new ReactiveHibernateExecutor(sessionProvider, templates);
     queryMixin.addJoin(JoinType.DEFAULT, entity);
   }
 
-  public Uni<Long> executeUpdate() {
-    return executor.execute(this::serialize, queryMixin.getMetadata());
+  public Uni<Long> executeAsUni() {
+    return executor.executeDmlReturningAffectedRows(
+        this::serializeDelete, queryMixin.getMetadata());
   }
 
   @Override
   public Mono<Long> execute() {
-    return Mono.fromCompletionStage(() -> executeUpdate().subscribeAsCompletionStage());
+    return mono(this::executeAsUni);
   }
 
   @Override
-  public ReactiveHibernateDeleteClause where(Predicate... o) {
-    for (Predicate p : o) {
-      queryMixin.where(p);
+  public ReactiveHibernateDeleteClause where(Predicate... predicates) {
+    for (Predicate predicate : predicates) {
+      queryMixin.where(predicate);
     }
     return this;
   }
 
-  private HQLSerializer serialize() {
-    var serializer = new HQLSerializer(executor.getTemplates());
+  private HQLSerializer serializeDelete() {
+    var serializer = new HQLSerializer(executor.templates());
     serializer.serializeForDelete(queryMixin.getMetadata());
     return serializer;
   }
 
   @Override
   public String toString() {
-    return serialize().toString();
+    return serializeDelete().toString();
   }
 }

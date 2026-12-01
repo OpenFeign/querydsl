@@ -22,29 +22,29 @@ import org.hibernate.reactive.mutiny.Mutiny;
  * Gives queries and clauses access to a reactive session. Transactions are never opened here, so
  * the work composes with an enclosing {@code withTransaction}.
  */
-public interface ReactiveSessionHolder {
+public interface ReactiveSessionProvider {
 
   <R> Uni<R> withSession(Function<Mutiny.Session, Uni<R>> work);
 
-  static ReactiveSessionHolder of(Mutiny.Session session) {
-    return of(() -> session);
+  static ReactiveSessionProvider ofSession(Mutiny.Session session) {
+    return ofSessionSupplier(() -> session);
   }
 
-  static ReactiveSessionHolder of(Supplier<Mutiny.Session> session) {
-    return new ReactiveSessionHolder() {
+  static ReactiveSessionProvider ofSessionSupplier(Supplier<Mutiny.Session> sessionSupplier) {
+    return new ReactiveSessionProvider() {
       @Override
       public <R> Uni<R> withSession(Function<Mutiny.Session, Uni<R>> work) {
-        return Uni.createFrom().deferred(() -> work.apply(session.get()));
+        return Uni.createFrom().deferred(() -> work.apply(sessionSupplier.get()));
       }
     };
   }
 
   /** Reuses the session bound to the current reactive stream, or opens one for the work. */
-  static ReactiveSessionHolder of(Mutiny.SessionFactory sessionFactory) {
-    return new ReactiveSessionHolder() {
+  static ReactiveSessionProvider ofSessionFactory(Mutiny.SessionFactory sessionFactory) {
+    return new ReactiveSessionProvider() {
       @Override
       public <R> Uni<R> withSession(Function<Mutiny.Session, Uni<R>> work) {
-        return sessionFactory.withSession(work);
+        return Uni.createFrom().deferred(() -> sessionFactory.withSession(work));
       }
     };
   }

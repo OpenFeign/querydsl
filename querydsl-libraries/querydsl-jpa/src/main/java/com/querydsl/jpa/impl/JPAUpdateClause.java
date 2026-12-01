@@ -20,7 +20,7 @@ import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.jpa.JPQLSerializer;
 import com.querydsl.jpa.JPQLTemplates;
-import com.querydsl.jpa.JPQLUpdateState;
+import com.querydsl.jpa.JPQLUpdateBuilder;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class JPAUpdateClause implements UpdateClause<JPAUpdateClause> {
 
-  private final JPQLUpdateState state;
+  private final JPQLUpdateBuilder updateBuilder;
 
   private final EntityManager entityManager;
 
@@ -48,48 +48,49 @@ public class JPAUpdateClause implements UpdateClause<JPAUpdateClause> {
   public JPAUpdateClause(EntityManager em, EntityPath<?> entity, JPQLTemplates templates) {
     this.entityManager = em;
     this.templates = templates;
-    this.state = new JPQLUpdateState(entity);
+    this.updateBuilder = new JPQLUpdateBuilder(entity);
   }
 
   @Override
   public long execute() {
-    var serializer = state.serialize(new JPQLSerializer(templates, entityManager));
+    var serializer =
+        updateBuilder.serializeUpdateInto(new JPQLSerializer(templates, entityManager));
 
     var query = entityManager.createQuery(serializer.toString());
     if (lockMode != null) {
       query.setLockMode(lockMode);
     }
-    JPAUtil.setConstants(query, serializer.getConstants(), state.getMetadata().getParams());
+    JPAUtil.setConstants(query, serializer.getConstants(), updateBuilder.getMetadata().getParams());
     return query.executeUpdate();
   }
 
   @Override
   public <T> JPAUpdateClause set(Path<T> path, T value) {
-    state.set(path, value);
+    updateBuilder.set(path, value);
     return this;
   }
 
   @Override
   public <T> JPAUpdateClause set(Path<T> path, Expression<? extends T> expression) {
-    state.set(path, expression);
+    updateBuilder.set(path, expression);
     return this;
   }
 
   @Override
   public <T> JPAUpdateClause setNull(Path<T> path) {
-    state.setNull(path);
+    updateBuilder.setNull(path);
     return this;
   }
 
   @Override
   public JPAUpdateClause set(List<? extends Path<?>> paths, List<?> values) {
-    state.set(paths, values);
+    updateBuilder.set(paths, values);
     return this;
   }
 
   @Override
   public JPAUpdateClause where(Predicate... o) {
-    state.where(o);
+    updateBuilder.where(o);
     return this;
   }
 
@@ -100,11 +101,13 @@ public class JPAUpdateClause implements UpdateClause<JPAUpdateClause> {
 
   @Override
   public String toString() {
-    return state.serialize(new JPQLSerializer(templates, entityManager)).toString();
+    return updateBuilder
+        .serializeUpdateInto(new JPQLSerializer(templates, entityManager))
+        .toString();
   }
 
   @Override
   public boolean isEmpty() {
-    return state.isEmpty();
+    return updateBuilder.hasNoAssignments();
   }
 }

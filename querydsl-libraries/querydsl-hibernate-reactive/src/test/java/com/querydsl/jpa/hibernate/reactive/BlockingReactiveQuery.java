@@ -30,25 +30,26 @@ import java.util.List;
 /** Runs the blocking query API of the JPA test suite through the reactive executor. */
 class BlockingReactiveQuery<T> extends JPAQueryBase<T, BlockingReactiveQuery<T>> {
 
-  private final ReactiveSessionContext context;
+  private final VertxBoundSession boundSession;
 
   private final ReactiveHibernateExecutor executor;
 
-  BlockingReactiveQuery(ReactiveSessionContext context) {
-    this(context, new DefaultQueryMetadata());
+  BlockingReactiveQuery(VertxBoundSession boundSession) {
+    this(boundSession, new DefaultQueryMetadata());
   }
 
-  BlockingReactiveQuery(ReactiveSessionContext context, QueryMetadata metadata) {
+  BlockingReactiveQuery(VertxBoundSession boundSession, QueryMetadata metadata) {
     super(metadata, HQLTemplates.DEFAULT);
-    this.context = context;
+    this.boundSession = boundSession;
     this.executor =
         new ReactiveHibernateExecutor(
-            ReactiveSessionHolder.of(context.session()), HQLTemplates.DEFAULT);
+            ReactiveSessionProvider.ofSession(boundSession.session()), HQLTemplates.DEFAULT);
   }
 
   @Override
   public List<T> fetch() {
-    return context.block(() -> executor.list(getMetadata()));
+    return boundSession.runOnContextAndAwait(
+        () -> executor.selectResultList(getMetadata(), new QueryOptions()));
   }
 
   @Override
@@ -62,7 +63,8 @@ class BlockingReactiveQuery<T> extends JPAQueryBase<T, BlockingReactiveQuery<T>>
 
   @Override
   public long fetchCount() {
-    return context.block(() -> executor.count(getMetadata()));
+    return boundSession.runOnContextAndAwait(
+        () -> executor.count(getMetadata(), new QueryOptions()));
   }
 
   @Override
@@ -88,22 +90,22 @@ class BlockingReactiveQuery<T> extends JPAQueryBase<T, BlockingReactiveQuery<T>>
 
   @Override
   public BlockingReactiveQuery<T> clone() {
-    return new BlockingReactiveQuery<>(context, getMetadata().clone());
+    return new BlockingReactiveQuery<>(boundSession, getMetadata().clone());
   }
 
   @Override
   public <U> BlockingReactiveQuery<U> select(Expression<U> expr) {
     queryMixin.setProjection(expr);
     @SuppressWarnings("unchecked")
-    var newType = (BlockingReactiveQuery<U>) this;
-    return newType;
+    var queryWithProjectedType = (BlockingReactiveQuery<U>) this;
+    return queryWithProjectedType;
   }
 
   @Override
   public BlockingReactiveQuery<Tuple> select(Expression<?>... exprs) {
     queryMixin.setProjection(exprs);
     @SuppressWarnings("unchecked")
-    var newType = (BlockingReactiveQuery<Tuple>) this;
-    return newType;
+    var tupleQuery = (BlockingReactiveQuery<Tuple>) this;
+    return tupleQuery;
   }
 }

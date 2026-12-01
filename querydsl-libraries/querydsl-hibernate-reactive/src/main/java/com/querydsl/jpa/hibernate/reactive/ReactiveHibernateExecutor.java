@@ -16,7 +16,6 @@ package com.querydsl.jpa.hibernate.reactive;
 import com.querydsl.core.QueryMetadata;
 import com.querydsl.core.QueryModifiers;
 import com.querydsl.core.types.FactoryExpression;
-import com.querydsl.core.types.Path;
 import com.querydsl.jpa.FactoryExpressionTransformer;
 import com.querydsl.jpa.JPAQueryMixin;
 import com.querydsl.jpa.JPQLSerializer;
@@ -25,200 +24,130 @@ import com.querydsl.jpa.hibernate.HQLSerializer;
 import com.querydsl.jpa.hibernate.HibernateUtil;
 import io.smallrye.mutiny.Uni;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import org.hibernate.FlushMode;
-import org.hibernate.LockMode;
 import org.hibernate.reactive.mutiny.Mutiny;
-import org.jetbrains.annotations.Nullable;
+import reactor.core.publisher.Mono;
 
-/** Serializes query metadata to HQL and runs it on a reactive session. */
-final class ReactiveHibernateExecutor {
+record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTemplates templates) {
 
-  private final ReactiveSessionHolder sessionHolder;
-
-  private final JPQLTemplates templates;
-
-  @Nullable Boolean cacheable, readOnly;
-  @Nullable String cacheRegion, comment;
-
-  @Nullable FlushMode flushMode;
-
-  final Map<Path<?>, LockMode> lockModes = new HashMap<>();
-
-  ReactiveHibernateExecutor(ReactiveSessionHolder sessionHolder, JPQLTemplates templates) {
-    this.sessionHolder = sessionHolder;
-    this.templates = templates;
+  static <T> Mono<T> mono(Supplier<Uni<T>> uni) {
+    return Mono.fromCompletionStage(() -> uni.get().subscribeAsCompletionStage());
   }
 
-  ReactiveSessionHolder getSessionHolder() {
-    return sessionHolder;
-  }
-
-  JPQLTemplates getTemplates() {
-    return templates;
-  }
-
-  void copyOptions(ReactiveHibernateExecutor other) {
-    cacheable = other.cacheable;
-    readOnly = other.readOnly;
-    cacheRegion = other.cacheRegion;
-    comment = other.comment;
-    flushMode = other.flushMode;
-    lockModes.putAll(other.lockModes);
-  }
-
-  HQLSerializer serialize(QueryMetadata metadata, boolean forCount) {
+  HQLSerializer serializeSelectToHql(QueryMetadata metadata, boolean forCount) {
     var serializer = new HQLSerializer(templates);
     serializer.serialize(metadata, forCount, null);
     return serializer;
   }
 
-  <T> Uni<List<T>> list(QueryMetadata metadata) {
-    return prepared(
+  <T> Uni<List<T>> selectResultList(QueryMetadata metadata, QueryOptions options) {
+    return failOnThrow(
         () -> {
-          var statement = select(metadata, false);
+          var statement = buildSelectStatement(metadata, false, options);
           var modifiers = metadata.getModifiers();
-          return sessionHolder.withSession(
+          return sessionProvider.withSession(
               session -> {
-                var query = statement.create(session);
+                var query = statement.createConfiguredSelectionQuery(session);
                 if (modifiers.getLimit() != null) {
                   query.setMaxResults(modifiers.getLimitAsInteger());
                 }
                 if (modifiers.getOffset() != null) {
                   query.setFirstResult(modifiers.getOffsetAsInteger());
                 }
-                return query.getResultList().map(rows -> this.<T>rows(rows, metadata));
+                return query.getResultList().map(rawRows -> this.<T>projectRows(rawRows, metadata));
               });
         });
   }
 
-  Uni<Long> count(QueryMetadata metadata) {
-    return prepared(
+  Uni<Long> count(QueryMetadata metadata, QueryOptions options) {
+    return failOnThrow(
         () -> {
-          if (!templates.isCountFromSubQuerySupported()
-              && JPQLSerializer.isCountedOverSelectedRows(metadata)) {
+          if (JPQLSerializer.isCountedInMemory(templates, metadata)) {
             var unrestricted = metadata.clone();
             unrestricted.setModifiers(QueryModifiers.EMPTY);
-            return list(unrestricted).map(rows -> (long) rows.size());
+            return selectResultList(unrestricted, options).map(rows -> (long) rows.size());
           }
-          var statement = select(metadata, true);
-          return sessionHolder.withSession(
+          var statement = buildSelectStatement(metadata, true, options);
+          return sessionProvider.withSession(
               session ->
-                  statement.create(session).getSingleResult().map(n -> ((Number) n).longValue()));
+                  statement
+                      .createConfiguredSelectionQuery(session)
+                      .getSingleResult()
+                      .map(n -> ((Number) n).longValue()));
         });
   }
 
-  Uni<Long> execute(Supplier<JPQLSerializer> serializer, QueryMetadata metadata) {
-    return prepared(
+  Uni<Long> executeDmlReturningAffectedRows(
+      Supplier<JPQLSerializer> serializerSupplier, QueryMetadata metadata) {
+    return failOnThrow(
         () -> {
-          var hql = serializer.get();
-          var values = values(hql, metadata);
-          return sessionHolder.withSession(
+          var jpqlSerializer = serializerSupplier.get();
+          var parameterValues =
+              HibernateUtil.resolveConstants(jpqlSerializer.getConstants(), metadata.getParams());
+          return sessionProvider.withSession(
               session -> {
-                var query = session.createMutationQuery(hql.toString());
-                for (var i = 0; i < values.size(); i++) {
-                  query.setParameter(i + 1, values.get(i));
+                var query = session.createMutationQuery(jpqlSerializer.toString());
+                for (var i = 0; i < parameterValues.size(); i++) {
+                  query.setParameter(i + 1, parameterValues.get(i));
                 }
                 return query.executeUpdate().map(Integer::longValue);
               });
         });
   }
 
-  private static <R> Uni<R> prepared(Supplier<Uni<R>> work) {
+  private static <R> Uni<R> failOnThrow(Supplier<Uni<R>> uniSupplier) {
     try {
-      return work.get();
+      return uniSupplier.get();
     } catch (RuntimeException e) {
       return Uni.createFrom().failure(e);
     }
   }
 
-  private Select select(QueryMetadata metadata, boolean forCount) {
+  private PreparedSelect buildSelectStatement(
+      QueryMetadata metadata, boolean forCount, QueryOptions options) {
     if (metadata.getJoins().isEmpty()) {
       throw new IllegalArgumentException("No sources given");
     }
-    var serializer = serialize(metadata, forCount);
+    var serializer = serializeSelectToHql(metadata, forCount);
     var resultType =
         !forCount && metadata.getProjection() instanceof FactoryExpression
             ? Object[].class
             : Object.class;
-    return new Select(serializer.toString(), resultType, values(serializer, metadata));
-  }
-
-  private static List<Object> values(JPQLSerializer serializer, QueryMetadata metadata) {
-    List<Object> values = new ArrayList<>();
-    HibernateUtil.setConstants(
-        (position, value) -> values.add(bindable(value)),
-        serializer.getConstants(),
-        metadata.getParams());
-    return values;
-  }
-
-  private static Object bindable(Object value) {
-    if (value instanceof Object[] array && !(value instanceof Byte[])) {
-      return Arrays.asList(array);
-    }
-    return value;
+    return new PreparedSelect(
+        serializer.toString(),
+        resultType,
+        HibernateUtil.resolveConstants(serializer.getConstants(), metadata.getParams()),
+        options);
   }
 
   @SuppressWarnings("unchecked")
-  private <T> List<T> rows(List<?> rows, QueryMetadata metadata) {
-    List<?> results = rows;
+  private <T> List<T> projectRows(List<?> rawRows, QueryMetadata metadata) {
+    List<?> projected = rawRows;
     if (metadata.getProjection() instanceof FactoryExpression<?> factory) {
       var transformer = new FactoryExpressionTransformer(factory);
-      results =
-          rows.stream()
+      projected =
+          rawRows.stream()
               .map(row -> transformer.transformTuple((Object[]) row, null))
               .collect(Collectors.toList());
     }
-    if (metadata.getJoins().stream()
-        .anyMatch(join -> join.getFlags().contains(JPAQueryMixin.FETCH))) {
-      results = new ArrayList<>(new LinkedHashSet<>(results));
+    if (JPAQueryMixin.hasFetchJoin(metadata)) {
+      projected = new ArrayList<>(new LinkedHashSet<>(projected));
     }
-    return (List<T>) results;
+    return (List<T>) projected;
   }
 
-  private final class Select {
+  private record PreparedSelect(
+      String hql, Class<?> resultType, List<Object> parameterValues, QueryOptions options) {
 
-    private final String hql;
-
-    private final Class<?> resultType;
-
-    private final List<Object> values;
-
-    private Select(String hql, Class<?> resultType, List<Object> values) {
-      this.hql = hql;
-      this.resultType = resultType;
-      this.values = values;
-    }
-
-    private Mutiny.SelectionQuery<?> create(Mutiny.Session session) {
+    private Mutiny.SelectionQuery<?> createConfiguredSelectionQuery(Mutiny.Session session) {
       Mutiny.SelectionQuery<?> query = session.createSelectionQuery(hql, resultType);
-      for (var i = 0; i < values.size(); i++) {
-        query.setParameter(i + 1, values.get(i));
+      for (var i = 0; i < parameterValues.size(); i++) {
+        query.setParameter(i + 1, parameterValues.get(i));
       }
-      if (cacheable != null) {
-        query.setCacheable(cacheable);
-      }
-      if (cacheRegion != null) {
-        query.setCacheRegion(cacheRegion);
-      }
-      if (comment != null) {
-        query.setComment(comment);
-      }
-      if (readOnly != null) {
-        query.setReadOnly(readOnly);
-      }
-      if (flushMode != null) {
-        query.setFlushMode(flushMode);
-      }
-      lockModes.forEach((path, lockMode) -> query.setLockMode(path.toString(), lockMode));
-      return query;
+      return options.applyTo(query);
     }
   }
 }

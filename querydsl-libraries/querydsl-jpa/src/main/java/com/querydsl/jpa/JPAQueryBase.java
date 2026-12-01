@@ -83,8 +83,7 @@ public abstract class JPAQueryBase<T, Q extends JPAQueryBase<T, Q>>
    *     FactoryExpression} projection, unless the templates count them through a subquery
    */
   protected boolean isCountedInMemory() {
-    return !templates.isCountFromSubQuerySupported()
-        && JPQLSerializer.isCountedOverSelectedRows(getMetadata());
+    return JPQLSerializer.isCountedInMemory(templates, getMetadata());
   }
 
   /**

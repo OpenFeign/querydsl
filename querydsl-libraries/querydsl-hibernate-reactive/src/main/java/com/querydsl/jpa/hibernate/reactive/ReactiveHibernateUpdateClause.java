@@ -13,13 +13,15 @@
  */
 package com.querydsl.jpa.hibernate.reactive;
 
+import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+
 import com.querydsl.core.dml.ReactiveUpdateClause;
 import com.querydsl.core.types.EntityPath;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.jpa.JPQLTemplates;
-import com.querydsl.jpa.JPQLUpdateState;
+import com.querydsl.jpa.JPQLUpdateBuilder;
 import com.querydsl.jpa.hibernate.HQLSerializer;
 import io.smallrye.mutiny.Uni;
 import java.util.List;
@@ -29,63 +31,64 @@ import reactor.core.publisher.Mono;
 public class ReactiveHibernateUpdateClause
     implements ReactiveUpdateClause<ReactiveHibernateUpdateClause> {
 
-  private final JPQLUpdateState state;
+  private final JPQLUpdateBuilder updateBuilder;
 
   private final ReactiveHibernateExecutor executor;
 
   public ReactiveHibernateUpdateClause(
-      ReactiveSessionHolder sessionHolder, EntityPath<?> entity, JPQLTemplates templates) {
-    this.state = new JPQLUpdateState(entity);
-    this.executor = new ReactiveHibernateExecutor(sessionHolder, templates);
+      ReactiveSessionProvider sessionProvider, EntityPath<?> entity, JPQLTemplates templates) {
+    this.updateBuilder = new JPQLUpdateBuilder(entity);
+    this.executor = new ReactiveHibernateExecutor(sessionProvider, templates);
   }
 
-  public Uni<Long> executeUpdate() {
-    return executor.execute(
-        () -> state.serialize(new HQLSerializer(executor.getTemplates())), state.getMetadata());
+  public Uni<Long> executeAsUni() {
+    return executor.executeDmlReturningAffectedRows(
+        () -> updateBuilder.serializeUpdateInto(new HQLSerializer(executor.templates())),
+        updateBuilder.getMetadata());
   }
 
   @Override
   public Mono<Long> execute() {
-    return Mono.fromCompletionStage(() -> executeUpdate().subscribeAsCompletionStage());
+    return mono(this::executeAsUni);
   }
 
   @Override
   public <T> ReactiveHibernateUpdateClause set(Path<T> path, T value) {
-    state.set(path, value);
+    updateBuilder.set(path, value);
     return this;
   }
 
   @Override
   public <T> ReactiveHibernateUpdateClause set(Path<T> path, Expression<? extends T> expression) {
-    state.set(path, expression);
+    updateBuilder.set(path, expression);
     return this;
   }
 
   @Override
   public <T> ReactiveHibernateUpdateClause setNull(Path<T> path) {
-    state.setNull(path);
+    updateBuilder.setNull(path);
     return this;
   }
 
   @Override
   public ReactiveHibernateUpdateClause set(List<? extends Path<?>> paths, List<?> values) {
-    state.set(paths, values);
+    updateBuilder.set(paths, values);
     return this;
   }
 
   @Override
-  public ReactiveHibernateUpdateClause where(Predicate... o) {
-    state.where(o);
+  public ReactiveHibernateUpdateClause where(Predicate... predicates) {
+    updateBuilder.where(predicates);
     return this;
   }
 
   @Override
   public boolean isEmpty() {
-    return state.isEmpty();
+    return updateBuilder.hasNoAssignments();
   }
 
   @Override
   public String toString() {
-    return state.serialize(new HQLSerializer(executor.getTemplates())).toString();
+    return updateBuilder.serializeUpdateInto(new HQLSerializer(executor.templates())).toString();
   }
 }

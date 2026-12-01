@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-/** The JPA test suite, run through the reactive executor. */
 @Tag("com.querydsl.core.testutil.PostgreSQL")
 @ExtendWith({TargetExtension.class, JPAProviderExtension.class})
 class ReactiveHibernateSuiteTest extends AbstractJPATest {
@@ -30,17 +29,18 @@ class ReactiveHibernateSuiteTest extends AbstractJPATest {
 
   @Override
   protected BlockingReactiveQuery<?> query() {
-    return new BlockingReactiveQuery<Void>(database.context());
+    return new BlockingReactiveQuery<Void>(database.getBoundSession());
   }
 
   @Override
   protected BlockingReactiveQuery<?> testQuery() {
-    return new BlockingReactiveQuery<Void>(database.context());
+    return new BlockingReactiveQuery<Void>(database.getBoundSession());
   }
 
   @Override
   protected void save(Object entity) {
-    var session = database.context().session();
-    database.context().block(() -> session.persist(entity).call(session::flush));
+    var boundSession = database.getBoundSession();
+    var session = boundSession.session();
+    boundSession.runOnContextAndAwait(() -> session.persist(entity).call(session::flush));
   }
 }

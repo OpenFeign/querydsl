@@ -13,6 +13,8 @@
  */
 package com.querydsl.jpa.hibernate.reactive;
 
+import static com.querydsl.jpa.hibernate.reactive.ReactiveHibernateExecutor.mono;
+
 import com.querydsl.core.NonUniqueResultException;
 import com.querydsl.core.Query;
 import com.querydsl.core.QueryMetadata;
@@ -34,11 +36,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Base class for Hibernate Reactive queries. The {@link Uni} methods are the primitives, the
+ * Base class for Hibernate Reactive queries. The {@link Uni} methods are the primitives. The
  * Reactor methods of {@link ReactiveFetchableQuery} adapt them.
- *
- * @param <T> result type
- * @param <Q> concrete subtype
  */
 public abstract class AbstractReactiveHibernateQuery<
         T, Q extends AbstractReactiveHibernateQuery<T, Q>>
@@ -48,28 +47,33 @@ public abstract class AbstractReactiveHibernateQuery<
 
   private final ReactiveHibernateExecutor executor;
 
+  private final QueryOptions options = new QueryOptions();
+
   @SuppressWarnings("unchecked")
   protected AbstractReactiveHibernateQuery(
-      ReactiveSessionHolder sessionHolder, JPQLTemplates templates, QueryMetadata metadata) {
+      ReactiveSessionProvider sessionProvider, JPQLTemplates templates, QueryMetadata metadata) {
     super(new JPAQueryMixin<>(metadata));
     super.queryMixin.setSelf((Q) this);
     this.queryMixin = (JPAQueryMixin<Q>) super.queryMixin;
-    this.executor = new ReactiveHibernateExecutor(sessionHolder, templates);
+    this.executor = new ReactiveHibernateExecutor(sessionProvider, templates);
   }
 
-  protected ReactiveSessionHolder getSessionHolder() {
-    return executor.getSessionHolder();
+  protected ReactiveSessionProvider getSessionProvider() {
+    return executor.sessionProvider();
   }
 
   protected JPQLTemplates getTemplates() {
-    return executor.getTemplates();
+    return executor.templates();
   }
 
   public Uni<List<T>> list() {
-    return executor.list(getMetadata());
+    return executor.selectResultList(getMetadata(), options.copy());
   }
 
-  /** Fails with {@link NonUniqueResultException} for more than one row, emits null for none. */
+  /**
+   * Fails with {@link NonUniqueResultException} if there is more than one row. Emits null if there
+   * are no rows.
+   */
   public Uni<T> one() {
     return list()
         .map(
@@ -81,90 +85,84 @@ public abstract class AbstractReactiveHibernateQuery<
             });
   }
 
-  /** Emits the first row, or null for none, fetching a single row. */
   public Uni<T> first() {
     var metadata = getMetadata().clone();
     metadata.setLimit(1L);
-    return executor.<T>list(metadata).map(rows -> rows.isEmpty() ? null : rows.get(0));
+    return executor
+        .<T>selectResultList(metadata, options.copy())
+        .map(rows -> rows.isEmpty() ? null : rows.get(0));
   }
 
   public Uni<Long> count() {
-    return executor.count(getMetadata());
+    return executor.count(getMetadata(), options.copy());
   }
 
   @Override
   public Flux<T> fetch() {
-    return Mono.fromCompletionStage(() -> list().subscribeAsCompletionStage())
-        .flatMapIterable(rows -> rows);
+    return mono(this::list).flatMapIterable(rows -> rows);
   }
 
   @Override
   public Mono<T> fetchOne() {
-    return Mono.fromCompletionStage(() -> one().subscribeAsCompletionStage());
+    return mono(this::one);
   }
 
   @Override
   public Mono<Long> fetchCount() {
-    return Mono.fromCompletionStage(() -> count().subscribeAsCompletionStage());
+    return mono(this::count);
   }
 
-  @SuppressWarnings("unchecked")
   public Q setCacheable(boolean cacheable) {
-    executor.cacheable = cacheable;
-    return (Q) this;
+    options.cacheable = cacheable;
+    return queryMixin.getSelf();
   }
 
-  @SuppressWarnings("unchecked")
   public Q setCacheRegion(String cacheRegion) {
-    executor.cacheRegion = cacheRegion;
-    return (Q) this;
+    options.cacheRegion = cacheRegion;
+    return queryMixin.getSelf();
   }
 
-  @SuppressWarnings("unchecked")
   public Q setComment(String comment) {
-    executor.comment = comment;
-    return (Q) this;
+    options.comment = comment;
+    return queryMixin.getSelf();
   }
 
-  @SuppressWarnings("unchecked")
   public Q setLockMode(Path<?> path, LockMode lockMode) {
-    executor.lockModes.put(path, lockMode);
-    return (Q) this;
+    options.lockModes.put(path, lockMode);
+    return queryMixin.getSelf();
   }
 
-  @SuppressWarnings("unchecked")
   public Q setFlushMode(FlushMode flushMode) {
-    executor.flushMode = flushMode;
-    return (Q) this;
+    options.flushMode = flushMode;
+    return queryMixin.getSelf();
   }
 
-  @SuppressWarnings("unchecked")
   public Q setReadOnly(boolean readOnly) {
-    executor.readOnly = readOnly;
-    return (Q) this;
+    options.readOnly = readOnly;
+    return queryMixin.getSelf();
   }
 
-  protected void clone(AbstractReactiveHibernateQuery<?, ?> query) {
-    executor.copyOptions(query.executor);
+  protected void clone(Q query) {
+    options.copyFrom(((AbstractReactiveHibernateQuery<?, ?>) query).options);
   }
 
   public abstract Q clone();
 
   @Override
   public String toString() {
-    return executor.serialize(getMetadata(), false).toString().trim();
+    return executor.serializeSelectToHql(getMetadata(), false).toString().trim();
   }
 
   public Q fetchJoin() {
     return queryMixin.fetchJoin();
   }
 
-  public Q from(EntityPath<?> arg) {
-    return queryMixin.from(arg);
+  public Q from(EntityPath<?> entity) {
+    return queryMixin.from(entity);
   }
 
-  public Q from(EntityPath<?>... args) {
-    return queryMixin.from(args);
+  public Q from(EntityPath<?>... entities) {
+    return queryMixin.from(entities);
   }
 
   @SuppressWarnings("unchecked")

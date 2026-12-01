@@ -20,28 +20,29 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Supplier;
 import org.hibernate.reactive.mutiny.Mutiny;
 
-/**
- * A reactive session bound to the Vert.x context that opened it. Hibernate Reactive rejects calls
- * from other threads, so blocking callers hand their work over to that context and wait.
- */
-record ReactiveSessionContext(Context context, Mutiny.Session session) {
+/** A reactive session and the Vert.x context that opened it, the only one allowed to use it. */
+record VertxBoundSession(Context vertxContext, Mutiny.Session session) {
 
-  <T> T block(Supplier<Uni<T>> work) {
-    return block(context, work);
+  <T> T runOnContextAndAwait(Supplier<Uni<T>> reactiveOperation) {
+    return runOnContextAndAwait(vertxContext, reactiveOperation);
   }
 
-  static <T> T block(Context context, Supplier<Uni<T>> work) {
-    var result = new CompletableFuture<T>();
-    context.runOnContext(
+  static <T> T runOnContextAndAwait(Context vertxContext, Supplier<Uni<T>> reactiveOperation) {
+    var completionOfOperation = new CompletableFuture<T>();
+    vertxContext.runOnContext(
         ignored -> {
           try {
-            work.get().subscribe().with(result::complete, result::completeExceptionally);
+            reactiveOperation
+                .get()
+                .subscribe()
+                .with(
+                    completionOfOperation::complete, completionOfOperation::completeExceptionally);
           } catch (RuntimeException e) {
-            result.completeExceptionally(e);
+            completionOfOperation.completeExceptionally(e);
           }
         });
     try {
-      return result.join();
+      return completionOfOperation.join();
     } catch (CompletionException e) {
       if (e.getCause() instanceof RuntimeException cause) {
         throw cause;

@@ -43,10 +43,7 @@ described in the [JPA tutorial]({{ site.baseurl }}/tutorials/jpa#maven-integrati
 
 ## Creating Queries
 
-`ReactiveHibernateQueryFactory` creates queries, updates and deletes. Built from
-a `Mutiny.SessionFactory`, it runs each statement in the session of the
-enclosing `withSession` or `withTransaction`, or opens a session when there is
-none:
+`ReactiveHibernateQueryFactory` creates queries, updates and deletes. It is built from a `Mutiny.SessionFactory`. It runs each statement in the session of the enclosing `withSession` or `withTransaction`. If there is no session, it opens a new one:
 
 ```java
 Mutiny.SessionFactory sessionFactory = ...;
@@ -60,8 +57,13 @@ Uni<List<Customer>> bobs =
 ```
 
 The module never opens transactions itself. To use one session explicitly, pass
-it through `ReactiveSessionHolder.of(session)`; a `Supplier<Mutiny.Session>` is
-accepted as well.
+it through `ReactiveSessionProvider.ofSession(session)`; a `Supplier<Mutiny.Session>`
+is accepted through `ofSessionSupplier` as well.
+
+The enclosing session is found through the Vert.x context. A statement subscribed
+on another thread, for example after Reactor's `subscribeOn` or `publishOn`, runs in
+a new session outside the enclosing transaction. Keep the subscription on the
+Vert.x context, or pass the session explicitly.
 
 Hibernate Reactive sessions are not thread-safe and must not run two statements
 at the same time. Chain the statements of one session, never zip them:
@@ -73,14 +75,13 @@ sessionFactory.withTransaction(
             .update(customer)
             .set(customer.firstName, "Robert")
             .where(customer.firstName.eq("Bob"))
-            .executeUpdate()
+            .executeAsUni()
             .chain(() -> queryFactory.selectFrom(customer).list()));
 ```
 
 ## Results
 
-The query exposes Mutiny methods, and the Reactor methods of
-`ReactiveFetchableQuery` on top of them:
+The query exposes Mutiny methods. It also exposes the Reactor methods of `ReactiveFetchableQuery`, which work on top of them:
 
 | Mutiny | Reactor | Result |
 |:-------|:--------|:-------|
@@ -89,11 +90,7 @@ The query exposes Mutiny methods, and the Reactor methods of
 | `first()` | `fetchFirst()` | the first row, or empty |
 | `count()` | `fetchCount()` | the number of rows |
 
-`first()` fetches a single row, whereas `fetchFirst()` takes the first row of
-`fetch()`, so prefer `first()` or set a `limit(1)` for large results. Updates and
-deletes return the number of affected rows from `executeUpdate()` (`Uni<Long>`)
-and `execute()` (`Mono<Long>`). Users of the `Stage` API can convert a `Uni`
-with `subscribeAsCompletionStage()`.
+`first()` fetches a single row. `fetchFirst()` takes the first row of `fetch()`. So prefer `first()`, or set `limit(1)`, for large results. Updates and deletes return the number of affected rows. `executeAsUni()` returns `Uni<Long>` and `execute()` returns `Mono<Long>`. Users of the `Stage` API can convert a `Uni` with `subscribeAsCompletionStage()`.
 
 Projections such as `Projections.constructor(...)` and tuples are mapped
 client-side, and fetch joins return each root entity once. Collection and array

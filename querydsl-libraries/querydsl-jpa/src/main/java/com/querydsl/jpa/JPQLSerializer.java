@@ -286,10 +286,14 @@ public class JPQLSerializer extends SerializerBase<JPQLSerializer> {
    * <p>JPQL can not count distinct tuples, and multiple group by elements or a having clause leave
    * rows out of the count of the query root.
    */
-  public static boolean isCountedOverSelectedRows(QueryMetadata metadata) {
+  static boolean isCountedOverSelectedRows(QueryMetadata metadata) {
     return metadata.getGroupBy().size() > 1
         || metadata.getHaving() != null
         || (metadata.isDistinct() && metadata.getProjection() instanceof FactoryExpression);
+  }
+
+  public static boolean isCountedInMemory(JPQLTemplates templates, QueryMetadata metadata) {
+    return !templates.isCountFromSubQuerySupported() && isCountedOverSelectedRows(metadata);
   }
 
   private enum CountStrategy {

@@ -27,13 +27,13 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /** Target, assignments and filter of a JPQL update, shared by the update clause implementations. */
-public final class JPQLUpdateState {
+public final class JPQLUpdateBuilder {
 
   private final QueryMixin<?> queryMixin = new JPAQueryMixin<Void>();
 
   private final Map<Path<?>, Expression<?>> updates = new LinkedHashMap<>();
 
-  public JPQLUpdateState(EntityPath<?> entity) {
+  public JPQLUpdateBuilder(EntityPath<?> entity) {
     queryMixin.addJoin(JoinType.DEFAULT, entity);
   }
 
@@ -62,14 +62,14 @@ public final class JPQLUpdateState {
       if (values.get(i) != null) {
         updates.put(paths.get(i), Expressions.constant(values.get(i)));
       } else {
-        updates.put(paths.get(i), Expressions.nullExpression(paths.get(i)));
+        setNull(paths.get(i));
       }
     }
   }
 
-  public void where(Predicate... o) {
-    for (Predicate p : o) {
-      queryMixin.where(p);
+  public void where(Predicate... predicates) {
+    for (Predicate predicate : predicates) {
+      queryMixin.where(predicate);
     }
   }
 
@@ -77,12 +77,12 @@ public final class JPQLUpdateState {
     return queryMixin.getMetadata();
   }
 
-  public <S extends JPQLSerializer> S serialize(S serializer) {
+  public <S extends JPQLSerializer> S serializeUpdateInto(S serializer) {
     serializer.serializeForUpdate(queryMixin.getMetadata(), updates);
     return serializer;
   }
 
-  public boolean isEmpty() {
+  public boolean hasNoAssignments() {
     return updates.isEmpty();
   }
 }
