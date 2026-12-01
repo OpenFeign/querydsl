@@ -17,12 +17,6 @@ import fluentq.core.QueryMetadata;
 import fluentq.core.QueryResults;
 import fluentq.core.support.FetchableSubQueryBase;
 import fluentq.core.support.QueryBase;
-import fluentq.core.types.CollectionExpression;
-import fluentq.core.types.EntityPath;
-import fluentq.core.types.MapExpression;
-import fluentq.core.types.Path;
-import fluentq.core.types.Predicate;
-import fluentq.core.types.dsl.Expressions;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
@@ -39,7 +33,7 @@ import java.util.stream.Collectors;
  * @author tiwe
  */
 public abstract class JPAQueryBase<T, Q extends JPAQueryBase<T, Q>>
-    extends FetchableSubQueryBase<T, Q> implements JPQLQuery<T> {
+    extends FetchableSubQueryBase<T, Q> implements JPQLQuery<T, Q> {
 
   protected final transient JPAQueryMixin<Q> queryMixin;
 
@@ -101,152 +95,8 @@ public abstract class JPAQueryBase<T, Q extends JPAQueryBase<T, Q>>
   }
 
   @Override
-  public Q fetchJoin() {
-    return queryMixin.fetchJoin();
-  }
-
-  public Q from(EntityPath<?> arg) {
-    return queryMixin.from(arg);
-  }
-
-  @Override
-  public Q from(EntityPath<?>... args) {
-    return queryMixin.from(args);
-  }
-
-  @SuppressWarnings("unchecked")
-  @Override
-  public <P> Q from(CollectionExpression<?, P> target, Path<P> alias) {
-    return queryMixin.from(Expressions.as((Path) target, alias));
-  }
-
-  @Override
-  public <P> Q innerJoin(CollectionExpression<?, P> target) {
-    return queryMixin.innerJoin(target);
-  }
-
-  @Override
-  public <P> Q innerJoin(CollectionExpression<?, P> target, Path<P> alias) {
-    return queryMixin.innerJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q innerJoin(EntityPath<P> target) {
-    return queryMixin.innerJoin(target);
-  }
-
-  @Override
-  public <P> Q innerJoin(EntityPath<P> target, Path<P> alias) {
-    return queryMixin.innerJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q innerJoin(MapExpression<?, P> target) {
-    return queryMixin.innerJoin(target);
-  }
-
-  @Override
-  public <P> Q innerJoin(MapExpression<?, P> target, Path<P> alias) {
-    return queryMixin.innerJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q join(CollectionExpression<?, P> target) {
-    return queryMixin.join(target);
-  }
-
-  @Override
-  public <P> Q join(CollectionExpression<?, P> target, Path<P> alias) {
-    return queryMixin.join(target, alias);
-  }
-
-  @Override
-  public <P> Q join(EntityPath<P> target) {
-    return queryMixin.join(target);
-  }
-
-  @Override
-  public <P> Q join(EntityPath<P> target, Path<P> alias) {
-    return queryMixin.join(target, alias);
-  }
-
-  @Override
-  public <P> Q join(MapExpression<?, P> target) {
-    return queryMixin.join(target);
-  }
-
-  @Override
-  public <P> Q join(MapExpression<?, P> target, Path<P> alias) {
-    return queryMixin.join(target, alias);
-  }
-
-  @Override
-  public <P> Q leftJoin(CollectionExpression<?, P> target) {
-    return queryMixin.leftJoin(target);
-  }
-
-  @Override
-  public <P> Q leftJoin(CollectionExpression<?, P> target, Path<P> alias) {
-    return queryMixin.leftJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q leftJoin(EntityPath<P> target) {
-    return queryMixin.leftJoin(target);
-  }
-
-  @Override
-  public <P> Q leftJoin(EntityPath<P> target, Path<P> alias) {
-    return queryMixin.leftJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q leftJoin(MapExpression<?, P> target) {
-    return queryMixin.leftJoin(target);
-  }
-
-  @Override
-  public <P> Q leftJoin(MapExpression<?, P> target, Path<P> alias) {
-    return queryMixin.leftJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q rightJoin(CollectionExpression<?, P> target) {
-    return queryMixin.rightJoin(target);
-  }
-
-  @Override
-  public <P> Q rightJoin(CollectionExpression<?, P> target, Path<P> alias) {
-    return queryMixin.rightJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q rightJoin(EntityPath<P> target) {
-    return queryMixin.rightJoin(target);
-  }
-
-  @Override
-  public <P> Q rightJoin(EntityPath<P> target, Path<P> alias) {
-    return queryMixin.rightJoin(target, alias);
-  }
-
-  @Override
-  public <P> Q rightJoin(MapExpression<?, P> target) {
-    return queryMixin.rightJoin(target);
-  }
-
-  @Override
-  public <P> Q rightJoin(MapExpression<?, P> target, Path<P> alias) {
-    return queryMixin.rightJoin(target, alias);
-  }
-
-  public Q on(Predicate condition) {
-    return queryMixin.on(condition);
-  }
-
-  @Override
-  public Q on(Predicate... conditions) {
-    return queryMixin.on(conditions);
+  public JPAQueryMixin<Q> getQueryMixin() {
+    return queryMixin;
   }
 
   @Override

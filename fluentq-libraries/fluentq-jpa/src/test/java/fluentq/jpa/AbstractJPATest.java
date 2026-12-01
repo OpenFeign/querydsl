@@ -163,9 +163,9 @@ public abstract class AbstractJPATest {
     return Mode.target.get();
   }
 
-  protected abstract JPQLQuery<?> query();
+  protected abstract JPQLQuery<?, ?> query();
 
-  protected abstract JPQLQuery<?> testQuery();
+  protected abstract JPQLQuery<?, ?> testQuery();
 
   protected abstract void save(Object entity);
 
@@ -1310,7 +1310,7 @@ public abstract class AbstractJPATest {
   public void enum_in2() {
     var employee = QEmployee.employee;
 
-    JPQLQuery<?> query = query();
+    JPQLQuery<?, ?> query = query();
     query
         .from(employee)
         .where(employee.lastName.eq("Smith"), employee.jobFunctions.contains(JobFunction.CODER));
@@ -1334,7 +1334,7 @@ public abstract class AbstractJPATest {
     var cat = QCat.cat;
     var cat2 = new QCat("cat2");
     var kitten = new QCat("kitten");
-    JPQLQuery<Tuple> query =
+    JPQLQuery<Tuple, ?> query =
         query()
             .from(cat)
             .leftJoin(cat.mate, cat2)
@@ -1919,7 +1919,7 @@ public abstract class AbstractJPATest {
     var employee = QEmployee.employee;
     var user = QUser.user;
 
-    JPQLQuery<?> query = query();
+    JPQLQuery<?, ?> query = query();
     query.from(employee);
     query.innerJoin(employee.user, user);
     query.select(employee).fetch();
@@ -2202,7 +2202,7 @@ public abstract class AbstractJPATest {
     var company = QCompany.company;
     StringExpression name = company.name;
     Integer companyId = query().from(company).select(company.id).fetchFirst();
-    JPQLQuery<?> query = query().from(company).where(company.id.eq(companyId));
+    JPQLQuery<?, ?> query = query().from(company).where(company.id.eq(companyId));
     String str = query.select(company.name).fetchFirst();
 
     assertThat(query.select(name.length().subtract(11)).fetchFirst())

@@ -16,29 +16,7 @@ public final class OrderHelper {
 
   @SuppressWarnings("unchecked")
   public static PathBuilder<?> join(
-      JPQLQuery<?> query, PathBuilder<?> builder, Map<String, PathBuilder<?>> joins, String path) {
-    PathBuilder<?> rv = joins.get(path);
-    if (rv == null) {
-      if (path.contains(".")) {
-        var tokens = DOT.split(path);
-        var parent = new String[tokens.length - 1];
-        System.arraycopy(tokens, 0, parent, 0, tokens.length - 1);
-        var parentKey = StringUtils.join(parent, ".");
-        builder = join(query, builder, joins, parentKey);
-        rv = new PathBuilder(Object.class, StringUtils.join(tokens, "_"));
-        query.leftJoin((EntityPath) builder.get(tokens[tokens.length - 1]), rv);
-      } else {
-        rv = new PathBuilder(Object.class, path);
-        query.leftJoin((EntityPath) builder.get(path), rv);
-      }
-      joins.put(path, rv);
-    }
-    return rv;
-  }
-
-  @SuppressWarnings("unchecked")
-  public static PathBuilder<?> join(
-      JPQLSubQuery<?> query,
+      JPQLQuery<?, ?> query,
       PathBuilder<?> builder,
       Map<String, PathBuilder<?>> joins,
       String path) {
@@ -62,7 +40,32 @@ public final class OrderHelper {
   }
 
   @SuppressWarnings("unchecked")
-  public static void orderBy(JPQLQuery<?> query, EntityPath<?> entity, List<String> order) {
+  public static PathBuilder<?> join(
+      JPQLSubQuery<?, ?> query,
+      PathBuilder<?> builder,
+      Map<String, PathBuilder<?>> joins,
+      String path) {
+    PathBuilder<?> rv = joins.get(path);
+    if (rv == null) {
+      if (path.contains(".")) {
+        var tokens = DOT.split(path);
+        var parent = new String[tokens.length - 1];
+        System.arraycopy(tokens, 0, parent, 0, tokens.length - 1);
+        var parentKey = StringUtils.join(parent, ".");
+        builder = join(query, builder, joins, parentKey);
+        rv = new PathBuilder(Object.class, StringUtils.join(tokens, "_"));
+        query.leftJoin((EntityPath) builder.get(tokens[tokens.length - 1]), rv);
+      } else {
+        rv = new PathBuilder(Object.class, path);
+        query.leftJoin((EntityPath) builder.get(path), rv);
+      }
+      joins.put(path, rv);
+    }
+    return rv;
+  }
+
+  @SuppressWarnings("unchecked")
+  public static void orderBy(JPQLQuery<?, ?> query, EntityPath<?> entity, List<String> order) {
     PathBuilder<?> builder = new PathBuilder(entity.getType(), entity.getMetadata());
     Map<String, PathBuilder<?>> joins = new HashMap<>();
 
@@ -80,7 +83,7 @@ public final class OrderHelper {
   }
 
   @SuppressWarnings("unchecked")
-  public static void orderBy(JPQLSubQuery<?> query, EntityPath<?> entity, List<String> order) {
+  public static void orderBy(JPQLSubQuery<?, ?> query, EntityPath<?> entity, List<String> order) {
     PathBuilder<?> builder = new PathBuilder(entity.getType(), entity.getMetadata());
     Map<String, PathBuilder<?>> joins = new HashMap<>();
 

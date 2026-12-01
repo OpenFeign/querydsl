@@ -115,6 +115,22 @@ EclipseLink 6. Stay on 7.x for Jakarta Persistence 3.2 and Hibernate ORM 7. See
   `setFlushMode` and `setReadOnly` are default methods of `HibernateOptionsQuery`, shared with
   the Hibernate Reactive query, and subclasses read the values through `getHibernateOptions()`.
 
+### `JPQLQuery` and `JPQLSubQuery` self type (JPA)
+
+`JPQLQuery<T>` is now `JPQLQuery<T, Q>` and `JPQLSubQuery<T>` is now `JPQLSubQuery<T, Q>`, where
+`Q` is the concrete query type. Their joins, `from`, `on` and `fetchJoin` are default methods of
+`JPQLJoinableQuery<Q>`, shared by `JPAQuery`, `HibernateQuery`, the subqueries of
+`JPAExpressions` and `ReactiveHibernateQuery`, and they return `Q`.
+
+* Declare variables, fields and return types as `JPQLQuery<T, ?>` and `JPQLSubQuery<T, ?>`, or
+  use the concrete type (`JPAQuery<T>`, `HibernateQuery<T>`). `JPQLQueryFactory`,
+  `JPAExpressions` and `JPQLRepository` return the wildcard form.
+* `JPQLQuery` extends `JPQLSubQuery`, so any query can be passed where a subquery is expected.
+* `JPAQueryBase` no longer declares the join methods; it implements `getQueryMixin()` for the
+  default methods. Subclasses that overrode a join method override the default method instead.
+* The `MigrateQuerydslToFluentQ` recipe adds the wildcard (`AddJPQLQuerySelfType`). It leaves
+  `implements JPQLQuery<T>` and `extends JPQLQuery<T>` alone, because they need a concrete `Q`.
+
 ### JSON, spatial, vector and full-text templates (SQL)
 
 We removed the dialect-specific templates of the optional SQL modules. Now, if you add the module

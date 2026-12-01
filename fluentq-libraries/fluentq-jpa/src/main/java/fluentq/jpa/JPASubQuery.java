@@ -21,7 +21,7 @@ import fluentq.core.QueryResults;
 import fluentq.core.Tuple;
 import fluentq.core.types.Expression;
 
-class JPASubQuery<T> extends JPAQueryBase<T, JPASubQuery<T>> implements JPQLSubQuery<T> {
+class JPASubQuery<T> extends JPAQueryBase<T, JPASubQuery<T>> {
 
   JPASubQuery() {
     super(new DefaultQueryMetadata(), JPQLTemplates.DEFAULT);

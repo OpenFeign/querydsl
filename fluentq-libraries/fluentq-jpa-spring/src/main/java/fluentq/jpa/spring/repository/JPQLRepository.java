@@ -48,7 +48,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param <U> projection type
    * @return select(expr)
    */
-  <U> JPQLQuery<U> select(Expression<U> expr);
+  <U> JPQLQuery<U, ?> select(Expression<U> expr);
 
   /**
    * Create a new JPQLQuery instance with the given projection
@@ -56,7 +56,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param exprs projection
    * @return select(exprs)
    */
-  JPQLQuery<Tuple> select(Expression<?>... exprs);
+  JPQLQuery<Tuple, ?> select(Expression<?>... exprs);
 
   /**
    * Create a new JPQLQuery instance with the given projection
@@ -65,7 +65,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param <U> projection type
    * @return select(distinct expr)
    */
-  <U> JPQLQuery<U> selectDistinct(Expression<U> expr);
+  <U> JPQLQuery<U, ?> selectDistinct(Expression<U> expr);
 
   /**
    * Create a new JPQLQuery instance with the given projection
@@ -73,21 +73,21 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param exprs projection
    * @return select(distinct exprs)
    */
-  JPQLQuery<Tuple> selectDistinct(Expression<?>... exprs);
+  JPQLQuery<Tuple, ?> selectDistinct(Expression<?>... exprs);
 
   /**
    * Create a new JPQLQuery instance with the projection one
    *
    * @return select(1)
    */
-  JPQLQuery<Integer> selectOne();
+  JPQLQuery<Integer, ?> selectOne();
 
   /**
    * Create a new JPQLQuery instance with the projection zero
    *
    * @return select(0)
    */
-  JPQLQuery<Integer> selectZero();
+  JPQLQuery<Integer, ?> selectZero();
 
   /**
    * Create a new JPQLQuery instance with the given source and projection
@@ -96,7 +96,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param <U> projection type
    * @return select(from).from(from)
    */
-  <U> JPQLQuery<U> selectFrom(EntityPath<U> from);
+  <U> JPQLQuery<U, ?> selectFrom(EntityPath<U> from);
 
   /**
    * Create a new UPDATE clause
@@ -121,7 +121,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param <U> projection type
    * @return select(expr)
    */
-  default <U> JPQLSubQuery<U> subSelect(Expression<U> expr) {
+  default <U> JPQLSubQuery<U, ?> subSelect(Expression<U> expr) {
     return JPAExpressions.select(expr);
   }
 
@@ -131,7 +131,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param exprs projection
    * @return select(exprs)
    */
-  default JPQLSubQuery<Tuple> subSelect(Expression<?>... exprs) {
+  default JPQLSubQuery<Tuple, ?> subSelect(Expression<?>... exprs) {
     return JPAExpressions.select(exprs);
   }
 
@@ -142,7 +142,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param <U>
    * @return select(distinct expr)
    */
-  default <U> JPQLSubQuery<U> subSelectDistinct(Expression<U> expr) {
+  default <U> JPQLSubQuery<U, ?> subSelectDistinct(Expression<U> expr) {
     return JPAExpressions.select(expr).distinct();
   }
 
@@ -152,7 +152,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param exprs projection
    * @return select(distinct expr)
    */
-  default JPQLSubQuery<Tuple> subSelectDistinct(Expression<?>... exprs) {
+  default JPQLSubQuery<Tuple, ?> subSelectDistinct(Expression<?>... exprs) {
     return JPAExpressions.select(exprs).distinct();
   }
 
@@ -161,7 +161,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    *
    * @return select(0)
    */
-  default JPQLSubQuery<Integer> subSelectZero() {
+  default JPQLSubQuery<Integer, ?> subSelectZero() {
     return subSelect(Expressions.ZERO);
   }
 
@@ -170,7 +170,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    *
    * @return select(1)
    */
-  default JPQLSubQuery<Integer> subSelectOne() {
+  default JPQLSubQuery<Integer, ?> subSelectOne() {
     return subSelect(Expressions.ONE);
   }
 
@@ -181,7 +181,7 @@ public interface JPQLRepository<T, ID> extends Repository<T, ID> {
    * @param <U>
    * @return select(expr).from(expr)
    */
-  default <U> JPQLSubQuery<U> subSelectFrom(EntityPath<U> expr) {
+  default <U> JPQLSubQuery<U, ?> subSelectFrom(EntityPath<U> expr) {
     return subSelect(expr).from(expr);
   }
 }

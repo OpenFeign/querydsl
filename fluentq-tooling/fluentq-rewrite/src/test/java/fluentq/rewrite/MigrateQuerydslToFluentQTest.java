@@ -55,6 +55,40 @@ class MigrateQuerydslToFluentQTest implements RewriteTest {
   }
 
   @Test
+  void addsSelfTypeWildcardToJPQLQueryAndJPQLSubQuery() {
+    rewriteRun(
+        java(
+            """
+            import com.querydsl.jpa.JPQLQuery;
+            import com.querydsl.jpa.JPQLSubQuery;
+            import java.util.List;
+
+            class Repo {
+              JPQLQuery<String> names;
+              JPQLSubQuery<Integer> ids;
+              List<JPQLQuery<?>> all;
+              JPQLQuery raw;
+            }
+
+            abstract class Custom<T> implements JPQLQuery<T> {}
+            """,
+            """
+            import fluentq.jpa.JPQLQuery;
+            import fluentq.jpa.JPQLSubQuery;
+            import java.util.List;
+
+            class Repo {
+              JPQLQuery<String, ?> names;
+              JPQLSubQuery<Integer, ?> ids;
+              List<JPQLQuery<?, ?>> all;
+              JPQLQuery raw;
+            }
+
+            abstract class Custom<T> implements JPQLQuery<T> {}
+            """));
+  }
+
+  @Test
   @Disabled(
       "Enable once fluentQ 8.0 is published to Maven Central. The recipe rewrites to"
           + " io.github.openfeign.fluentq:fluentq-*:8.0, which OpenRewrite tries to resolve;"
