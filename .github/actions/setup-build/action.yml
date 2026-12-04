@@ -3,7 +3,7 @@ description: "Install JDKs (17/21/25), generate Maven toolchains.xml, and restor
 
 inputs:
   cache:
-    description: "warm-up: download and save whatever cache is missing; require: fail on a cache miss; restore: restore what exists"
+    description: "warm-up: restore, or download and save whatever cache is missing; require: fail on a cache miss; restore: restore what exists"
     default: "require"
 
 runs:
@@ -57,7 +57,6 @@ runs:
       with:
         path: ~/.m2/repository
         key: maven-deps-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/extensions.xml', '.mvn/maven.config', '.mvn/wrapper/maven-wrapper.properties', '.github/actions/setup-build/action.yml') }}
-        lookup-only: ${{ inputs.cache == 'warm-up' }}
         fail-on-cache-miss: ${{ inputs.cache == 'require' }}
 
     - name: Download Maven wrapper distribution
@@ -76,15 +75,11 @@ runs:
       if: inputs.cache == 'warm-up' && steps.deps.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        ./mvnw -B -Pexamples de.qaware.maven:go-offline-maven-plugin:resolve-dependencies
-        ./mvnw -B install -Pno-databases -DskipTests
+        ./mvnw -B -T1C -Pexamples dependency:go-offline de.qaware.maven:go-offline-maven-plugin:resolve-dependencies
         if [ "$RUNNER_OS" = Linux ]; then
-          ./mvnw -B git-code-format:validate-code-format
           ./mvnw -B -N org.codehaus.mojo:properties-maven-plugin:1.2.1:write-project-properties -Dproperties.outputFile="$RUNNER_TEMP/gradle.properties"
-          ./mvnw -B install -Pexamples -DskipTests -rf :querydsl-examples
           ./mvnw -B -Pexamples -pl :querydsl-example-jpa-quarkus quarkus:go-offline
         fi
-        find ~/.m2/repository/io/github/openfeign/querydsl -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} +
 
     - name: Save Maven dependencies
       if: inputs.cache == 'warm-up' && steps.deps.outputs.cache-hit != 'true'

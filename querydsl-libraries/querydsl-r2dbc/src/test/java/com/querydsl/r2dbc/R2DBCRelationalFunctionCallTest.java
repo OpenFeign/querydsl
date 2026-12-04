@@ -16,7 +16,6 @@ package com.querydsl.r2dbc;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.querydsl.core.types.ConstantImpl;
-import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.core.types.dsl.StringPath;
@@ -25,8 +24,8 @@ import org.junit.jupiter.api.Test;
 
 public class R2DBCRelationalFunctionCallTest {
 
-  private static Expression[] serializeCollection(String... tokens) {
-    var rv = new Expression[tokens.length];
+  private static Object[] serializeCollection(String... tokens) {
+    var rv = new Object[tokens.length];
     for (var i = 0; i < tokens.length; i++) {
       rv[i] = ConstantImpl.create(tokens[i]);
     }

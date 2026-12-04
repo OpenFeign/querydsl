@@ -1,5 +1,5 @@
 name: "Restore build artifacts"
-description: "Download and unpack the Querydsl SNAPSHOT jars produced by the compile job"
+description: "Download and unpack the Querydsl SNAPSHOT jars produced by the warm-up job"
 
 runs:
   using: "composite"
