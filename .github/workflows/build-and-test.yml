@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup build environment
+        id: setup
         uses: ./.github/actions/setup-build
         with:
           cache: warm-up
@@ -39,7 +40,7 @@ jobs:
         run: ./mvnw -B -o git-code-format:validate-code-format
 
       - name: Build (no tests)
-        run: ./mvnw -B clean install -Pno-databases -DskipTests
+        run: ./mvnw -B -T1C clean install -Pno-databases -DskipTests
 
       - name: Package build artifacts
         run: tar -czf "$GITHUB_WORKSPACE/build-artifacts.tgz" -C ~/.m2/repository io/github/openfeign/querydsl
@@ -52,6 +53,17 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           overwrite: true
+
+      - name: Drop SNAPSHOT jars from the dependency cache
+        if: steps.setup.outputs.deps-cache-hit != 'true'
+        run: find ~/.m2/repository/io/github/openfeign/querydsl -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} +
+
+      - name: Save Maven dependencies
+        if: steps.setup.outputs.deps-cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.setup.outputs.deps-cache-key }}
 
   # Database-independent tests, run in parallel with the database test jobs.
   no-databases:
@@ -84,12 +96,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Setup build environment
+        id: setup
         uses: ./.github/actions/setup-build
         with:
           cache: warm-up
       - name: Build (no external databases)
         shell: bash
         run: ./mvnw -B verify -Pno-databases -Dtoolchain.skip=true
+      - name: Save Maven dependencies
+        if: steps.setup.outputs.deps-cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.setup.outputs.deps-cache-key }}
 
   embedded:
     if: ${{ !github.event.pull_request.draft }}

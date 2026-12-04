@@ -3,8 +3,16 @@ description: "Install JDKs (17/21/25), generate Maven toolchains.xml, and restor
 
 inputs:
   cache:
-    description: "warm-up: restore, or download and save whatever cache is missing; require: fail on a cache miss; restore: restore what exists"
+    description: "warm-up: restore, or download whatever cache is missing; require: fail on a cache miss; restore: restore what exists"
     default: "require"
+
+outputs:
+  deps-cache-hit:
+    description: "Whether the Maven dependency cache was restored"
+    value: ${{ steps.deps.outputs.cache-hit }}
+  deps-cache-key:
+    description: "Key to save the Maven dependency cache under after a successful build"
+    value: ${{ steps.deps.outputs.cache-primary-key }}
 
 runs:
   using: "composite"
@@ -80,10 +88,3 @@ runs:
           ./mvnw -B -N org.codehaus.mojo:properties-maven-plugin:1.2.1:write-project-properties -Dproperties.outputFile="$RUNNER_TEMP/gradle.properties"
           ./mvnw -B -Pexamples -pl :querydsl-example-jpa-quarkus quarkus:go-offline
         fi
-
-    - name: Save Maven dependencies
-      if: inputs.cache == 'warm-up' && steps.deps.outputs.cache-hit != 'true'
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-      with:
-        path: ~/.m2/repository
-        key: ${{ steps.deps.outputs.cache-primary-key }}
