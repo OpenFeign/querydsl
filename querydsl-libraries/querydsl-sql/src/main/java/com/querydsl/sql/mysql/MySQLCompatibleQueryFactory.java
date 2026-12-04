@@ -91,7 +91,8 @@ public interface MySQLCompatibleQueryFactory {
     for (var i = 0; i < clauses.length; i++) {
       flag.append(i > 0 ? ", " : "").append("{").append(i).append("}");
     }
-    insert.addFlag(Position.END, ExpressionUtils.template(String.class, flag.toString(), clauses));
+    insert.addFlag(
+        Position.END, ExpressionUtils.template(String.class, flag.toString(), (Object[]) clauses));
     return insert;
   }
 

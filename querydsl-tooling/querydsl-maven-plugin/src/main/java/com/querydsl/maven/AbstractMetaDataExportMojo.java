@@ -34,11 +34,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import javax.inject.Inject;
 import org.apache.maven.artifact.manager.WagonManager;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
-import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 
@@ -55,7 +55,7 @@ public abstract class AbstractMetaDataExportMojo extends AbstractMojo
   private MavenProject project;
 
   /** The Maven Wagon manager to use when obtaining server authentication details. */
-  @Component private WagonManager wagonManager;
+  @Inject private WagonManager wagonManager;
 
   /** The server id in settings.xml to use as an alternative to jdbcUser and jdbcPassword */
   @Parameter private String server;

@@ -608,6 +608,18 @@
               <version>${junit.version}</version>
               <repositoryType>MAIN</repositoryType>
             </DynamicDependency>
+            <DynamicDependency>
+              <groupId>org.jetbrains.dokka</groupId>
+              <artifactId>dokka-base</artifactId>
+              <version>${dokka.version}</version>
+              <repositoryType>PLUGIN</repositoryType>
+            </DynamicDependency>
+            <DynamicDependency>
+              <groupId>org.jetbrains.dokka</groupId>
+              <artifactId>javadoc-plugin</artifactId>
+              <version>${dokka.version}</version>
+              <repositoryType>PLUGIN</repositoryType>
+            </DynamicDependency>
           </dynamicDependencies>
         </configuration>
       </plugin>

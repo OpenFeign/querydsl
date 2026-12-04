@@ -12,9 +12,6 @@ updates:
       interval: "daily"
     open-pull-requests-limit: 100
     target-branch: "master"
-    ignore:
-      - dependency-name: "io.quarkus.platform:*"
-        update-types: ["version-update:semver-major"]
 
   # Configuration for docs dependencies (Gemfile)                                                                                           
   - package-ecosystem: "bundler"                                                                                                            

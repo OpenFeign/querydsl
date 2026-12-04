@@ -35,8 +35,6 @@
       <scope>provided</scope>
       <includes>
         <include>io.github.openfeign.querydsl:*</include>
-        <include>com.querydsl.codegen.utils:*</include>
-        <include>org.hibernate.jakarta.persistence:*</include>
       </includes>
     </dependencySet>
   </dependencySets>

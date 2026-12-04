@@ -17,6 +17,7 @@
     <maven.install.skip>true</maven.install.skip>
     <maven.test.skip>true</maven.test.skip>
     <gpg.skip>true</gpg.skip>
+    <japicmp.skip>true</japicmp.skip>
   </properties>
 
   <dependencies>
@@ -127,6 +128,13 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <useSystemClassLoader>false</useSystemClassLoader>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <skipIfEmpty>true</skipIfEmpty>
         </configuration>
       </plugin>
 
