@@ -12,7 +12,7 @@
   <name>Querydsl example - Hibernate Reactive</name>
 
   <properties>
-    <hibernate-reactive.version>4.5.15.Final</hibernate-reactive.version>
+    <hibernate-reactive.version>5.0.0.Final</hibernate-reactive.version>
     <vertx.version>5.1.10</vertx.version>
   </properties>
 
