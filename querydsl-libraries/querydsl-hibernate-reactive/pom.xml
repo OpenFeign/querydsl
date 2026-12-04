@@ -14,7 +14,7 @@
 
   <properties>
     <hibernate-reactive.version>4.5.15.Final</hibernate-reactive.version>
-    <vertx.version>5.1.10</vertx.version>
+    <vertx.version>5.2.3</vertx.version>
   </properties>
 
   <dependencies>
