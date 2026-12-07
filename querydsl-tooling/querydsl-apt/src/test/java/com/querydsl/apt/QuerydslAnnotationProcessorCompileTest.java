@@ -453,15 +453,15 @@ class QuerydslAnnotationProcessorCompileTest {
         JavaFileObjects.forSourceString(
             "test.Order",
             """
-                    package test;
+            package test;
 
-                    import com.querydsl.core.annotations.QueryEntity;
+            import com.querydsl.core.annotations.QueryEntity;
 
-                    @QueryEntity
-                    public class Order {
-                      public Order parent;
-                    }
-                    """);
+            @QueryEntity
+            public class Order {
+              public Order parent;
+            }
+            """);
 
     Compilation compilation =
         javac().withProcessors(new QuerydslAnnotationProcessor()).compile(orderSource);

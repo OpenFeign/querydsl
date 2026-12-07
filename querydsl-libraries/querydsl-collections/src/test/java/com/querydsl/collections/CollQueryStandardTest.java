@@ -187,12 +187,8 @@ public class CollQueryStandardTest {
   @Test
   public void params_not_set() {
     var name = new Param<>(String.class, "name");
-    assertThatThrownBy(
-            () ->
-                CollQueryFactory.from(cat, data)
-                    .where(cat.name.eq(name))
-                    .select(cat.name)
-                    .fetchOne())
+    assertThatThrownBy(() ->
+            CollQueryFactory.from(cat, data).where(cat.name.eq(name)).select(cat.name).fetchOne())
         .isInstanceOf(ParamNotSetException.class);
   }
 

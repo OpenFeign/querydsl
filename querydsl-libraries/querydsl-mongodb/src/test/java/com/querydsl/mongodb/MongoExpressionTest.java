@@ -203,9 +203,8 @@ public class MongoExpressionTest {
         query().where(product.minStock.between(product.reservedStock, product.totalStock)).fetch();
     long expected =
         data.stream()
-            .filter(
-                p ->
-                    p.getMinStock() >= p.getReservedStock() && p.getMinStock() <= p.getTotalStock())
+            .filter(p ->
+                p.getMinStock() >= p.getReservedStock() && p.getMinStock() <= p.getTotalStock())
             .count();
     assertThat(results).hasSize((int) expected);
   }
@@ -262,9 +261,8 @@ public class MongoExpressionTest {
             .fetch();
     long expected =
         data.stream()
-            .filter(
-                p ->
-                    p.getMinStock() == p.getReservedStock() || p.getMinStock() == p.getTotalStock())
+            .filter(p ->
+                p.getMinStock() == p.getReservedStock() || p.getMinStock() == p.getTotalStock())
             .count();
 
     assertThat(results).hasSize((int) expected);
@@ -278,11 +276,10 @@ public class MongoExpressionTest {
             .fetch();
     long expected =
         data.stream()
-            .filter(
-                p ->
-                    p.getMinStock() == p.getReservedStock()
-                        || p.getMinStock() == p.getTotalStock()
-                        || p.getMinStock() == p.getMaxStock())
+            .filter(p ->
+                p.getMinStock() == p.getReservedStock()
+                    || p.getMinStock() == p.getTotalStock()
+                    || p.getMinStock() == p.getMaxStock())
             .count();
 
     assertThat(results).hasSize((int) expected);
@@ -324,11 +321,10 @@ public class MongoExpressionTest {
             .fetch();
     long expected =
         data.stream()
-            .filter(
-                p ->
-                    p.getMinStock() != p.getReservedStock()
-                        && p.getMinStock() != p.getTotalStock()
-                        && p.getMinStock() != p.getMaxStock())
+            .filter(p ->
+                p.getMinStock() != p.getReservedStock()
+                    && p.getMinStock() != p.getTotalStock()
+                    && p.getMinStock() != p.getMaxStock())
             .count();
 
     assertThat(results).hasSize((int) expected);
@@ -353,9 +349,8 @@ public class MongoExpressionTest {
             .fetch();
     long expected =
         data.stream()
-            .filter(
-                p ->
-                    p.getMinStock() == p.getTotalStock() || p.getMinStock() == p.getReservedStock())
+            .filter(p ->
+                p.getMinStock() == p.getTotalStock() || p.getMinStock() == p.getReservedStock())
             .count();
     assertThat(results).hasSize((int) expected);
   }

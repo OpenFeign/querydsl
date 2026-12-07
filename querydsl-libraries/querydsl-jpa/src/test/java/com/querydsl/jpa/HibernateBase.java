@@ -162,14 +162,13 @@ public class HibernateBase extends AbstractJPATest implements HibernateTest {
   @Test
   @ExcludeIn(Target.DERBY)
   public void createQuery4() {
-    assertDoesNotThrow(
-        () ->
-            query()
-                .from(cat)
-                .leftJoin(cat.kittens)
-                .fetchJoin()
-                .distinct()
-                .transform(GroupBy.groupBy(cat.id).as(cat)));
+    assertDoesNotThrow(() ->
+        query()
+            .from(cat)
+            .leftJoin(cat.kittens)
+            .fetchJoin()
+            .distinct()
+            .transform(GroupBy.groupBy(cat.id).as(cat)));
   }
 
   @Test

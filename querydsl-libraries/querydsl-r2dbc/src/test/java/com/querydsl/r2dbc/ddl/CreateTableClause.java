@@ -197,20 +197,18 @@ public class CreateTableClause {
     var statement = connection.createStatement(builder.toString());
     return Mono.from(statement.execute())
         .flatMapIterable(__ -> indexes)
-        .flatMap(
-            index -> {
-              var indexColumns = COMMA_JOINER.join(index.getColumns());
-              var prefix = templates.getCreateIndex();
-              if (index.isUnique()) {
-                prefix = templates.getCreateUniqueIndex();
-              }
-              var sql =
-                  prefix + index.getName() + templates.getOn() + table + "(" + indexColumns + ")";
-              // logger.info(sql);
+        .flatMap(index -> {
+          var indexColumns = COMMA_JOINER.join(index.getColumns());
+          var prefix = templates.getCreateIndex();
+          if (index.isUnique()) {
+            prefix = templates.getCreateUniqueIndex();
+          }
+          var sql = prefix + index.getName() + templates.getOn() + table + "(" + indexColumns + ")";
+          // logger.info(sql);
 
-              var stmt = connection.createStatement(sql);
-              return Mono.from(stmt.execute());
-            })
+          var stmt = connection.createStatement(sql);
+          return Mono.from(stmt.execute());
+        })
         .collectList()
         .then();
   }

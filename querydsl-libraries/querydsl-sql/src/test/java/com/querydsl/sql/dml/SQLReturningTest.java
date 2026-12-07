@@ -69,20 +69,23 @@ class SQLReturningTest {
             """
             insert into "SURVEY" ("ID", "NAME")
             values (?, ?)
-            returning "ID", "NAME\"""");
+            returning "ID", "NAME\"\
+            """);
     assertThat(update(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             update "SURVEY"
             set "NAME" = ?
             where "SURVEY"."ID" = ?
-            returning "ID\"""");
+            returning "ID\"\
+            """);
     assertThat(delete(templates).returning(survey.name).toString())
         .isEqualTo(
             """
             delete from "SURVEY"
             where "SURVEY"."ID" = ?
-            returning "NAME\"""");
+            returning "NAME\"\
+            """);
   }
 
   @Test
@@ -93,7 +96,8 @@ class SQLReturningTest {
             """
             insert into SURVEY (ID, NAME)
             values (?, ?) on conflict do nothing
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test
@@ -104,20 +108,23 @@ class SQLReturningTest {
             """
             insert into SURVEY (ID, NAME)
             values (?, ?)
-            returning ID""");
+            returning ID\
+            """);
     assertThat(update(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             update SURVEY
             set NAME = ?
             where SURVEY.ID = ?
-            returning ID""");
+            returning ID\
+            """);
     assertThat(delete(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             delete from SURVEY
             where SURVEY.ID = ?
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test
@@ -128,14 +135,16 @@ class SQLReturningTest {
             """
             insert into SURVEY (ID, NAME)
             values (?, ?)
-            returning ID""");
+            returning ID\
+            """);
     assertThat(delete(templates).limit(1).returning(survey.id).toString())
         .isEqualTo(
             """
             delete from SURVEY
             where SURVEY.ID = ?
             limit ?
-            returning ID""");
+            returning ID\
+            """);
     assertUnsupported(() -> update(templates).returning(survey.id).toString(), DMLType.UPDATE);
   }
 
@@ -147,20 +156,23 @@ class SQLReturningTest {
             """
             insert into SURVEY (ID, NAME)
             values (?, ?)
-            returning ID""");
+            returning ID\
+            """);
     assertThat(update(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             update SURVEY
             set NAME = ?
             where SURVEY.ID = ?
-            returning ID""");
+            returning ID\
+            """);
     assertThat(delete(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             delete from SURVEY
             where SURVEY.ID = ?
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test
@@ -171,20 +183,23 @@ class SQLReturningTest {
             """
             select ID, NAME
             from final table (insert into SURVEY (ID, NAME)
-            values (?, ?))""");
+            values (?, ?))\
+            """);
     assertThat(update(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             select ID
             from final table (update SURVEY
             set NAME = ?
-            where SURVEY.ID = ?)""");
+            where SURVEY.ID = ?)\
+            """);
     assertThat(delete(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             select ID
             from old table (delete from SURVEY
-            where SURVEY.ID = ?)""");
+            where SURVEY.ID = ?)\
+            """);
   }
 
   @Test
@@ -195,20 +210,23 @@ class SQLReturningTest {
             """
             select ID
             from final table (insert into SURVEY (ID, NAME)
-            values (?, ?))""");
+            values (?, ?))\
+            """);
     assertThat(update(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             select ID
             from final table (update SURVEY
             set NAME = ?
-            where SURVEY.ID = ?)""");
+            where SURVEY.ID = ?)\
+            """);
     assertThat(delete(templates).returning(survey.id).toString())
         .isEqualTo(
             """
             select ID
             from old table (delete from SURVEY
-            where SURVEY.ID = ?)""");
+            where SURVEY.ID = ?)\
+            """);
   }
 
   @Test
@@ -221,20 +239,23 @@ class SQLReturningTest {
               """
               insert into SURVEY (ID, NAME)
               output inserted.ID, inserted.NAME
-              values (?, ?)""");
+              values (?, ?)\
+              """);
       assertThat(update(templates).returning(survey.id).toString())
           .isEqualTo(
               """
               update SURVEY
               set NAME = ?
               output inserted.ID
-              where SURVEY.ID = ?""");
+              where SURVEY.ID = ?\
+              """);
       assertThat(delete(templates).returning(survey.id).toString())
           .isEqualTo(
               """
               delete from SURVEY
               output deleted.ID
-              where SURVEY.ID = ?""");
+              where SURVEY.ID = ?\
+              """);
     }
   }
 
@@ -246,7 +267,8 @@ class SQLReturningTest {
             """
             insert into SURVEY
             output inserted.ID
-            default values""");
+            default values\
+            """);
   }
 
   @Test
@@ -314,7 +336,8 @@ class SQLReturningTest {
             """
             insert into SURVEY (ID, NAME)
             values (1, 'a')
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test
@@ -330,7 +353,8 @@ class SQLReturningTest {
             """
             insert into SURVEY (ID)
             values (?), (?)
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test
@@ -361,7 +385,8 @@ class SQLReturningTest {
             insert into SURVEY (ID, NAME)
             select s2.ID, s2.NAME
             from SURVEY s2
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test
@@ -372,7 +397,8 @@ class SQLReturningTest {
             """
             delete from PUBLIC.SURVEY
             where SURVEY.ID = ?
-            returning ID""");
+            returning ID\
+            """);
   }
 
   @Test

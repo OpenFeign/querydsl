@@ -52,9 +52,10 @@ public class JoinFlagsTest {
     assertThat(query.toString())
         .isEqualTo(
             """
-			from SURVEY s
-			inner join SURVEY s2 a\s
-			on s.ID = s2.ID""");
+            from SURVEY s
+            inner join SURVEY s2 a\s
+            on s.ID = s2.ID\
+            """);
   }
 
   @SuppressWarnings("unchecked")
@@ -66,9 +67,10 @@ public class JoinFlagsTest {
     assertThat(query.toString())
         .isEqualTo(
             """
-			from SURVEY s
-			inner join  b SURVEY s3
-			on s.ID = s3.ID""");
+            from SURVEY s
+            inner join  b SURVEY s3
+            on s.ID = s3.ID\
+            """);
   }
 
   @SuppressWarnings("unchecked")
@@ -80,9 +82,10 @@ public class JoinFlagsTest {
     assertThat(query.toString())
         .isEqualTo(
             """
-			from SURVEY s
-			inner join SURVEY s4
-			on s.ID = s4.ID c""");
+            from SURVEY s
+            inner join SURVEY s4
+            on s.ID = s4.ID c\
+            """);
   }
 
   @SuppressWarnings("unchecked")
@@ -103,8 +106,9 @@ public class JoinFlagsTest {
     assertThat(query.toString())
         .isEqualTo(
             """
-			from SURVEY s e\s
-			inner join SURVEY s6
-			on s.ID = s6.ID""");
+            from SURVEY s e\s
+            inner join SURVEY s6
+            on s.ID = s6.ID\
+            """);
   }
 }

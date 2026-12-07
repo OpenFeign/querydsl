@@ -45,17 +45,15 @@ public class ProductDaoTest extends AbstractDaoTest {
     Mono<Product> setup =
         supplierDao
             .findById(1)
-            .flatMap(
-                supplier -> {
-                  product.setSupplier(supplier);
-                  return productDao
-                      .save(product)
-                      .flatMap(
-                          s ->
-                              productDao
-                                  .delete(product)
-                                  .flatMap(__ -> productDao.findById(product.getId())));
-                });
+            .flatMap(supplier -> {
+              product.setSupplier(supplier);
+              return productDao
+                  .save(product)
+                  .flatMap(s ->
+                      productDao
+                          .delete(product)
+                          .flatMap(__ -> productDao.findById(product.getId())));
+            });
 
     StepVerifier.create(setup).verifyComplete();
   }

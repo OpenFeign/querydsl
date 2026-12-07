@@ -27,7 +27,8 @@ public abstract class ArraysBase extends AbstractBaseTest {
       stmt.execute(
           """
           create table "ARRAY_ROWS" (
-          "ID" integer primary key, "TAGS" integer array, "NAMES" varchar(20) array)""");
+          "ID" integer primary key, "TAGS" integer array, "NAMES" varchar(20) array)\
+          """);
     }
     insert(arrayRows)
         .values(1, new Integer[] {1, 2, 3}, new String[] {"a", "b"})

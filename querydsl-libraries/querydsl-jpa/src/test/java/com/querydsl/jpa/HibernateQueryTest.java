@@ -66,7 +66,8 @@ public class HibernateQueryTest {
             where cat.name = ?1)
             select cat
             from Cat cat, felix felix
-            where cat.bodyWeight > felix.bodyWeight""");
+            where cat.bodyWeight > felix.bodyWeight\
+            """);
   }
 
   @Test
@@ -92,14 +93,15 @@ public class HibernateQueryTest {
     assertThat(query.toString())
         .isEqualTo(
             """
-              with
-              felix as (select cat.id as id
-              from Cat cat
-              where cat.name = ?1),
-              felixMates as (select cat.id as id
-              from Cat cat
-                inner join felix felix with cat.mate.id = felix.id)
-              select felixMates.id
-              from felixMates felixMates""");
+            with
+            felix as (select cat.id as id
+            from Cat cat
+            where cat.name = ?1),
+            felixMates as (select cat.id as id
+            from Cat cat
+              inner join felix felix with cat.mate.id = felix.id)
+            select felixMates.id
+            from felixMates felixMates\
+            """);
   }
 }

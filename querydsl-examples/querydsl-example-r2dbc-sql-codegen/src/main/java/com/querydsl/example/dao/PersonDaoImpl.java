@@ -46,12 +46,11 @@ public class PersonDaoImpl implements PersonDao {
         .insert(person)
         .populate(p)
         .executeWithKey(person.id)
-        .map(
-            id -> {
-              p.setId(id);
+        .map(id -> {
+          p.setId(id);
 
-              return p;
-            });
+          return p;
+        });
   }
 
   public Mono<Person> update(Person p) {

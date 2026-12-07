@@ -68,7 +68,7 @@ public class AbstractClasses2Test {
 
   @Entity
   public static class Party extends BaseArchetype<Long, Party> {
-    @OneToMany() Set<PartyRole> roles = new HashSet<>();
+    @OneToMany Set<PartyRole> roles = new HashSet<>();
 
     public Party() {}
 
@@ -85,7 +85,7 @@ public class AbstractClasses2Test {
 
   @Entity
   public static class PartyRole<P extends Party> extends BaseArchetype<Long, PartyRole<P>> {
-    @ManyToOne() P party;
+    @ManyToOne P party;
 
     public PartyRole() {}
 

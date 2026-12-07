@@ -111,7 +111,8 @@ public class DuckDBQueryFactoryTest {
             from EMPLOYEE e
             where e.SUPERIOR_ID is not null
             qualify row_number() over (partition by e.SUPERIOR_ID order by e.SALARY desc) = ?
-            order by e.FIRSTNAME asc""");
+            order by e.FIRSTNAME asc\
+            """);
     assertThat(query.fetch()).containsExactly("Jennifer", "Joe");
   }
 
@@ -208,7 +209,8 @@ public class DuckDBQueryFactoryTest {
             """
             insert into EMPLOYEE (ID, FIRSTNAME)
             values (?, ?)
-            on conflict (ID) do nothing""");
+            on conflict (ID) do nothing\
+            """);
     assertThat(insert.execute()).isZero();
     assertThat(fetchFirstnameById(502)).isEqualTo("First");
   }
@@ -231,7 +233,8 @@ public class DuckDBQueryFactoryTest {
             insert into EMPLOYEE (ID, FIRSTNAME, LASTNAME)
             values (?, ?, ?)
             on conflict (ID) do update set FIRSTNAME = excluded.FIRSTNAME, \
-            LASTNAME = excluded.LASTNAME""");
+            LASTNAME = excluded.LASTNAME\
+            """);
     assertThat(insert.execute()).isOne();
     assertThat(fetchFirstnameById(503)).isEqualTo("Second");
   }

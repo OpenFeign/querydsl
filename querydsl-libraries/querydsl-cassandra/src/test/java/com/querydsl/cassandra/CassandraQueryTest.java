@@ -154,10 +154,9 @@ class CassandraQueryTest {
             .fetch();
 
     assertThat(rows)
-        .extracting(
-            row ->
-                Arrays.asList(
-                    row.get(0, Integer.class), row.get(1, Integer.class), row.get(2, Long.class)))
+        .extracting(row ->
+            Arrays.asList(
+                row.get(0, Integer.class), row.get(1, Integer.class), row.get(2, Long.class)))
         .containsExactlyInAnyOrder(Arrays.asList(1, 40, 5L), Arrays.asList(2, null, 1L));
   }
 
@@ -186,11 +185,10 @@ class CassandraQueryTest {
 
     assertThat(rows)
         .singleElement()
-        .satisfies(
-            row -> {
-              assertThat(row.label()).isEqualTo("other");
-              assertThat(row.event().getSeq()).isEqualTo(0);
-            });
+        .satisfies(row -> {
+          assertThat(row.label()).isEqualTo("other");
+          assertThat(row.event().getSeq()).isEqualTo(0);
+        });
   }
 
   @Test
@@ -381,13 +379,12 @@ class CassandraQueryTest {
 
   @Test
   void cassandraErrorsCarryTheCql() {
-    assertThatThrownBy(
-            () ->
-                factory
-                    .update(event)
-                    .set(event.title, "x")
-                    .where(event.tenant.eq("acme"), event.bucket.eq(1))
-                    .execute())
+    assertThatThrownBy(() ->
+            factory
+                .update(event)
+                .set(event.title, "x")
+                .where(event.tenant.eq("acme"), event.bucket.eq(1))
+                .execute())
         .isInstanceOf(QueryException.class)
         .hasMessageStartingWith(
             "Cassandra rejected [update events set title = ? where tenant = ? and bucket = ?]");

@@ -209,20 +209,17 @@ public class CqlEntityPathBase<T> extends EntityPathBase<T> implements Projectio
     return columnMetadataByPath.keySet().stream()
         .filter(path -> path.getMetadata().getName().equals(propertyName))
         .findFirst()
-        .orElseThrow(
-            () ->
-                new IllegalStateException(
-                    "Record component %s has no column".formatted(propertyName)));
+        .orElseThrow(() ->
+            new IllegalStateException("Record component %s has no column".formatted(propertyName)));
   }
 
   private List<Path<?>> getSortedKeyColumnPaths(Role role) {
     var keyPaths = new ArrayList<Path<?>>();
-    columnMetadataByPath.forEach(
-        (path, columnMetadata) -> {
-          if (columnMetadata.role() == role) {
-            keyPaths.add(path);
-          }
-        });
+    columnMetadataByPath.forEach((path, columnMetadata) -> {
+      if (columnMetadata.role() == role) {
+        keyPaths.add(path);
+      }
+    });
     keyPaths.sort(Comparator.comparingInt(path -> columnMetadataByPath.get(path).position()));
     return Collections.unmodifiableList(keyPaths);
   }

@@ -47,12 +47,11 @@ public class SupplierDaoImpl implements SupplierDao {
         .set(supplier.code, s.getCode())
         .set(supplier.name, s.getName())
         .executeWithKey(supplier.id)
-        .map(
-            id -> {
-              s.setId(id);
+        .map(id -> {
+          s.setId(id);
 
-              return s;
-            });
+          return s;
+        });
   }
 
   public Mono<Supplier> update(Supplier s) {
