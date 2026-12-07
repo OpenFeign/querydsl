@@ -12,6 +12,10 @@ updates:
       interval: "daily"
     open-pull-requests-limit: 100
     target-branch: "master"
+    ignore:
+      # Hibernate Reactive 5 needs Hibernate ORM 8 and Jakarta Persistence 4, which belong to the 8.x line
+      - dependency-name: "org.hibernate.reactive:hibernate-reactive-core"
+        update-types: ["version-update:semver-major"]
 
   # Configuration for docs dependencies (Gemfile)                                                                                           
   - package-ecosystem: "bundler"                                                                                                            
