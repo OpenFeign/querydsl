@@ -289,16 +289,10 @@
           <includes>
             <include>**/*Test.java</include>
           </includes>
-          <systemProperties>
-            <property>
-              <name>derby.stream.error.file</name>
-              <value>target/derby.log</value>
-            </property>
-            <property>
-              <name>org.jboss.logging.provider</name>
-              <value>slf4j</value>
-            </property>
-          </systemProperties>
+          <systemPropertyVariables>
+            <derby.stream.error.file>target/derby.log</derby.stream.error.file>
+            <org.jboss.logging.provider>slf4j</org.jboss.logging.provider>
+          </systemPropertyVariables>
         </configuration>
         <executions>
           <execution>
@@ -308,12 +302,9 @@
             </goals>
             <phase>verify</phase>
             <configuration>
-              <systemProperties>
-                <property>
-                  <name>version</name>
-                  <value>${project.version}</value>
-                </property>
-              </systemProperties>
+              <systemPropertyVariables>
+                <version>${project.version}</version>
+              </systemPropertyVariables>
               <includes>
                 <include>fluentq/jpa/PackageVerification.java</include>
               </includes>

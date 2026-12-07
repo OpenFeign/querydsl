@@ -36,7 +36,7 @@ class QueryDslProcessor @JvmOverloads constructor(
 			type.associatedAnnotations.forEach { associatedAnnotation ->
 				resolver.getSymbolsWithAnnotation(associatedAnnotation)
 					.forEach { declaration ->
-						if (!declaration.validate()) {
+						if (!declaration.validate(apiFeatures = apiFeatures)) {
 							deferred += declaration
 							return@forEach
 						}

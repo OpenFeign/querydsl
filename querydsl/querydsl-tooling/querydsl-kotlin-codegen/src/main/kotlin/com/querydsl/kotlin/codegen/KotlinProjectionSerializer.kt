@@ -49,7 +49,7 @@ open class KotlinProjectionSerializer @Inject constructor(
         return TypeSpec.classBuilder(queryType)
             .superclass(ConstructorExpression::class.parameterizedBy(model))
             .addKdoc("${queryType.canonicalName} is a Querydsl Projection type for ${model.simpleName}")
-            .addAnnotation(AnnotationSpec.builder(generatedAnnotationClass).addMember("%S", javaClass.name).build())
+            .addAnnotation(AnnotationSpec.builder(generatedAnnotationClass.kotlin).addMember("%S", javaClass.name).build())
             .addType(introCompanion(model))
     }
 

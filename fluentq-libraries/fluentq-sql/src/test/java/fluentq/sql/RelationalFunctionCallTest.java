@@ -17,7 +17,6 @@ import static fluentq.sql.SQLExpressions.selectOne;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fluentq.core.types.ConstantImpl;
-import fluentq.core.types.Expression;
 import fluentq.core.types.dsl.Expressions;
 import fluentq.core.types.dsl.PathBuilder;
 import fluentq.core.types.dsl.StringPath;
@@ -26,8 +25,8 @@ import org.junit.jupiter.api.Test;
 
 public class RelationalFunctionCallTest {
 
-  private static Expression[] serializeCollection(String... tokens) {
-    var rv = new Expression[tokens.length];
+  private static Object[] serializeCollection(String... tokens) {
+    var rv = new Object[tokens.length];
     for (var i = 0; i < tokens.length; i++) {
       rv[i] = ConstantImpl.create(tokens[i]);
     }

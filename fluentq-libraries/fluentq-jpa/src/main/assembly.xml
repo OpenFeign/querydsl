@@ -35,8 +35,6 @@
       <scope>provided</scope>
       <includes>
         <include>fluentq:*</include>
-        <include>fluentq.codegen.utils:*</include>
-        <include>org.hibernate.jakarta.persistence:*</include>
       </includes>
     </dependencySet>
   </dependencySets>

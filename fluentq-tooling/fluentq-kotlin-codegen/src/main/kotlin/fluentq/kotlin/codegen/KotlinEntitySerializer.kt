@@ -44,6 +44,7 @@ import fluentq.core.types.dsl.StringPath
 import fluentq.core.types.dsl.TimePath
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.DelicateKotlinPoetApi
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
@@ -88,6 +89,7 @@ open class KotlinEntitySerializer @Inject constructor(
             .introSuper(model)
     }
 
+    @OptIn(DelicateKotlinPoetApi::class)
     protected open fun introClassHeader(model: EntityType, config: SerializerConfig): TypeSpec.Builder {
         val pathType = if (model.properties.isEmpty()) {
             when (model.originalCategory) {
@@ -110,7 +112,7 @@ open class KotlinEntitySerializer @Inject constructor(
         }
         return TypeSpec.classBuilder(mappings.getPathClassName(model, model))
             .addAnnotations(model.annotations.map { AnnotationSpec.get(it) })
-            .addAnnotation(AnnotationSpec.builder(generatedAnnotationClass).addMember("%S", javaClass.name).build())
+            .addAnnotation(AnnotationSpec.builder(generatedAnnotationClass.kotlin).addMember("%S", javaClass.name).build())
             .superclass(superType)
             .addType(introCompanion(model, config))
     }

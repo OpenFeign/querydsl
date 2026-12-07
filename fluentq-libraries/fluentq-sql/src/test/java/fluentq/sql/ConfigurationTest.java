@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import fluentq.core.alias.Gender;
+import fluentq.sql.domain.QDateTest;
 import fluentq.sql.domain.QSurvey;
 import fluentq.sql.namemapping.ChainedNameMapping;
 import fluentq.sql.namemapping.ChangeLetterCaseNameMapping;
@@ -68,6 +69,40 @@ public class ConfigurationTest {
     configuration.register("SURVEY", "NAME", new EncryptedString());
     var stmt = EasyMock.<PreparedStatement>createNiceMock(PreparedStatement.class);
     configuration.set(stmt, QSurvey.survey.name, 0, Null.DEFAULT);
+  }
+
+  @Test
+  public void set_null_uses_path_type_when_templates_require_typed_nulls() throws SQLException {
+    for (SQLTemplates templates :
+        new SQLTemplates[] {DerbyTemplates.DEFAULT, SQLServer2012Templates.DEFAULT}) {
+      var stmt = EasyMock.<PreparedStatement>createMock(PreparedStatement.class);
+      stmt.setNull(1, Types.DATE);
+      EasyMock.replay(stmt);
+      new Configuration(templates).set(stmt, QDateTest.qDateTest.dateTest, 1, null);
+      EasyMock.verify(stmt);
+    }
+  }
+
+  @Test
+  public void set_null_stays_untyped_when_templates_do_not_require_typed_nulls()
+      throws SQLException {
+    for (SQLTemplates templates :
+        new SQLTemplates[] {H2Templates.DEFAULT, PostgreSQLTemplates.DEFAULT}) {
+      var stmt = EasyMock.<PreparedStatement>createMock(PreparedStatement.class);
+      stmt.setNull(1, Types.NULL);
+      EasyMock.replay(stmt);
+      new Configuration(templates).set(stmt, QDateTest.qDateTest.dateTest, 1, null);
+      EasyMock.verify(stmt);
+    }
+  }
+
+  @Test
+  public void set_null_prefers_jdbc_type_of_column_metadata() throws SQLException {
+    var stmt = EasyMock.<PreparedStatement>createMock(PreparedStatement.class);
+    stmt.setNull(1, Types.VARCHAR);
+    EasyMock.replay(stmt);
+    new Configuration(DerbyTemplates.DEFAULT).set(stmt, QSurvey.survey.name, 1, Null.DEFAULT);
+    EasyMock.verify(stmt);
   }
 
   @Test

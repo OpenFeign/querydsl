@@ -146,12 +146,9 @@
             </goals>
             <phase>verify</phase>
             <configuration>
-              <systemProperties>
-                <property>
-                  <name>version</name>
-                  <value>${project.version}</value>
-                </property>
-              </systemProperties>
+              <systemPropertyVariables>
+                <version>${project.version}</version>
+              </systemPropertyVariables>
               <includes>
                 <include>fluentq/jpa/PackageVerification.java</include>
               </includes>

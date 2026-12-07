@@ -21,13 +21,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
 import javax.tools.JavaFileObject;
 import javax.tools.ToolProvider;
 import org.apache.maven.artifact.DependencyResolutionRequiredException;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
-import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
@@ -67,7 +67,7 @@ public class CompileMojo extends AbstractMojo {
   @Parameter private Map<String, String> compilerOptions;
 
   /** build context */
-  @Component private BuildContext buildContext;
+  @Inject private BuildContext buildContext;
 
   @SuppressWarnings("unchecked")
   private String buildCompileClasspath() {

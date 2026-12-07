@@ -22,45 +22,25 @@ env:
   ORACLE_MODULES: ":fluentq-jpa,:fluentq-sql,:fluentq-sql-codegen,:fluentq-vector,:fluentq-sql-vector,:fluentq-sql-json"
 
 jobs:
+  # Compile all core jars once and hand them to the test jobs below as a run-scoped artifact.
   warm-up:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+
       - name: Setup build environment
+        id: setup
         uses: ./.github/actions/setup-build
         with:
           cache: warm-up
-
-  warm-up-windows:
-    if: ${{ !github.event.pull_request.draft }}
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup build environment
-        uses: ./.github/actions/setup-build
-        with:
-          cache: warm-up
-
-  # Compile all core jars once and hand them to the test jobs below as a run-scoped artifact.
-  compile:
-    if: ${{ !github.event.pull_request.draft }}
-    needs: warm-up
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup build environment
-        uses: ./.github/actions/setup-build
 
       - name: Validate code format
         run: ./mvnw -B -o git-code-format:validate-code-format
 
       - name: Build (no tests)
-        run: ./mvnw -B -o clean install -Pno-databases -DskipTests
+        run: ./mvnw -B -T1C clean install -Pno-databases -DskipTests
 
       - name: Package build artifacts
         run: tar -czf "$GITHUB_WORKSPACE/build-artifacts.tgz" -C ~/.m2/repository io/github/openfeign
@@ -74,10 +54,21 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+      - name: Drop SNAPSHOT jars from the dependency cache
+        if: steps.setup.outputs.deps-cache-hit != 'true'
+        run: find ~/.m2/repository/io/github/openfeign -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} +
+
+      - name: Save Maven dependencies
+        if: steps.setup.outputs.deps-cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.setup.outputs.deps-cache-key }}
+
   # Database-independent tests, run in parallel with the database test jobs.
   no-databases:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -98,7 +89,6 @@ jobs:
   # Compile + package only (no databases) on Windows, mirroring the previous CircleCI job.
   windows:
     if: ${{ !github.event.pull_request.draft }}
-    needs: warm-up-windows
     runs-on: windows-latest
     timeout-minutes: 40
     env:
@@ -106,14 +96,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Setup build environment
+        id: setup
         uses: ./.github/actions/setup-build
+        with:
+          cache: warm-up
       - name: Build (no external databases)
         shell: bash
-        run: ./mvnw -B -o verify -Pno-databases -Dtoolchain.skip=true
+        run: ./mvnw -B verify -Pno-databases -Dtoolchain.skip=true
+      - name: Save Maven dependencies
+        if: steps.setup.outputs.deps-cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.setup.outputs.deps-cache-key }}
 
   embedded:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -135,7 +134,7 @@ jobs:
 
   mysql:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -157,7 +156,7 @@ jobs:
 
   mariadb:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -179,7 +178,7 @@ jobs:
 
   singlestore:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -201,7 +200,7 @@ jobs:
 
   postgresql:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -225,7 +224,7 @@ jobs:
 
   oracle:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -247,7 +246,7 @@ jobs:
 
   cubrid:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -269,7 +268,7 @@ jobs:
 
   firebird:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -291,7 +290,7 @@ jobs:
 
   cockroachdb:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -313,7 +312,7 @@ jobs:
 
   mongodb:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -335,7 +334,7 @@ jobs:
 
   cassandra:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -357,7 +356,7 @@ jobs:
 
   db2:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -379,7 +378,7 @@ jobs:
 
   sqlserver:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -401,7 +400,7 @@ jobs:
 
   examples:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -419,7 +418,7 @@ jobs:
 
   examples-quarkus:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -440,7 +439,7 @@ jobs:
 
   examples-ksp:
     if: ${{ !github.event.pull_request.draft }}
-    needs: compile
+    needs: warm-up
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -465,8 +464,6 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - warm-up
-      - warm-up-windows
-      - compile
       - no-databases
       - windows
       - embedded

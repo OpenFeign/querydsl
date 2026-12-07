@@ -56,6 +56,8 @@ public class DerbyTemplates extends SQLTemplates {
     setAutoIncrement(" generated always as identity");
     setFunctionJoinsWrapped(true);
     setDefaultValues("\nvalues (default)");
+    // Derby rejects Types.NULL in PreparedStatement#setNull
+    setTypedNullBindingRequired(true);
 
     setPrecedence(Precedence.COMPARISON, Ops.EQ, Ops.EQ_IGNORE_CASE, Ops.NE, Ops.EXISTS);
 

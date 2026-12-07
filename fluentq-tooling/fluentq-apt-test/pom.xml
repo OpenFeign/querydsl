@@ -17,6 +17,7 @@
     <maven.install.skip>true</maven.install.skip>
     <maven.test.skip>true</maven.test.skip>
     <gpg.skip>true</gpg.skip>
+    <japicmp.skip>true</japicmp.skip>
   </properties>
 
   <dependencies>

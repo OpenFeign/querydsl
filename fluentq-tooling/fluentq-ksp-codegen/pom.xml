@@ -10,6 +10,10 @@
   <artifactId>fluentq-ksp-codegen</artifactId>
   <name>FluentQ - Kotlin KSP codegen support</name>
 
+  <properties>
+    <mdep.skip>true</mdep.skip>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>org.jetbrains.kotlin</groupId>
@@ -50,7 +54,7 @@
     <dependency>
       <groupId>io.mockk</groupId>
       <artifactId>mockk-jvm</artifactId>
-      <version>1.14.12</version>
+      <version>1.14.13</version>
       <scope>test</scope>
     </dependency>
     <dependency>
