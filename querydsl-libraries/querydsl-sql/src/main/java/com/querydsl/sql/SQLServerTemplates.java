@@ -74,6 +74,8 @@ public class SQLServerTemplates extends SQLTemplates {
     setNullsLast(null);
     setDefaultValues("\ndefault values");
     setArraysSupported(false);
+    // the driver sends Types.NULL as varbinary, which date and time columns reject
+    setTypedNullBindingRequired(true);
     setForUpdateFlag(new QueryFlag(Position.BEFORE_FILTERS, FOR_UPDATE));
 
     setForShareSupported(true);

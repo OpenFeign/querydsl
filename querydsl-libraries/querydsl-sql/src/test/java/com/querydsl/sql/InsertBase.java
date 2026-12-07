@@ -200,6 +200,19 @@ public abstract class InsertBase extends AbstractBaseTest {
   }
 
   @Test
+  // typed null binding is not enabled for DB2, see UpdateBase#setNullEmptyRootPath
+  @ExcludeIn(DB2)
+  public void insert_and_update_null_for_column_without_jdbc_type() {
+    // QDateTest has no JDBC type in its column metadata
+    var dateTest = QDateTest.qDateTest;
+    assertThat(insert(dateTest).set(dateTest.dateTest, (java.sql.Date) null).execute())
+        .isEqualTo(1);
+    assertThat(update(dateTest).set(dateTest.dateTest, (java.sql.Date) null).execute())
+        .isEqualTo(1);
+    assertThat(query().from(dateTest).select(dateTest.dateTest).fetchOne()).isNull();
+  }
+
+  @Test
   public void insert_null_with_columns() {
     assertThat(insert(survey).columns(survey.id, survey.name).values(3, null).execute())
         .isEqualTo(1);

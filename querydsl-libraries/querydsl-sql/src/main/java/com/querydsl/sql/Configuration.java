@@ -298,6 +298,8 @@ public final class Configuration {
         var columnMetadata = ColumnMetadata.getColumnMetadata(path);
         if (columnMetadata.hasJdbcType()) {
           sqlType = columnMetadata.getJdbcType();
+        } else if (templates.isTypedNullBindingRequired()) {
+          sqlType = getSqlTypeForNull(path);
         }
       }
       if (sqlType != null) {
@@ -308,6 +310,15 @@ public final class Configuration {
     } else {
       getType(path, (Class) value.getClass()).setValue(stmt, i, value);
     }
+  }
+
+  @Nullable
+  private Integer getSqlTypeForNull(Path<?> path) {
+    var sqlTypes = getType(path, path.getType()).getSQLTypes();
+    if (sqlTypes.length == 0 || sqlTypes[0] == Types.OTHER) {
+      return null;
+    }
+    return sqlTypes[0];
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
