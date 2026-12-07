@@ -156,19 +156,15 @@ class LuceneVectorTest {
             () -> titleQuery(searcher).where(article.embedding.l2Distance(X_AXIS).lt(1.0)).fetch())
         .isInstanceOf(UnsupportedOperationException.class)
         .hasMessageStartingWith("L2_DISTANCE cannot be computed by Lucene");
-    assertThatThrownBy(
-            () ->
-                titleQuery(searcher)
-                    .orderBy(article.embedding.cosineDistance(X_AXIS).asc())
-                    .fetch())
+    assertThatThrownBy(() ->
+            titleQuery(searcher).orderBy(article.embedding.cosineDistance(X_AXIS).asc()).fetch())
         .isInstanceOf(UnsupportedOperationException.class)
         .hasMessageStartingWith("COSINE_DISTANCE cannot be computed by Lucene");
-    assertThatThrownBy(
-            () ->
-                new TypedQuery<>(
-                    serializer,
-                    searcher,
-                    Projections.tuple(article.title, article.embedding.innerProduct(X_AXIS))))
+    assertThatThrownBy(() ->
+            new TypedQuery<>(
+                serializer,
+                searcher,
+                Projections.tuple(article.title, article.embedding.innerProduct(X_AXIS))))
         .isInstanceOf(UnsupportedOperationException.class)
         .hasMessageStartingWith("INNER_PRODUCT cannot be computed by Lucene");
   }

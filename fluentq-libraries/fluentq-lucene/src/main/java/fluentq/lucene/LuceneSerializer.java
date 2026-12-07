@@ -185,10 +185,9 @@ public class LuceneSerializer {
     var knnClauses =
         clauses.stream()
             .map(ExpressionUtils::extract)
-            .filter(
-                clause ->
-                    clause instanceof Operation<?> clauseOperation
-                        && clauseOperation.getOperator() == LuceneOps.KNN)
+            .filter(clause ->
+                clause instanceof Operation<?> clauseOperation
+                    && clauseOperation.getOperator() == LuceneOps.KNN)
             .toList();
     if (knnClauses.size() != 1) {
       return toBooleanQuery(clauses, Occur.MUST, metadata);

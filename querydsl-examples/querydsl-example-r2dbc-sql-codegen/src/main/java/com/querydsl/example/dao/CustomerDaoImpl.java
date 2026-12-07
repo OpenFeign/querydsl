@@ -68,41 +68,37 @@ public class CustomerDaoImpl implements CustomerDao {
         .set(customer.name, c.getName())
         .set(customer.contactPersonId, c.getContactPerson().getId())
         .executeWithKey(customer.id)
-        .flatMap(
-            id -> {
-              c.setId(id);
+        .flatMap(id -> {
+          c.setId(id);
 
-              return Flux.fromIterable(c.getAddresses())
-                  .flatMap(
-                      ca -> {
-                        if (ca.getAddress().getId() == null) {
-                          return queryFactory
-                              .insert(address)
-                              .populate(ca.getAddress())
-                              .executeWithKey(address.id)
-                              .map(
-                                  caId -> {
-                                    ca.getAddress().setId(caId);
+          return Flux.fromIterable(c.getAddresses())
+              .flatMap(ca -> {
+                if (ca.getAddress().getId() == null) {
+                  return queryFactory
+                      .insert(address)
+                      .populate(ca.getAddress())
+                      .executeWithKey(address.id)
+                      .map(caId -> {
+                        ca.getAddress().setId(caId);
 
-                                    return ca;
-                                  });
-                        }
+                        return ca;
+                      });
+                }
 
-                        return Mono.just(ca);
-                      })
-                  .map(
-                      ca ->
-                          queryFactory
-                              .insert(customerAddress)
-                              .set(customerAddress.customerId, id)
-                              .set(customerAddress.addressId, ca.getAddress().getId())
-                              .set(customerAddress.addressTypeCode, ca.getAddressTypeCode())
-                              .set(customerAddress.fromDate, ca.getFromDate())
-                              .set(customerAddress.toDate, ca.getToDate())
-                              .execute())
-                  .collectList()
-                  .map(__ -> c);
-            });
+                return Mono.just(ca);
+              })
+              .map(ca ->
+                  queryFactory
+                      .insert(customerAddress)
+                      .set(customerAddress.customerId, id)
+                      .set(customerAddress.addressId, ca.getAddress().getId())
+                      .set(customerAddress.addressTypeCode, ca.getAddressTypeCode())
+                      .set(customerAddress.fromDate, ca.getFromDate())
+                      .set(customerAddress.toDate, ca.getToDate())
+                      .execute())
+              .collectList()
+              .map(__ -> c);
+        });
   }
 
   public Mono<Customer> update(Customer c) {
@@ -112,57 +108,49 @@ public class CustomerDaoImpl implements CustomerDao {
         .set(customer.contactPersonId, c.getContactPerson().getId())
         .where(customer.id.eq(c.getId()))
         .execute()
-        .flatMap(
-            id -> {
-              c.setId(id);
+        .flatMap(id -> {
+          c.setId(id);
 
-              // delete address rows
-              return queryFactory
-                  .delete(customerAddress)
-                  .where(customerAddress.customerId.eq(id))
-                  .execute()
-                  .flatMap(
-                      __ -> {
-                        var insert = queryFactory.insert(customerAddress);
-                        return Flux.fromIterable(c.getAddresses())
-                            .flatMap(
-                                ca -> {
-                                  if (ca.getAddress().getId() == null) {
-                                    return queryFactory
-                                        .insert(address)
-                                        .populate(ca.getAddress())
-                                        .executeWithKey(address.id)
-                                        .map(
-                                            caId -> {
-                                              ca.getAddress().setId(caId);
+          // delete address rows
+          return queryFactory
+              .delete(customerAddress)
+              .where(customerAddress.customerId.eq(id))
+              .execute()
+              .flatMap(__ -> {
+                var insert = queryFactory.insert(customerAddress);
+                return Flux.fromIterable(c.getAddresses())
+                    .flatMap(ca -> {
+                      if (ca.getAddress().getId() == null) {
+                        return queryFactory
+                            .insert(address)
+                            .populate(ca.getAddress())
+                            .executeWithKey(address.id)
+                            .map(caId -> {
+                              ca.getAddress().setId(caId);
 
-                                              return ca;
-                                            });
-                                  }
+                              return ca;
+                            });
+                      }
 
-                                  return Mono.just(ca.getAddress().getId())
-                                      .map(
-                                          caId -> {
-                                            ca.getAddress().setId(caId);
+                      return Mono.just(ca.getAddress().getId())
+                          .map(caId -> {
+                            ca.getAddress().setId(caId);
 
-                                            return ca;
-                                          });
-                                })
-                            .map(
-                                ca ->
-                                    insert
-                                        .set(customerAddress.customerId, id)
-                                        .set(customerAddress.addressId, ca.getAddress().getId())
-                                        .set(
-                                            customerAddress.addressTypeCode,
-                                            ca.getAddressTypeCode())
-                                        .set(customerAddress.fromDate, ca.getFromDate())
-                                        .set(customerAddress.toDate, ca.getToDate())
-                                        .execute())
-                            .collectList()
-                            .map(___ -> c);
-                      });
-            });
+                            return ca;
+                          });
+                    })
+                    .map(ca ->
+                        insert
+                            .set(customerAddress.customerId, id)
+                            .set(customerAddress.addressId, ca.getAddress().getId())
+                            .set(customerAddress.addressTypeCode, ca.getAddressTypeCode())
+                            .set(customerAddress.fromDate, ca.getFromDate())
+                            .set(customerAddress.toDate, ca.getToDate())
+                            .execute())
+                    .collectList()
+                    .map(___ -> c);
+              });
+        });
   }
 
   @Override

@@ -88,22 +88,20 @@ class ReactiveDatabaseExtension
     rollbackSignal = new CompletableFuture<>();
     transactionFinished = new CompletableFuture<>();
     var started = new CompletableFuture<Void>();
-    vertxContext.runOnContext(
-        ignored ->
-            session
-                .withTransaction(
-                    transaction -> {
-                      transaction.markForRollback();
-                      started.complete(null);
-                      return Uni.createFrom().completionStage(rollbackSignal);
-                    })
-                .subscribe()
-                .with(
-                    transactionFinished::complete,
-                    failure -> {
-                      started.completeExceptionally(failure);
-                      transactionFinished.completeExceptionally(failure);
-                    }));
+    vertxContext.runOnContext(ignored ->
+        session
+            .withTransaction(transaction -> {
+              transaction.markForRollback();
+              started.complete(null);
+              return Uni.createFrom().completionStage(rollbackSignal);
+            })
+            .subscribe()
+            .with(
+                transactionFinished::complete,
+                failure -> {
+                  started.completeExceptionally(failure);
+                  transactionFinished.completeExceptionally(failure);
+                }));
     started.join();
   }
 

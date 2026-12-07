@@ -81,26 +81,22 @@ final class SQLTemplatesExtensionResolver {
     }
     var collected = new CollectedContributions();
     contributionCallback.accept(collected);
-    collected.patterns.forEach(
-        (operator, pattern) -> {
-          claim(owners, operator, owner, dialect);
-          merged.patterns.put(operator, pattern);
-        });
-    collected.customTypes.forEach(
-        (javaClass, type) -> {
-          claim(owners, javaClass, owner, dialect);
-          merged.customTypes.put(javaClass, type);
-        });
-    collected.columnTypeBindings.forEach(
-        (javaClass, binding) -> {
-          claim(owners, List.of(ColumnTypeBinding.class, javaClass), owner, dialect);
-          merged.columnTypeBindings.put(javaClass, binding);
-        });
-    collected.tableOverrides.forEach(
-        (from, to) -> {
-          claim(owners, from, owner, dialect);
-          merged.tableOverrides.put(from, to);
-        });
+    collected.patterns.forEach((operator, pattern) -> {
+      claim(owners, operator, owner, dialect);
+      merged.patterns.put(operator, pattern);
+    });
+    collected.customTypes.forEach((javaClass, type) -> {
+      claim(owners, javaClass, owner, dialect);
+      merged.customTypes.put(javaClass, type);
+    });
+    collected.columnTypeBindings.forEach((javaClass, binding) -> {
+      claim(owners, List.of(ColumnTypeBinding.class, javaClass), owner, dialect);
+      merged.columnTypeBindings.put(javaClass, binding);
+    });
+    collected.tableOverrides.forEach((from, to) -> {
+      claim(owners, from, owner, dialect);
+      merged.tableOverrides.put(from, to);
+    });
   }
 
   private static void claim(

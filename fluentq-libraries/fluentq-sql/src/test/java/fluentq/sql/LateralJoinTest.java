@@ -38,7 +38,8 @@ class LateralJoinTest {
             """
             from EMPLOYEE e, lateral (select sub.ID
             from EMPLOYEE sub
-            where sub.SUPERIOR_ID = e.ID) as x""");
+            where sub.SUPERIOR_ID = e.ID) as x\
+            """);
   }
 
   @Test
@@ -52,7 +53,8 @@ class LateralJoinTest {
             left join lateral (select sub.ID
             from EMPLOYEE sub
             where sub.SUPERIOR_ID = e.ID) as x
-            on 1 = 1""");
+            on 1 = 1\
+            """);
   }
 
   @Test
@@ -71,7 +73,8 @@ class LateralJoinTest {
             inner join lateral (select sub.ID
             from EMPLOYEE sub
             where sub.SUPERIOR_ID = e.ID) as x
-            on x.ID > ?""");
+            on x.ID > ?\
+            """);
   }
 
   @Test
@@ -85,7 +88,8 @@ class LateralJoinTest {
             join lateral (select sub.ID
             from EMPLOYEE sub
             where sub.SUPERIOR_ID = e.ID) x
-            on 1 = 1""");
+            on 1 = 1\
+            """);
   }
 
   @Test
@@ -94,7 +98,8 @@ class LateralJoinTest {
         """
         from EMPLOYEE e, lateral (select sub.ID
         from EMPLOYEE sub
-        where sub.SUPERIOR_ID = e.ID) as x""";
+        where sub.SUPERIOR_ID = e.ID) as x\
+        """;
 
     assertThat(query(new DB2Templates()).from(e).crossJoin(subordinates(), x).lateral())
         .hasToString(expected);
@@ -112,7 +117,8 @@ class LateralJoinTest {
             from EMPLOYEE e
             cross apply (select sub.ID
             from EMPLOYEE sub
-            where sub.SUPERIOR_ID = e.ID) as x""");
+            where sub.SUPERIOR_ID = e.ID) as x\
+            """);
   }
 
   @Test
@@ -125,7 +131,8 @@ class LateralJoinTest {
             from EMPLOYEE e
             outer apply (select sub.ID
             from EMPLOYEE sub
-            where sub.SUPERIOR_ID = e.ID) as x""");
+            where sub.SUPERIOR_ID = e.ID) as x\
+            """);
   }
 
   @Test
@@ -156,7 +163,8 @@ class LateralJoinTest {
         .hasToString(
             """
             select a.ID, tag
-            from ARRAY_ROWS a, lateral unnest(a.TAGS) as tag(tag)""");
+            from ARRAY_ROWS a, lateral unnest(a.TAGS) as tag(tag)\
+            """);
   }
 
   @Test

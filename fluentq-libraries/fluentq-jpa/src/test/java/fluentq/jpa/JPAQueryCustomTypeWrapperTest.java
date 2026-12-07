@@ -38,12 +38,11 @@ public class JPAQueryCustomTypeWrapperTest implements JPATest {
   @Test
   public void sumWithoutWrapper_shouldThrowUnsupportedTargetTypeException() {
     // Expect IllegalArgumentException due to unsupported target type Money
-    assertThatThrownBy(
-            () ->
-                new JPAQuery<>(em)
-                    .select(QInvoice.invoice.amount.sumAggregate())
-                    .from(QInvoice.invoice)
-                    .fetchOne())
+    assertThatThrownBy(() ->
+            new JPAQuery<>(em)
+                .select(QInvoice.invoice.amount.sumAggregate())
+                .from(QInvoice.invoice)
+                .fetchOne())
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Unsupported target type : Money");
   }
@@ -51,15 +50,14 @@ public class JPAQueryCustomTypeWrapperTest implements JPATest {
   @Test
   public void projectionWithoutWrapper_shouldThrowException() {
     // Expect IllegalArgumentException due to unsupported target type in projection
-    assertThatThrownBy(
-            () ->
-                new JPAQuery<>(em)
-                    .select(
-                        new QInvoiceSummary(
-                            QInvoice.invoice.category, QInvoice.invoice.amount.sumAggregate()))
-                    .from(QInvoice.invoice)
-                    .groupBy(QInvoice.invoice.category)
-                    .fetch())
+    assertThatThrownBy(() ->
+            new JPAQuery<>(em)
+                .select(
+                    new QInvoiceSummary(
+                        QInvoice.invoice.category, QInvoice.invoice.amount.sumAggregate()))
+                .from(QInvoice.invoice)
+                .groupBy(QInvoice.invoice.category)
+                .fetch())
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Unsupported target type");
   }

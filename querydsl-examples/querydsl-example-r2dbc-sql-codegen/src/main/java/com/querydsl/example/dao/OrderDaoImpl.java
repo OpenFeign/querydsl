@@ -73,23 +73,21 @@ public class OrderDaoImpl implements OrderDao {
   public Mono<Order> insert(Order o) {
     return populate(queryFactory.insert(customerOrder), o)
         .executeWithKey(customerOrder.id)
-        .flatMap(
-            id -> {
-              o.setId(id);
+        .flatMap(id -> {
+          o.setId(id);
 
-              return Flux.fromIterable(o.getOrderProducts())
-                  .map(
-                      op ->
-                          queryFactory
-                              .insert(customerOrderProduct)
-                              .set(customerOrderProduct.orderId, id)
-                              .set(customerOrderProduct.comments, op.getComments())
-                              .set(customerOrderProduct.productId, op.getProductId())
-                              .set(customerOrderProduct.quantity, op.getQuantity())
-                              .execute())
-                  .collectList()
-                  .map(__ -> o);
-            });
+          return Flux.fromIterable(o.getOrderProducts())
+              .map(op ->
+                  queryFactory
+                      .insert(customerOrderProduct)
+                      .set(customerOrderProduct.orderId, id)
+                      .set(customerOrderProduct.comments, op.getComments())
+                      .set(customerOrderProduct.productId, op.getProductId())
+                      .set(customerOrderProduct.quantity, op.getQuantity())
+                      .execute())
+              .collectList()
+              .map(__ -> o);
+        });
   }
 
   public Mono<Order> update(Order o) {
@@ -98,29 +96,26 @@ public class OrderDaoImpl implements OrderDao {
     return populate(queryFactory.update(customerOrder), o)
         .where(customerOrder.id.eq(id))
         .execute()
-        .flatMap(
-            __ -> {
-              // delete orderproduct rows
-              return queryFactory
-                  .delete(customerOrderProduct)
-                  .where(customerOrderProduct.orderId.eq(id))
-                  .execute()
-                  .flatMap(
-                      ___ -> {
-                        return Flux.fromIterable(o.getOrderProducts())
-                            .map(
-                                op ->
-                                    queryFactory
-                                        .insert(customerOrderProduct)
-                                        .set(customerOrderProduct.orderId, id)
-                                        .set(customerOrderProduct.comments, op.getComments())
-                                        .set(customerOrderProduct.productId, op.getProductId())
-                                        .set(customerOrderProduct.quantity, op.getQuantity())
-                                        .execute())
-                            .collectList()
-                            .map(____ -> o);
-                      });
-            });
+        .flatMap(__ -> {
+          // delete orderproduct rows
+          return queryFactory
+              .delete(customerOrderProduct)
+              .where(customerOrderProduct.orderId.eq(id))
+              .execute()
+              .flatMap(___ -> {
+                return Flux.fromIterable(o.getOrderProducts())
+                    .map(op ->
+                        queryFactory
+                            .insert(customerOrderProduct)
+                            .set(customerOrderProduct.orderId, id)
+                            .set(customerOrderProduct.comments, op.getComments())
+                            .set(customerOrderProduct.productId, op.getProductId())
+                            .set(customerOrderProduct.quantity, op.getQuantity())
+                            .execute())
+                    .collectList()
+                    .map(____ -> o);
+              });
+        });
   }
 
   @Override

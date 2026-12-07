@@ -74,10 +74,9 @@ class BooleanBuilderTest {
   @Disabled
   void wrapped_booleanBuilder() {
     assertThatExceptionOfType(QueryException.class)
-        .isThrownBy(
-            () -> {
-              new BooleanBuilder(new BooleanBuilder());
-            });
+        .isThrownBy(() -> {
+          new BooleanBuilder(new BooleanBuilder());
+        });
   }
 
   @Test

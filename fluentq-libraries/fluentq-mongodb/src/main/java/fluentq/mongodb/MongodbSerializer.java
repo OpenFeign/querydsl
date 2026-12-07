@@ -164,14 +164,13 @@ public abstract class MongodbSerializer implements Visitor<Object, Void> {
     List<Expression<?>> values = (expr.getArgs().stream().toList());
     return values.stream()
         .map(v -> v.accept(this, null))
-        .flatMap(
-            o -> {
-              if (o instanceof Collection<?> coll) {
-                return coll.stream();
-              } else {
-                return Arrays.stream(new Object[] {o});
-              }
-            })
+        .flatMap(o -> {
+          if (o instanceof Collection<?> coll) {
+            return coll.stream();
+          } else {
+            return Arrays.stream(new Object[] {o});
+          }
+        })
         .toList();
   }
 

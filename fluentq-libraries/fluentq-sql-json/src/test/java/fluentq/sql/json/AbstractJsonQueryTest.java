@@ -52,16 +52,19 @@ public abstract class AbstractJsonQueryTest {
       {"name": "Alice", "age": 30, "tags": ["admin", "dev"],
        "address": {"city": "Lisbon", "zip": "1000"},
        "items": [{"sku": "A1", "qty": 2, "price": 1.5, "gift": true},
-                 {"sku": "B2", "qty": 1, "price": 10.25, "gift": false}]}""";
+                 {"sku": "B2", "qty": 1, "price": 10.25, "gift": false}]}\
+      """;
 
   private static final String BOB =
       """
       {"name": "Bob", "age": 25, "tags": ["dev"], "address": {"city": "Porto"},
-       "items": [{"sku": "C3", "qty": 5, "price": 2, "gift": false}]}""";
+       "items": [{"sku": "C3", "qty": 5, "price": 2, "gift": false}]}\
+      """;
 
   private static final String CAROL =
       """
-      {"name": "Carol", "tags": [], "items": []}""";
+      {"name": "Carol", "tags": [], "items": []}\
+      """;
 
   private Connection connection;
 
@@ -270,21 +273,20 @@ public abstract class AbstractJsonQueryTest {
             .from(jsonDocument);
     var rows =
         items.addTo(query).orderBy(jsonDocument.id.asc(), sku.asc()).fetch().stream()
-            .map(
-                row ->
-                    row.get(0, Long.class)
-                        + "|"
-                        + row.get(1, String.class)
-                        + "|"
-                        + row.get(2, Integer.class)
-                        + "|"
-                        + row.get(3, Long.class)
-                        + "|"
-                        + row.get(4, Double.class)
-                        + "|"
-                        + row.get(5, BigDecimal.class).stripTrailingZeros().toPlainString()
-                        + "|"
-                        + row.get(6, Boolean.class))
+            .map(row ->
+                row.get(0, Long.class)
+                    + "|"
+                    + row.get(1, String.class)
+                    + "|"
+                    + row.get(2, Integer.class)
+                    + "|"
+                    + row.get(3, Long.class)
+                    + "|"
+                    + row.get(4, Double.class)
+                    + "|"
+                    + row.get(5, BigDecimal.class).stripTrailingZeros().toPlainString()
+                    + "|"
+                    + row.get(6, Boolean.class))
             .toList();
 
     assertThat(rows)

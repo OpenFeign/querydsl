@@ -85,13 +85,12 @@ public abstract class AbstractReactiveHibernateQuery<
    */
   public Uni<T> one() {
     return list()
-        .map(
-            rows -> {
-              if (rows.size() > 1) {
-                throw new NonUniqueResultException();
-              }
-              return rows.isEmpty() ? null : rows.get(0);
-            });
+        .map(rows -> {
+          if (rows.size() > 1) {
+            throw new NonUniqueResultException();
+          }
+          return rows.isEmpty() ? null : rows.get(0);
+        });
   }
 
   public Uni<T> first() {

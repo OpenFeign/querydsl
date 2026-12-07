@@ -126,7 +126,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select count(distinct cat.mate) as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
 
     var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     serializer.serialize(md, false, null);
@@ -143,7 +144,8 @@ public class JPQLSerializerTest {
         .isEqualTo(
             """
             select count(distinct cat.name) + case when count(cat.name) < count(cat) then 1 else 0 end
-            from Cat cat""");
+            from Cat cat\
+            """);
   }
 
   @Test
@@ -156,7 +158,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select distinct cat.name as catName, cat.breed as counted_column2
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -173,7 +176,8 @@ public class JPQLSerializerTest {
             from (select cat.name as counted_column1, cat.breed as counted_column2
             from Cat cat
             group by cat.name, cat.breed
-            having count(cat) > ?1) counted_rows""");
+            having count(cat) > ?1) counted_rows\
+            """);
   }
 
   @Test
@@ -198,7 +202,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select cat.mate.id as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -216,7 +221,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select cat.mate.name as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -230,7 +236,8 @@ public class JPQLSerializerTest {
             """
             select count(cat)
             from Cat cat
-              left join cat.mate as mate""");
+              left join cat.mate as mate\
+            """);
   }
 
   @Test
@@ -245,7 +252,8 @@ public class JPQLSerializerTest {
             """
             select count(distinct mate) + case when count(mate) < count(cat) then 1 else 0 end
             from Cat cat
-              left join cat.mate as mate""");
+              left join cat.mate as mate\
+            """);
   }
 
   @Test
@@ -257,7 +265,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select cat.mate as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -270,7 +279,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select distinct cat.mate as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -282,7 +292,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select cat.mate as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -294,7 +305,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select cat.mate as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   @Test
@@ -309,7 +321,8 @@ public class JPQLSerializerTest {
             select count(*)
             from (select mate.name as counted_column1
             from Cat cat
-              right join cat.mate as mate) counted_rows""");
+              right join cat.mate as mate) counted_rows\
+            """);
   }
 
   @Test
@@ -331,7 +344,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select felix.bodyWeight as counted_column1
-            from Cat felix) counted_rows""");
+            from Cat felix) counted_rows\
+            """);
   }
 
   @Test
@@ -349,7 +363,8 @@ public class JPQLSerializerTest {
             """
             select count(*)
             from (select cat.kittens as counted_column1
-            from Cat cat) counted_rows""");
+            from Cat cat) counted_rows\
+            """);
   }
 
   private static QueryMetadata countMetadata(
@@ -537,9 +552,10 @@ public class JPQLSerializerTest {
     assertThat(serializer.toString())
         .isEqualTo(
             """
-			select cat
-			from Cat cat
-			order by cat.name asc nulls first""");
+            select cat
+            from Cat cat
+            order by cat.name asc nulls first\
+            """);
   }
 
   @Test
@@ -553,9 +569,10 @@ public class JPQLSerializerTest {
     assertThat(serializer.toString())
         .isEqualTo(
             """
-			select cat
-			from Cat cat
-			order by cat.name asc nulls last""");
+            select cat
+            from Cat cat
+            order by cat.name asc nulls last\
+            """);
   }
 
   @SuppressWarnings("unchecked")
@@ -770,12 +787,13 @@ public class JPQLSerializerTest {
     assertThat(serializer.toString())
         .isEqualTo(
             """
-        (select cat.id
-        from Cat cat
-        where cat.id in (select mate.id
-        from Cat mate
-        limit ?1)
-        limit ?2)""");
+            (select cat.id
+            from Cat cat
+            where cat.id in (select mate.id
+            from Cat mate
+            limit ?1)
+            limit ?2)\
+            """);
     assertThat(serializer.getConstants()).hasSize(2);
     assertThat(serializer.getConstants().get(0)).isEqualTo(3);
     assertThat(serializer.getConstants().get(1)).isEqualTo(5);
@@ -805,11 +823,12 @@ public class JPQLSerializerTest {
     assertThat(jpqlSerializer.toString())
         .isEqualTo(
             """
-        select cat
-        from Cat cat
-        where cat.id in (select kitten.id
-        from Cat kitten
-        where kitten.name is not null)""");
+            select cat
+            from Cat cat
+            where cat.id in (select kitten.id
+            from Cat kitten
+            where kitten.name is not null)\
+            """);
     assertThat(jpqlSerializer.getConstants()).isEmpty();
   }
 
@@ -837,13 +856,14 @@ public class JPQLSerializerTest {
     assertThat(hqlSerializer.toString())
         .isEqualTo(
             """
-        select cat
-        from Cat cat
-        where cat.id in (select kitten.id
-        from Cat kitten
-        where kitten.name is not null
-        limit ?1
-        offset ?2)""");
+            select cat
+            from Cat cat
+            where cat.id in (select kitten.id
+            from Cat kitten
+            where kitten.name is not null
+            limit ?1
+            offset ?2)\
+            """);
     assertThat(hqlSerializer.getConstants()).hasSize(2);
     assertThat(hqlSerializer.getConstants().get(0)).isEqualTo(5);
     assertThat(hqlSerializer.getConstants().get(1)).isEqualTo(10);
@@ -872,10 +892,11 @@ public class JPQLSerializerTest {
     assertThat(jpqlSerializer.toString())
         .isEqualTo(
             """
-        select (select max(mate.weight)
-        from Cat mate
-        where mate.name = cat.name)
-        from Cat cat""");
+            select (select max(mate.weight)
+            from Cat mate
+            where mate.name = cat.name)
+            from Cat cat\
+            """);
     assertThat(jpqlSerializer.getConstants()).isEmpty();
   }
 
@@ -902,12 +923,13 @@ public class JPQLSerializerTest {
     assertThat(hqlSerializer.toString())
         .isEqualTo(
             """
-        select (select max(mate.weight)
-        from Cat mate
-        where mate.name = cat.name
-        limit ?1
-        offset ?2)
-        from Cat cat""");
+            select (select max(mate.weight)
+            from Cat mate
+            where mate.name = cat.name
+            limit ?1
+            offset ?2)
+            from Cat cat\
+            """);
     assertThat(hqlSerializer.getConstants()).hasSize(2);
     assertThat(hqlSerializer.getConstants().get(0)).isEqualTo(1);
     assertThat(hqlSerializer.getConstants().get(1)).isEqualTo(2);

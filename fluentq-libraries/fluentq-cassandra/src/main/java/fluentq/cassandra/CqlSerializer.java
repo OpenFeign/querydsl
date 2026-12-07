@@ -137,10 +137,9 @@ public class CqlSerializer extends SerializerBase<CqlSerializer> {
     var column =
         entity
             .getColumnMetadata(path)
-            .orElseThrow(
-                () ->
-                    new IllegalArgumentException(
-                        "%s is not a column of %s".formatted(path, entity.getTableName())));
+            .orElseThrow(() ->
+                new IllegalArgumentException(
+                    "%s is not a column of %s".formatted(path, entity.getTableName())));
     append(column.name().asCql(true));
     return null;
   }

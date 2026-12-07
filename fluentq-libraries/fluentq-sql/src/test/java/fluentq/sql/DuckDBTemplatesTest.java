@@ -40,7 +40,8 @@ public class DuckDBTemplatesTest extends AbstractSQLTemplatesTest {
             union
             (select 2)
             union
-            (select 3)""");
+            (select 3)\
+            """);
   }
 
   @Test

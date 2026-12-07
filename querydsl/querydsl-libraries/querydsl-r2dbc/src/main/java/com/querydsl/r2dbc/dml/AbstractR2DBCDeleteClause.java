@@ -146,24 +146,22 @@ public abstract class AbstractR2DBCDeleteClause<C extends AbstractR2DBCDeleteCla
 
   private Mono<Statement> createStatement() {
     return getConnection()
-        .map(
-            connection -> {
-              var serializer = createSerializerAndSerialize();
-              return prepareStatementAndSetParameters(connection, serializer);
-            });
+        .map(connection -> {
+          var serializer = createSerializerAndSerialize();
+          return prepareStatementAndSetParameters(connection, serializer);
+        });
   }
 
   @Override
   public Mono<Long> execute() {
     return getConnection()
-        .flatMap(
-            connection -> {
-              return createStatement()
-                  .flatMap(statement -> Mono.from(statement.execute()))
-                  .flatMap(result -> Mono.from(result.getRowsUpdated()))
-                  .map(Long::valueOf)
-                  .doOnError(e -> Mono.error(configuration.translate(queryString, constants, e)));
-            });
+        .flatMap(connection -> {
+          return createStatement()
+              .flatMap(statement -> Mono.from(statement.execute()))
+              .flatMap(result -> Mono.from(result.getRowsUpdated()))
+              .map(Long::valueOf)
+              .doOnError(e -> Mono.error(configuration.translate(queryString, constants, e)));
+        });
   }
 
   @Override

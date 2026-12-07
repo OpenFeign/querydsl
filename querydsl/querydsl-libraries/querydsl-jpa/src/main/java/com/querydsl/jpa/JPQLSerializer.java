@@ -495,11 +495,10 @@ public class JPQLSerializer extends SerializerBase<JPQLSerializer> {
     var rootFromWithClause =
         metadata.getFlags().stream()
             .filter(flag -> flag.getPosition() == QueryFlag.Position.WITH)
-            .anyMatch(
-                flag ->
-                    flag.getFlag() instanceof Operation<?> with
-                        && !with.getArgs().isEmpty()
-                        && root.equals(with.getArg(0)));
+            .anyMatch(flag ->
+                flag.getFlag() instanceof Operation<?> with
+                    && !with.getArgs().isEmpty()
+                    && root.equals(with.getArg(0)));
     return root instanceof EntityPath<?> && !rootMadeNullable && !rootFromWithClause;
   }
 

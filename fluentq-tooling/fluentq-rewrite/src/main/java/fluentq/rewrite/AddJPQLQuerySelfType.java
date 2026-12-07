@@ -78,13 +78,9 @@ public class AddJPQLQuerySelfType extends Recipe {
           var unit = getCursor().firstEnclosing(J.CompilationUnit.class);
           return unit != null
               && unit.getImports().stream()
-                  .anyMatch(
-                      imported ->
-                          SELF_TYPED.contains(imported.getTypeName())
-                              && imported
-                                  .getQualid()
-                                  .getSimpleName()
-                                  .equals(simple.getSimpleName()));
+                  .anyMatch(imported ->
+                      SELF_TYPED.contains(imported.getTypeName())
+                          && imported.getQualid().getSimpleName().equals(simple.getSimpleName()));
         }
         return false;
       }

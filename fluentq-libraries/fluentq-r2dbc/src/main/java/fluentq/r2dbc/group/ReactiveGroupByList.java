@@ -55,30 +55,29 @@ public class ReactiveGroupByList<K, V> extends ReactiveAbstractGroupByTransforme
 
     return result
         .collectList()
-        .flatMapMany(
-            tuples -> {
-              List<V> list = new ArrayList<>();
-              GroupImpl group = null;
-              K groupId = null;
+        .flatMapMany(tuples -> {
+          List<V> list = new ArrayList<>();
+          GroupImpl group = null;
+          K groupId = null;
 
-              for (Tuple tuple : tuples) {
-                var row = (K[]) tuple.toArray();
-                if (group == null) {
-                  group = new GroupImpl(groupExpressions, maps);
-                  groupId = row[0];
-                } else if (!Objects.equals(groupId, row[0])) {
-                  list.add(transform(group));
-                  group = new GroupImpl(groupExpressions, maps);
-                  groupId = row[0];
-                }
-                group.add(row);
-              }
-              if (group != null) {
-                list.add(transform(group));
-              }
+          for (Tuple tuple : tuples) {
+            var row = (K[]) tuple.toArray();
+            if (group == null) {
+              group = new GroupImpl(groupExpressions, maps);
+              groupId = row[0];
+            } else if (!Objects.equals(groupId, row[0])) {
+              list.add(transform(group));
+              group = new GroupImpl(groupExpressions, maps);
+              groupId = row[0];
+            }
+            group.add(row);
+          }
+          if (group != null) {
+            list.add(transform(group));
+          }
 
-              return Flux.fromIterable(list);
-            });
+          return Flux.fromIterable(list);
+        });
   }
 
   @SuppressWarnings("unchecked")

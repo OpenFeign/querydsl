@@ -84,7 +84,8 @@ public class MetaDataSerializerTest extends AbstractJDBCTest {
         survey_name varchar(30),
         CONSTRAINT PK_employee PRIMARY KEY (id),
         CONSTRAINT FK_survey FOREIGN KEY (survey_id, survey_name) REFERENCES survey(id,name),
-        CONSTRAINT FK_superior FOREIGN KEY (superior_id) REFERENCES employee(id))""");
+        CONSTRAINT FK_superior FOREIGN KEY (superior_id) REFERENCES employee(id))\
+        """);
   }
 
   @Test

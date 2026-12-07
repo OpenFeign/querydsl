@@ -59,22 +59,20 @@ public class ReactiveGroupByMap<K, V> extends ReactiveAbstractGroupByTransformer
 
     return result
         .collectList()
-        .map(
-            tupels -> {
-              tupels.forEach(
-                  tuple -> {
-                    var row = (K[]) tuple.toArray();
-                    var groupId = row[0];
-                    var group = (GroupImpl) groups.get(groupId);
-                    if (group == null) {
-                      group = new GroupImpl(groupExpressions, maps);
-                      groups.put(groupId, group);
-                    }
-                    group.add(row);
-                  });
+        .map(tupels -> {
+          tupels.forEach(tuple -> {
+            var row = (K[]) tuple.toArray();
+            var groupId = row[0];
+            var group = (GroupImpl) groups.get(groupId);
+            if (group == null) {
+              group = new GroupImpl(groupExpressions, maps);
+              groups.put(groupId, group);
+            }
+            group.add(row);
+          });
 
-              return transform(groups);
-            });
+          return transform(groups);
+        });
   }
 
   @SuppressWarnings("unchecked")

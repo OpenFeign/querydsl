@@ -1182,18 +1182,16 @@ public class SQLTemplates extends Templates {
                 ? SQLTemplatesExtensionResolver.getDiscoveredExtensions()
                 : List.of(),
             explicitExtensions);
-    contributions.patterns.forEach(
-        (operator, pattern) -> {
-          if (getTemplate(operator) == null) {
-            add(operator, pattern);
-          }
-        });
-    contributions.customTypes.forEach(
-        (javaClass, type) -> {
-          if (customTypes.stream().noneMatch(t -> t.getReturnedClass().equals(javaClass))) {
-            customTypes.add(type);
-          }
-        });
+    contributions.patterns.forEach((operator, pattern) -> {
+      if (getTemplate(operator) == null) {
+        add(operator, pattern);
+      }
+    });
+    contributions.customTypes.forEach((javaClass, type) -> {
+      if (customTypes.stream().noneMatch(t -> t.getReturnedClass().equals(javaClass))) {
+        customTypes.add(type);
+      }
+    });
     for (ColumnTypeBinding binding : contributions.columnTypeBindings.values()) {
       columnTypeBindings.add(binding);
       binding

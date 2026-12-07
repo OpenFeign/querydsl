@@ -109,9 +109,8 @@ final class FullTextMetadataReader implements TableMetadataReader {
       }
     }
     if (!columns.isEmpty()) {
-      columns.forEach(
-          column ->
-              property(entityType, column).ifPresent(FullTextMetadataReader::useFullTextPath));
+      columns.forEach(column ->
+          property(entityType, column).ifPresent(FullTextMetadataReader::useFullTextPath));
       addField(
           entityType,
           SQLServerFullTextIndex.class,
@@ -163,24 +162,18 @@ final class FullTextMetadataReader implements TableMetadataReader {
 
   private static String propertyNames(EntityType entityType, List<String> columns) {
     return columns.stream()
-        .map(
-            column ->
-                property(entityType, column)
-                    .map(Property::getEscapedName)
-                    .orElseThrow(
-                        () ->
-                            new IllegalStateException(
-                                "No property for full-text column " + column)))
+        .map(column ->
+            property(entityType, column)
+                .map(Property::getEscapedName)
+                .orElseThrow(
+                    () -> new IllegalStateException("No property for full-text column " + column)))
         .collect(Collectors.joining(", "));
   }
 
   private static Optional<Property> property(EntityType entityType, String column) {
     return entityType.getProperties().stream()
-        .filter(
-            property ->
-                ((ColumnMetadata) property.getData().get("COLUMN"))
-                    .getName()
-                    .equalsIgnoreCase(column))
+        .filter(property ->
+            ((ColumnMetadata) property.getData().get("COLUMN")).getName().equalsIgnoreCase(column))
         .findFirst();
   }
 

@@ -39,11 +39,10 @@ public class CustomerDaoTest extends AbstractDaoTest {
     Mono<Customer> setup =
         customerDao
             .findById(1)
-            .flatMap(
-                customer ->
-                    customerDao
-                        .delete(customer)
-                        .flatMap(__ -> customerDao.findById(testDataService.customer1)));
+            .flatMap(customer ->
+                customerDao
+                    .delete(customer)
+                    .flatMap(__ -> customerDao.findById(testDataService.customer1)));
 
     StepVerifier.create(setup).verifyComplete();
   }

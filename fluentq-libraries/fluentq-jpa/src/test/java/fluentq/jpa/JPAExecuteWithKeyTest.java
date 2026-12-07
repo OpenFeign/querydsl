@@ -191,14 +191,13 @@ public class JPAExecuteWithKeyTest {
   @Test
   public void executeWithKey_rejects_after_addRow() {
     var entity = QGeneratedKeyEntity.generatedKeyEntity;
-    assertThatThrownBy(
-            () ->
-                insert(entity)
-                    .columns(entity.name)
-                    .values("First")
-                    .addRow()
-                    .values("Second")
-                    .executeWithKey(entity.id))
+    assertThatThrownBy(() ->
+            insert(entity)
+                .columns(entity.name)
+                .values("First")
+                .addRow()
+                .values("Second")
+                .executeWithKey(entity.id))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("executeWithKeys");
   }
@@ -215,12 +214,11 @@ public class JPAExecuteWithKeyTest {
     var entity = QGeneratedKeyEntity.generatedKeyEntity;
     var other = new QGeneratedKeyEntity("other");
 
-    assertThatThrownBy(
-            () ->
-                insert(entity)
-                    .columns(entity.name)
-                    .select(JPAExpressions.select(other.name).from(other))
-                    .executeWithKey(entity.id))
+    assertThatThrownBy(() ->
+            insert(entity)
+                .columns(entity.name)
+                .select(JPAExpressions.select(other.name).from(other))
+                .executeWithKey(entity.id))
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
@@ -383,12 +381,11 @@ public class JPAExecuteWithKeyTest {
     // (which bypasses JPA). Fail-fast with a clear message pointing the caller
     // to convert the value at the call site.
     var entity = QGeneratedKeyEntity.generatedKeyEntity;
-    assertThatThrownBy(
-            () ->
-                insert(entity)
-                    .set(entity.name, "enum-convert")
-                    .set(entity.statusConverted, GeneratedKeyEntity.Status.ACTIVE)
-                    .executeWithKey(entity.id))
+    assertThatThrownBy(() ->
+            insert(entity)
+                .set(entity.name, "enum-convert")
+                .set(entity.statusConverted, GeneratedKeyEntity.Status.ACTIVE)
+                .executeWithKey(entity.id))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("@Convert")
         .hasMessageContaining("convertToDatabaseColumn");

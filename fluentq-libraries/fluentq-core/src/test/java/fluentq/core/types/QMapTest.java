@@ -64,11 +64,10 @@ class QMapTest {
     var expr = new QMap(concat);
     var result = FactoryExpressionUtils.wrap(expr).newInstance("12", "34");
     assertThat(result)
-        .anySatisfy(
-            (key, value) -> {
-              assertThat(key).isEqualTo(concat);
-              assertThat(value).isEqualTo("1234");
-            });
+        .anySatisfy((key, value) -> {
+          assertThat(key).isEqualTo(concat);
+          assertThat(value).isEqualTo("1234");
+        });
   }
 
   @Test
@@ -76,11 +75,10 @@ class QMapTest {
     var expr = new QMap(str1, str2, concat);
     var result = FactoryExpressionUtils.wrap(expr).newInstance("1", "2", "12", "34");
     assertThat(result)
-        .anySatisfy(
-            (key, value) -> {
-              assertThat(key).isEqualTo(concat);
-              assertThat(value).isEqualTo("1234");
-            });
+        .anySatisfy((key, value) -> {
+          assertThat(key).isEqualTo(concat);
+          assertThat(value).isEqualTo("1234");
+        });
   }
 
   @Test

@@ -72,14 +72,13 @@ class ReactiveHibernateQueryFactoryTest {
       Function<Mutiny.Session, Uni<T>> queryUnderTest) {
     return database
         .getSessionFactory()
-        .withTransaction(
-            (session, transaction) -> {
-              transaction.markForRollback();
-              return session
-                  .persistAll(createCatsWithKittens().toArray())
-                  .call(session::flush)
-                  .chain(() -> queryUnderTest.apply(session));
-            })
+        .withTransaction((session, transaction) -> {
+          transaction.markForRollback();
+          return session
+              .persistAll(createCatsWithKittens().toArray())
+              .call(session::flush)
+              .chain(() -> queryUnderTest.apply(session));
+        })
         .await()
         .indefinitely();
   }
@@ -95,16 +94,15 @@ class ReactiveHibernateQueryFactoryTest {
   @Test
   void fetch_emits_rows_as_flux() {
     var names =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                toUni(
-                    queryFactory
-                        .select(cat.name)
-                        .from(cat)
-                        .where(seededCats)
-                        .orderBy(cat.id.asc())
-                        .fetch()
-                        .collectList()));
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            toUni(
+                queryFactory
+                    .select(cat.name)
+                    .from(cat)
+                    .where(seededCats)
+                    .orderBy(cat.id.asc())
+                    .fetch()
+                    .collectList()));
     assertThat(names).containsExactly("Bob", "Ruth", "Felix", "Allen");
   }
 
@@ -123,25 +121,23 @@ class ReactiveHibernateQueryFactoryTest {
   @Test
   void uni_list_first_one_and_count_emit_values_or_null_when_absent() {
     var names =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .select(cat.name)
-                    .from(cat)
-                    .where(seededCats)
-                    .orderBy(cat.name.asc())
-                    .limit(2)
-                    .offset(1)
-                    .list());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .select(cat.name)
+                .from(cat)
+                .where(seededCats)
+                .orderBy(cat.name.asc())
+                .limit(2)
+                .offset(1)
+                .list());
     var first =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .select(cat.name)
-                    .from(cat)
-                    .where(seededCats)
-                    .orderBy(cat.id.desc())
-                    .first());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .select(cat.name)
+                .from(cat)
+                .where(seededCats)
+                .orderBy(cat.id.desc())
+                .first());
     var none =
         awaitWithSeededCatsInRolledBackTransaction(
             session -> queryFactory.selectFrom(cat).where(cat.name.eq("Nobody")).one());
@@ -156,27 +152,25 @@ class ReactiveHibernateQueryFactoryTest {
 
   @Test
   void one_fails_for_multiple_rows() {
-    assertThatThrownBy(
-            () ->
-                awaitWithSeededCatsInRolledBackTransaction(
-                    session -> queryFactory.selectFrom(cat).where(seededCats).one()))
+    assertThatThrownBy(() ->
+            awaitWithSeededCatsInRolledBackTransaction(
+                session -> queryFactory.selectFrom(cat).where(seededCats).one()))
         .isInstanceOf(NonUniqueResultException.class);
   }
 
   private String renameBobInClearedSession(boolean readOnlyBeforeList) {
-    return awaitWithSeededCatsInRolledBackTransaction(
-        session -> {
-          session.clear();
-          var query = queryFactory.selectFrom(cat).where(cat.id.eq(1001));
-          if (readOnlyBeforeList) {
-            query.setReadOnly(true);
-          }
-          var bobs = query.list();
-          query.setReadOnly(true);
-          return bobs.invoke(cats -> cats.get(0).setName("Robert"))
-              .call(session::flush)
-              .chain(() -> queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).one());
-        });
+    return awaitWithSeededCatsInRolledBackTransaction(session -> {
+      session.clear();
+      var query = queryFactory.selectFrom(cat).where(cat.id.eq(1001));
+      if (readOnlyBeforeList) {
+        query.setReadOnly(true);
+      }
+      var bobs = query.list();
+      query.setReadOnly(true);
+      return bobs.invoke(cats -> cats.get(0).setName("Robert"))
+          .call(session::flush)
+          .chain(() -> queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).one());
+    });
   }
 
   @Test
@@ -196,21 +190,19 @@ class ReactiveHibernateQueryFactoryTest {
           .indefinitely();
       var names =
           sessionFactory
-              .withTransaction(
-                  session ->
-                      queryFactory
-                          .update(cat)
-                          .set(cat.name, "Robert")
-                          .where(cat.id.eq(1001))
-                          .executeAsUni()
-                          .chain(
-                              () ->
-                                  queryFactory
-                                      .select(cat.name)
-                                      .from(cat)
-                                      .where(seededCats)
-                                      .orderBy(cat.id.asc())
-                                      .list()))
+              .withTransaction(session ->
+                  queryFactory
+                      .update(cat)
+                      .set(cat.name, "Robert")
+                      .where(cat.id.eq(1001))
+                      .executeAsUni()
+                      .chain(() ->
+                          queryFactory
+                              .select(cat.name)
+                              .from(cat)
+                              .where(seededCats)
+                              .orderBy(cat.id.asc())
+                              .list()))
               .await()
               .indefinitely();
       assertThat(names).containsExactly("Robert", "Ruth");
@@ -227,26 +219,24 @@ class ReactiveHibernateQueryFactoryTest {
   private void awaitInRolledBackTransaction(Supplier<Uni<Long>> updateSupplier) {
     database
         .getSessionFactory()
-        .withTransaction(
-            (session, transaction) -> {
-              transaction.markForRollback();
-              return updateSupplier.get();
-            })
+        .withTransaction((session, transaction) -> {
+          transaction.markForRollback();
+          return updateSupplier.get();
+        })
         .await()
         .indefinitely();
   }
 
   private String nameOfCommittedBobAfter(Runnable rolledBackTransaction) {
-    return withCommittedBob(
-        () -> {
-          rolledBackTransaction.run();
-          return database
-              .getSessionFactory()
-              .withSession(
-                  session -> queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).one())
-              .await()
-              .indefinitely();
-        });
+    return withCommittedBob(() -> {
+      rolledBackTransaction.run();
+      return database
+          .getSessionFactory()
+          .withSession(
+              session -> queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).one())
+          .await()
+          .indefinitely();
+    });
   }
 
   private <T> T withCommittedBob(Supplier<T> action) {
@@ -276,16 +266,14 @@ class ReactiveHibernateQueryFactoryTest {
   @Test
   void reactor_update_on_bounded_elastic_rolls_back_with_transaction() {
     var name =
-        nameOfCommittedBobAfter(
-            () ->
-                awaitInRolledBackTransaction(
-                    () ->
-                        toUniOnBoundedElastic(
-                            queryFactory
-                                .update(cat)
-                                .set(cat.name, "Robert")
-                                .where(cat.id.eq(1001))
-                                .execute())));
+        nameOfCommittedBobAfter(() ->
+            awaitInRolledBackTransaction(() ->
+                toUniOnBoundedElastic(
+                    queryFactory
+                        .update(cat)
+                        .set(cat.name, "Robert")
+                        .where(cat.id.eq(1001))
+                        .execute())));
     assertThat(name).isEqualTo("Bob");
   }
 
@@ -295,14 +283,9 @@ class ReactiveHibernateQueryFactoryTest {
     database
         .getVertx()
         .getOrCreateContext()
-        .runOnContext(
-            ignored ->
-                builtOnOtherContext.complete(
-                    queryFactory
-                        .update(cat)
-                        .set(cat.name, "Robert")
-                        .where(cat.id.eq(1001))
-                        .execute()));
+        .runOnContext(ignored ->
+            builtOnOtherContext.complete(
+                queryFactory.update(cat).set(cat.name, "Robert").where(cat.id.eq(1001)).execute()));
     var update = builtOnOtherContext.join();
     var name = nameOfCommittedBobAfter(() -> awaitInRolledBackTransaction(() -> toUni(update)));
     assertThat(name).isEqualTo("Bob");
@@ -311,55 +294,50 @@ class ReactiveHibernateQueryFactoryTest {
   @Test
   void reactor_fetch_subscribed_on_bounded_elastic_sees_uncommitted_writes_of_the_transaction() {
     var names =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                toUniOnBoundedElastic(
-                    queryFactory
-                        .select(cat.name)
-                        .from(cat)
-                        .where(seededCats)
-                        .orderBy(cat.id.asc())
-                        .fetch()
-                        .collectList()));
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            toUniOnBoundedElastic(
+                queryFactory
+                    .select(cat.name)
+                    .from(cat)
+                    .where(seededCats)
+                    .orderBy(cat.id.asc())
+                    .fetch()
+                    .collectList()));
     assertThat(names).containsExactly("Bob", "Ruth", "Felix", "Allen");
   }
 
   @Test
   void reactor_failure_on_bounded_elastic_is_propagated_from_the_vertx_context() {
     var unsetNameParam = new Param<>(String.class, "name");
-    assertThatThrownBy(
-            () ->
-                awaitWithSeededCatsInRolledBackTransaction(
-                    session ->
-                        toUniOnBoundedElastic(
-                            queryFactory
-                                .selectFrom(cat)
-                                .where(cat.name.eq(unsetNameParam))
-                                .fetch()
-                                .then())))
+    assertThatThrownBy(() ->
+            awaitWithSeededCatsInRolledBackTransaction(session ->
+                toUniOnBoundedElastic(
+                    queryFactory
+                        .selectFrom(cat)
+                        .where(cat.name.eq(unsetNameParam))
+                        .fetch()
+                        .then())))
         .isInstanceOf(ParamNotSetException.class);
   }
 
   @Test
   void reactor_mono_built_and_blocked_without_vertx_context_opens_its_own_session() {
     var blockedCatName =
-        withCommittedBob(
-            () ->
-                queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).fetchOne().block());
+        withCommittedBob(() ->
+            queryFactory.select(cat.name).from(cat).where(cat.id.eq(1001)).fetchOne().block());
     assertThat(blockedCatName).isEqualTo("Bob");
   }
 
   @Test
   void update_and_delete_emit_affected_row_count() {
     var updated =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                toUni(
-                    queryFactory
-                        .update(cat)
-                        .set(cat.bodyWeight, 5.0)
-                        .where(cat.name.in("Ruth", "Felix"))
-                        .execute()));
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            toUni(
+                queryFactory
+                    .update(cat)
+                    .set(cat.bodyWeight, 5.0)
+                    .where(cat.name.in("Ruth", "Felix"))
+                    .execute()));
     var deleted =
         awaitWithSeededCatsInRolledBackTransaction(
             session -> toUni(queryFactory.delete(cat).where(cat.name.eq("Allen")).execute()));
@@ -370,14 +348,13 @@ class ReactiveHibernateQueryFactoryTest {
   @Test
   void constructor_projection_builds_one_object_per_row_in_order() {
     var summaries =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .select(Projections.constructor(CatIdAndName.class, cat.id, cat.name))
-                    .from(cat)
-                    .where(seededCats)
-                    .orderBy(cat.id.asc())
-                    .list());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .select(Projections.constructor(CatIdAndName.class, cat.id, cat.name))
+                .from(cat)
+                .where(seededCats)
+                .orderBy(cat.id.asc())
+                .list());
     assertThat(summaries)
         .containsExactly(
             new CatIdAndName(1001, "Bob"),
@@ -389,14 +366,13 @@ class ReactiveHibernateQueryFactoryTest {
   @Test
   void in_clause_with_collection_returns_matching_rows() {
     var ids =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .select(cat.id)
-                    .from(cat)
-                    .where(cat.name.in(List.of("Bob", "Allen")))
-                    .orderBy(cat.id.asc())
-                    .list());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .select(cat.id)
+                .from(cat)
+                .where(cat.name.in(List.of("Bob", "Allen")))
+                .orderBy(cat.id.asc())
+                .list());
     assertThat(ids).containsExactly(1001, 1004);
   }
 
@@ -404,15 +380,14 @@ class ReactiveHibernateQueryFactoryTest {
   void array_parameter_is_bound_as_list() {
     var names = new Param<>(String[].class, "names");
     var ids =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .select(cat.id)
-                    .from(cat)
-                    .where(Expressions.booleanOperation(Ops.IN, cat.name, names))
-                    .set(names, new String[] {"Ruth", "Felix"})
-                    .orderBy(cat.id.asc())
-                    .list());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .select(cat.id)
+                .from(cat)
+                .where(Expressions.booleanOperation(Ops.IN, cat.name, names))
+                .set(names, new String[] {"Ruth", "Felix"})
+                .orderBy(cat.id.asc())
+                .list());
     assertThat(ids).containsExactly(1002, 1003);
   }
 
@@ -422,9 +397,8 @@ class ReactiveHibernateQueryFactoryTest {
         awaitWithSeededCatsInRolledBackTransaction(
             session -> queryFactory.from(cat).where(seededCats).groupBy(cat.bodyWeight).count());
     var groupCountByWeightAndName =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory.from(cat).where(seededCats).groupBy(cat.bodyWeight, cat.name).count());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory.from(cat).where(seededCats).groupBy(cat.bodyWeight, cat.name).count());
     assertThat(groupCountByWeight).isEqualTo(3L);
     assertThat(groupCountByWeightAndName).isEqualTo(4L);
   }
@@ -433,25 +407,23 @@ class ReactiveHibernateQueryFactoryTest {
   void fetch_join_returns_each_root_once() {
     var kitten = new QCat("kitten");
     var cats =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .selectFrom(cat)
-                    .leftJoin(cat.kittens, kitten)
-                    .fetchJoin()
-                    .where(seededCats)
-                    .orderBy(cat.id.asc())
-                    .list());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .selectFrom(cat)
+                .leftJoin(cat.kittens, kitten)
+                .fetchJoin()
+                .where(seededCats)
+                .orderBy(cat.id.asc())
+                .list());
     var count =
-        awaitWithSeededCatsInRolledBackTransaction(
-            session ->
-                queryFactory
-                    .selectFrom(cat)
-                    .leftJoin(cat.kittens, kitten)
-                    .fetchJoin()
-                    .distinct()
-                    .where(seededCats)
-                    .count());
+        awaitWithSeededCatsInRolledBackTransaction(session ->
+            queryFactory
+                .selectFrom(cat)
+                .leftJoin(cat.kittens, kitten)
+                .fetchJoin()
+                .distinct()
+                .where(seededCats)
+                .count());
     assertThat(cats).extracting(Cat::getId).containsExactly(1001, 1002, 1003, 1004);
     assertThat(cats.get(0).getKittens()).extracting(Cat::getName).containsExactly("Ruth", "Felix");
     assertThat(count).isEqualTo(4L);

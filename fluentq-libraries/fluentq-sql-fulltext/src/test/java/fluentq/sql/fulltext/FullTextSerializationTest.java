@@ -213,10 +213,8 @@ class FullTextSerializationTest {
             () -> whereSql(buildWithoutExtensions(PostgreSQLTemplates.builder()), postgresMatch))
         .withMessageContaining("No pattern found for TS_MATCH");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                whereSql(
-                    buildWithOnlyFullTextExtension(CockroachDBTemplates.builder()), postgresMatch))
+        .isThrownBy(() ->
+            whereSql(buildWithOnlyFullTextExtension(CockroachDBTemplates.builder()), postgresMatch))
         .withMessageContaining("No pattern found for TS_MATCH");
     assertThatIllegalArgumentException()
         .isThrownBy(() -> whereSql(FullTextDialects.buildPostgreSQLFullTextTemplates(), mysqlMatch))
@@ -225,15 +223,12 @@ class FullTextSerializationTest {
         .isThrownBy(() -> whereSql(buildWithoutExtensions(MySQLTemplates.builder()), mysqlMatch))
         .withMessageContaining("No pattern found for MATCH_AGAINST_BOOLEAN");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                whereSql(
-                    buildWithOnlyFullTextExtension(SingleStoreTemplates.builder()), mysqlMatch))
+        .isThrownBy(() ->
+            whereSql(buildWithOnlyFullTextExtension(SingleStoreTemplates.builder()), mysqlMatch))
         .withMessageContaining("No pattern found for MATCH_AGAINST_BOOLEAN");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                whereSql(buildWithoutExtensions(SQLServer2012Templates.builder()), columnContains))
+        .isThrownBy(() ->
+            whereSql(buildWithoutExtensions(SQLServer2012Templates.builder()), columnContains))
         .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
     assertThatIllegalArgumentException()
         .isThrownBy(
@@ -243,23 +238,18 @@ class FullTextSerializationTest {
         .isThrownBy(() -> whereSql(FullTextDialects.buildMySQLFullTextTemplates(), columnContains))
         .withMessageContaining("No pattern found for FULLTEXT_CONTAINS");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                whereSql(
-                    FullTextDialects.buildSQLiteFullTextTemplates(),
-                    article.fullTextIndex.contains("x")))
+        .isThrownBy(() ->
+            whereSql(
+                FullTextDialects.buildSQLiteFullTextTemplates(),
+                article.fullTextIndex.contains("x")))
         .withMessageContaining("No pattern found for CONTAINS");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                whereSql(
-                    FullTextDialects.buildSQLiteFullTextTemplates(), article.body.freetext("x")))
+        .isThrownBy(() ->
+            whereSql(FullTextDialects.buildSQLiteFullTextTemplates(), article.body.freetext("x")))
         .withMessageContaining("No pattern found for FREETEXT");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                whereSql(
-                    FullTextDialects.buildPostgreSQLFullTextTemplates(), article.fts5.match("x")))
+        .isThrownBy(() ->
+            whereSql(FullTextDialects.buildPostgreSQLFullTextTemplates(), article.fts5.match("x")))
         .withMessageContaining("No pattern found for FTS5_MATCH");
   }
 

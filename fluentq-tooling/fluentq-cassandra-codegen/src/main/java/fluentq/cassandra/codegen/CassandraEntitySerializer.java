@@ -98,10 +98,9 @@ class CassandraEntitySerializer extends DefaultEntitySerializer {
     var tableName =
         Optional.ofNullable(entityElement.getAnnotation(CqlName.class))
             .map(CqlName::value)
-            .orElseGet(
-                () ->
-                    CqlNaming.toCqlName(
-                        decapitalize(entityElement.getSimpleName().toString()), namingConvention));
+            .orElseGet(() ->
+                CqlNaming.toCqlName(
+                    decapitalize(entityElement.getSimpleName().toString()), namingConvention));
     var keyspace = entityElement.getAnnotation(Entity.class).defaultKeyspace();
 
     writer.beginPublicMethod(Types.VOID, "addMetadata");

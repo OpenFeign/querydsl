@@ -215,12 +215,11 @@ class CqlSerializerTest {
     assertThatThrownBy(() -> new CassandraUpdateClause<>(null, event).set(event.seq, 2))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Primary key column event.seq cannot be set");
-    assertThatThrownBy(
-            () ->
-                new CassandraUpdateClause<>(null, event)
-                    .set(event.title, "t")
-                    .where(event.tenant.eq("acme"))
-                    .toStatement())
+    assertThatThrownBy(() ->
+            new CassandraUpdateClause<>(null, event)
+                .set(event.title, "t")
+                .where(event.tenant.eq("acme"))
+                .toStatement())
         .isInstanceOf(IllegalStateException.class)
         .hasMessage(
             "UPDATE on events must restrict every partition key column with eq or in, missing"
@@ -259,11 +258,8 @@ class CqlSerializerTest {
 
   @Test
   void paramExpressionsAreRejected() {
-    assertThatThrownBy(
-            () ->
-                newEventQuery()
-                    .where(event.title.eq(new Param<>(String.class, "title")))
-                    .toStatement())
+    assertThatThrownBy(() ->
+            newEventQuery().where(event.title.eq(new Param<>(String.class, "title"))).toStatement())
         .isInstanceOf(UnsupportedOperationException.class)
         .hasMessageContaining("Param expressions cannot be bound");
   }

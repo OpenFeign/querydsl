@@ -273,13 +273,12 @@ public abstract class MergeBase extends AbstractBaseTest {
   @Test
   @ExcludeIn(H2)
   public void merge_with_partial_composite_key_fails_without_updating() {
-    assertThatThrownBy(
-            () ->
-                merge(survey)
-                    .keys(survey.id, survey.name2)
-                    .set(survey.id, 1)
-                    .set(survey.name, "Changed")
-                    .execute())
+    assertThatThrownBy(() ->
+            merge(survey)
+                .keys(survey.id, survey.name2)
+                .set(survey.id, 1)
+                .set(survey.name, "Changed")
+                .execute())
         .isInstanceOf(IllegalStateException.class);
     assertThat(query().from(survey).where(survey.name.eq("Changed")).fetchCount()).isZero();
   }

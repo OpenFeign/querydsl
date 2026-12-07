@@ -262,9 +262,8 @@ public class JPAInsertClause implements InsertClause<JPAInsertClause> {
     try {
       return entityManager
           .unwrap(org.hibernate.Session.class)
-          .doReturningWork(
-              connection ->
-                  JpaInsertNativeHelper.executeAndReturnKey(connection, sql, params, type));
+          .doReturningWork(connection ->
+              JpaInsertNativeHelper.executeAndReturnKey(connection, sql, params, type));
     } catch (Exception e) {
       throw new QueryException("Failed to execute insert with generated key", e);
     }
@@ -364,9 +363,8 @@ public class JPAInsertClause implements InsertClause<JPAInsertClause> {
     try {
       return entityManager
           .unwrap(org.hibernate.Session.class)
-          .doReturningWork(
-              connection ->
-                  JpaInsertNativeHelper.executeAndReturnKeys(connection, sql, params, type));
+          .doReturningWork(connection ->
+              JpaInsertNativeHelper.executeAndReturnKeys(connection, sql, params, type));
     } catch (Exception e) {
       throw new QueryException("Failed to execute insert with generated keys", e);
     }

@@ -82,11 +82,12 @@ public abstract class AbstractSQLTemplatesTest {
         assertThat(union.toString())
             .isEqualTo(
                 """
-				select 1 as col1)
-				union
-				select 2
-				union
-				select 3""");
+                select 1 as col1)
+                union
+                select 2
+                union
+                select 3\
+                """);
       }
     } else {
       var dummyTable = templates.getDummyTable();

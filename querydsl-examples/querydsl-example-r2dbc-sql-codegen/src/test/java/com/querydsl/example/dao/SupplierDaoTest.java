@@ -40,11 +40,8 @@ public class SupplierDaoTest extends AbstractDaoTest {
     Mono<Supplier> setup =
         supplierDao
             .save(supplier)
-            .flatMap(
-                s ->
-                    supplierDao
-                        .delete(supplier)
-                        .flatMap(__ -> supplierDao.findById(supplier.getId())));
+            .flatMap(s ->
+                supplierDao.delete(supplier).flatMap(__ -> supplierDao.findById(supplier.getId())));
 
     StepVerifier.create(setup).verifyComplete();
   }

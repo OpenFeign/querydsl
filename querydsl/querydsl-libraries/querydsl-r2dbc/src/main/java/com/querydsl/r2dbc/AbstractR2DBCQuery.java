@@ -301,14 +301,13 @@ public abstract class AbstractR2DBCQuery<T, Q extends AbstractR2DBCQuery<T, Q>>
 
           return Mono.from(statement.execute())
               .flatMap(result -> Mono.from(result.map((row, rowMetadata) -> row.get(0))))
-              .map(
-                  o -> {
-                    if (Integer.class.isAssignableFrom(o.getClass())) {
-                      return ((Integer) o).longValue();
-                    }
+              .map(o -> {
+                if (Integer.class.isAssignableFrom(o.getClass())) {
+                  return ((Integer) o).longValue();
+                }
 
-                    return (Long) o;
-                  })
+                return (Long) o;
+              })
               .defaultIfEmpty(0L)
               .doOnError(e -> Mono.error(configuration.translate(sql, constants, e)));
         };

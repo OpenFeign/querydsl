@@ -85,11 +85,8 @@ class CqlVectorSerializerTest {
 
   @Test
   void distanceOperatorsAreRejected() {
-    assertThatThrownBy(
-            () ->
-                newDocumentQuery()
-                    .select(document.embedding.l2Distance(QUERY_EMBEDDING))
-                    .toStatement())
+    assertThatThrownBy(() ->
+            newDocumentQuery().select(document.embedding.l2Distance(QUERY_EMBEDDING)).toStatement())
         .isInstanceOf(UnsupportedOperationException.class)
         .hasMessageStartingWith("CQL has no L2_DISTANCE function")
         .hasMessageContaining("orderByAnnOf");
@@ -101,31 +98,28 @@ class CqlVectorSerializerTest {
 
   @Test
   void annOrderingRequiresLimit() {
-    assertThatThrownBy(
-            () ->
-                newDocumentQuery().orderByAnnOf(document.embedding, QUERY_EMBEDDING).toStatement())
+    assertThatThrownBy(() ->
+            newDocumentQuery().orderByAnnOf(document.embedding, QUERY_EMBEDDING).toStatement())
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("CQL requires a limit with ANN ordering, call limit() first");
   }
 
   @Test
   void annOrderingRejectsOtherOrderingAndGrouping() {
-    assertThatThrownBy(
-            () ->
-                newDocumentQuery()
-                    .orderByAnnOf(document.embedding, QUERY_EMBEDDING)
-                    .orderBy(document.title.asc())
-                    .limit(1)
-                    .toStatement())
+    assertThatThrownBy(() ->
+            newDocumentQuery()
+                .orderByAnnOf(document.embedding, QUERY_EMBEDDING)
+                .orderBy(document.title.asc())
+                .limit(1)
+                .toStatement())
         .isInstanceOf(IllegalStateException.class)
         .hasMessageStartingWith("CQL cannot combine ANN ordering with orderBy");
-    assertThatThrownBy(
-            () ->
-                newDocumentQuery()
-                    .orderByAnnOf(document.embedding, QUERY_EMBEDDING)
-                    .perPartitionLimit(1)
-                    .limit(1)
-                    .toStatement())
+    assertThatThrownBy(() ->
+            newDocumentQuery()
+                .orderByAnnOf(document.embedding, QUERY_EMBEDDING)
+                .perPartitionLimit(1)
+                .limit(1)
+                .toStatement())
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("CQL does not support groupBy or perPartitionLimit with ANN ordering");
   }

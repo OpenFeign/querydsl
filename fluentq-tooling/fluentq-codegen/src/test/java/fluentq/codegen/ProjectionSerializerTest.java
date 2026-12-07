@@ -51,14 +51,14 @@ public class ProjectionSerializerTest {
     assertThat(writer.toString())
         .contains(
             """
-        public Path(Expression<String> firstName, Expression<String> lastName) {
-            super(fluentq.DomainClass.class, new Class<?>[]{String.class, String.class}, firstName, lastName);
-        }
+                public Path(Expression<String> firstName, Expression<String> lastName) {
+                    super(fluentq.DomainClass.class, new Class<?>[]{String.class, String.class}, firstName, lastName);
+                }
 
-        public Path(Expression<String> firstName, Expression<String> lastName, Expression<Integer> age) {
-            super(fluentq.DomainClass.class, new Class<?>[]{String.class, String.class, int.class}, firstName, lastName, age);
-        }
-    """);
+                public Path(Expression<String> firstName, Expression<String> lastName, Expression<Integer> age) {
+                    super(fluentq.DomainClass.class, new Class<?>[]{String.class, String.class, int.class}, firstName, lastName, age);
+                }
+            """);
   }
 
   @Test
