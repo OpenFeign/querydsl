@@ -119,7 +119,7 @@
     <duckdb.version>2.0.1.0</duckdb.version>
     <teradata.version>13.10.00.35</teradata.version>
     <firebird.version>6.0.7</firebird.version>
-    <mongodb.version>5.15.0</mongodb.version>
+    <mongodb.version>5.16.0</mongodb.version>
     <lucene.version>10.6.0</lucene.version>
     <cassandra-driver.version>4.19.4</cassandra-driver.version>
 
@@ -145,8 +145,8 @@
     <h2gis.version>2.2.6</h2gis.version>
     <morphia.version>2.5.3</morphia.version>
     <jmh.version>1.37</jmh.version>
-    <kotlin.version>2.4.21</kotlin.version>
-    <ksp.version>2.3.14</ksp.version>
+    <kotlin.version>2.5.0</kotlin.version>
+    <ksp.version>2.3.15</ksp.version>
     <kctfork.version>0.16.0</kctfork.version>
     <kotlinpoet.version>2.4.0</kotlinpoet.version>
     <dokka.version>2.3.0</dokka.version>
