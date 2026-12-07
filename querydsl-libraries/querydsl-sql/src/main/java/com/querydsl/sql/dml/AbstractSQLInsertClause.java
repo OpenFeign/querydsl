@@ -201,11 +201,12 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
   }
 
   /**
-   * Execute the clause and return the generated key with the type of the given path. If no rows
-   * were created, null is returned, otherwise the key of the first row is returned.
+   * Execute the clause and return the generated key of the first row, or null if no rows were
+   * created. The path only selects the result type: the value is the primary key (or the driver's
+   * generated key), never another column. Use {@link #returning(Expression)} for other columns.
    *
    * @param <T>
-   * @param path path for key
+   * @param path path whose type the key is read as
    * @return generated key
    */
   @SuppressWarnings("unchecked")
@@ -246,12 +247,12 @@ public abstract class AbstractSQLInsertClause<C extends AbstractSQLInsertClause<
   }
 
   /**
-   * Execute the clause and return the generated key with the type of the given path. If no rows
-   * were created, or the referenced column is not a generated key, null is returned. Otherwise, the
-   * key of the first row is returned.
+   * Execute the clause and return the generated key of each created row. The path only selects the
+   * result type: the values are the primary keys (or the driver's generated keys), never another
+   * column. Use {@link #returning(Expression)} for other columns.
    *
    * @param <T>
-   * @param path path for key
+   * @param path path whose type the keys are read as
    * @return generated keys
    */
   @SuppressWarnings("unchecked")
