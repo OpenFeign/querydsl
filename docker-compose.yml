@@ -187,7 +187,7 @@ services:
       retries: 30
 
   cockroachdb:
-    image: cockroachdb/cockroach:v26.4.1
+    image: cockroachdb/cockroach:v26.4.2
     command: start-single-node --insecure --store=type=mem,size=1GiB
     ports:
       - "26257:26257"
