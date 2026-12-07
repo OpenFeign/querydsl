@@ -146,7 +146,7 @@
     <morphia.version>2.5.3</morphia.version>
     <jmh.version>1.37</jmh.version>
     <kotlin.version>2.5.0</kotlin.version>
-    <ksp.version>2.3.14</ksp.version>
+    <ksp.version>2.3.15</ksp.version>
     <kctfork.version>0.16.0</kctfork.version>
     <kotlinpoet.version>2.4.0</kotlinpoet.version>
     <dokka.version>2.3.0</dokka.version>
