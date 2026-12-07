@@ -255,6 +255,8 @@ public class SQLTemplates extends Templates {
 
   private boolean batchToBulkSupported = true;
 
+  private boolean typedNullBindingRequired = false;
+
   private final Set<DMLType> returningSupported = EnumSet.noneOf(DMLType.class);
 
   private String returning = "\nreturning ";
@@ -814,6 +816,16 @@ public class SQLTemplates extends Templates {
     return tableSampleBeforeAlias;
   }
 
+  /**
+   * Whether a {@code null} bound for a column without a JDBC type in its {@link ColumnMetadata}
+   * needs a JDBC type derived from the path's Java type instead of {@link java.sql.Types#NULL}.
+   *
+   * @return true, if untyped nulls are rejected by the database or driver
+   */
+  public final boolean isTypedNullBindingRequired() {
+    return typedNullBindingRequired;
+  }
+
   public void serializeLateralJoin(JoinExpression join, SQLSerializer context) {
     if (!lateralSupported) {
       throw new UnsupportedOperationException(
@@ -1369,6 +1381,10 @@ public class SQLTemplates extends Templates {
 
   protected void setBatchToBulkSupported(boolean b) {
     this.batchToBulkSupported = b;
+  }
+
+  protected void setTypedNullBindingRequired(boolean b) {
+    this.typedNullBindingRequired = b;
   }
 
   protected void setReturningSupported(DMLType... types) {
