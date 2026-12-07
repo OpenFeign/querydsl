@@ -50,11 +50,12 @@ public class PostgreSQLTemplatesTest extends AbstractSQLTemplatesTest {
     assertThat(union.toString())
         .isEqualTo(
             """
-			(select 1 as col1)
-			union
-			(select 2)
-			union
-			(select 3)""");
+            (select 1 as col1)
+            union
+            (select 2)
+            union
+            (select 3)\
+            """);
   }
 
   @Test

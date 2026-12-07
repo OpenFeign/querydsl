@@ -542,12 +542,10 @@ public abstract class AbstractQuerydslProcessor extends AbstractProcessor {
             context.embeddableTypes.values(),
             context.projectionTypes.values())
         .flatMap(Collection::stream)
-        .forEach(
-            entityType ->
-                entityType.getProperties().stream()
-                    .filter(
-                        property -> property.getInits() != null && property.getInits().size() > 0)
-                    .forEach(property -> validateInits(entityType, property)));
+        .forEach(entityType ->
+            entityType.getProperties().stream()
+                .filter(property -> property.getInits() != null && property.getInits().size() > 0)
+                .forEach(property -> validateInits(entityType, property)));
   }
 
   protected void validateInits(EntityType entityType, Property property) {

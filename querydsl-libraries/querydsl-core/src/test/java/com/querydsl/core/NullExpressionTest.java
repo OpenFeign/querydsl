@@ -41,13 +41,12 @@ class NullExpressionTest {
   @Test
   void withoutConstructor() {
     assertThatExceptionOfType(ExpressionException.class)
-        .isThrownBy(
-            () ->
-                Projections.constructor(
-                        Cat.class,
-                        Expressions.nullExpression(String.class),
-                        QCat.cat.id,
-                        QCat.cat.birthdate)
-                    .newInstance(null, 1, LocalDate.now()));
+        .isThrownBy(() ->
+            Projections.constructor(
+                    Cat.class,
+                    Expressions.nullExpression(String.class),
+                    QCat.cat.id,
+                    QCat.cat.birthdate)
+                .newInstance(null, 1, LocalDate.now()));
   }
 }

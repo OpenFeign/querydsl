@@ -69,21 +69,19 @@ public class MetaDataExporterColumnDefOrderingTest {
     // Simulate Oracle's streamed-LONG behaviour: once ORDINAL_POSITION has been read the COLUMN_DEF
     // stream is closed, so reading it afterwards fails.
     expect(columns.getString("COLUMN_DEF"))
-        .andAnswer(
-            () -> {
-              if (readOrder.contains("ORDINAL_POSITION")) {
-                throw new SQLException("ORA-17027: Stream has already been closed.");
-              }
-              readOrder.add("COLUMN_DEF");
-              return "'some default'";
-            })
+        .andAnswer(() -> {
+          if (readOrder.contains("ORDINAL_POSITION")) {
+            throw new SQLException("ORA-17027: Stream has already been closed.");
+          }
+          readOrder.add("COLUMN_DEF");
+          return "'some default'";
+        })
         .anyTimes();
     expect(columns.getInt("ORDINAL_POSITION"))
-        .andAnswer(
-            () -> {
-              readOrder.add("ORDINAL_POSITION");
-              return 1;
-            })
+        .andAnswer(() -> {
+          readOrder.add("ORDINAL_POSITION");
+          return 1;
+        })
         .anyTimes();
     columns.close();
     replay(columns);

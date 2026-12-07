@@ -18,7 +18,7 @@ public class AccessingDataJpaApplication {
 
   @Bean
   public CommandLineRunner demo(CustomerRepository repository) {
-    return (args) -> {
+    return args -> {
       // save a few customers
       repository.save(new Customer("Jack", "Bauer"));
       repository.save(new Customer("Chloe", "O'Brian"));
@@ -31,10 +31,9 @@ public class AccessingDataJpaApplication {
       log.info("-------------------------------");
       repository
           .findAll()
-          .forEach(
-              customer -> {
-                log.info(customer.toString());
-              });
+          .forEach(customer -> {
+            log.info(customer.toString());
+          });
       log.info("");
 
       // fetch an individual customer by ID
@@ -49,10 +48,9 @@ public class AccessingDataJpaApplication {
       log.info("--------------------------------------------");
       repository
           .findByLastName("Bauer")
-          .forEach(
-              bauer -> {
-                log.info(bauer.toString());
-              });
+          .forEach(bauer -> {
+            log.info(bauer.toString());
+          });
       log.info("");
     };
   }

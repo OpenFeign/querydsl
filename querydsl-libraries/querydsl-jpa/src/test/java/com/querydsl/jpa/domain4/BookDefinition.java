@@ -54,9 +54,9 @@ public class BookDefinition implements Serializable {
     this.description = description;
   }
 
-  @ElementCollection()
+  @ElementCollection
   @CollectionTable(name = "book_bookmarks")
-  @OrderColumn()
+  @OrderColumn
   public List<BookMark> getBookMarks() {
     return bookMarks;
   }

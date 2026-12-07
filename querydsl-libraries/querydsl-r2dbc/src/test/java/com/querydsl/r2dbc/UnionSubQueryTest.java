@@ -49,9 +49,10 @@ public class UnionSubQueryTest {
     assertThat(serializer.toString())
         .isEqualTo(
             """
-			intPath in ((select 1 from dual)
-			union
-			(select 2 from dual))""");
+            intPath in ((select 1 from dual)
+            union
+            (select 2 from dual))\
+            """);
   }
 
   @SuppressWarnings("unchecked")

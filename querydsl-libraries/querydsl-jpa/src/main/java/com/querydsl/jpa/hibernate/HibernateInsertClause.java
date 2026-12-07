@@ -141,14 +141,13 @@ public class HibernateInsertClause implements InsertClause<HibernateInsertClause
         JpaInsertNativeHelper.resolveConstants(
             serializer.getConstants(), queryMixin.getMetadata().getParams());
 
-    return session.doReturningWork(
-        connection -> {
-          try {
-            return JpaInsertNativeHelper.executeUpdate(connection, sql, params);
-          } catch (SQLException e) {
-            throw new QueryException("Failed to execute insert", e);
-          }
-        });
+    return session.doReturningWork(connection -> {
+      try {
+        return JpaInsertNativeHelper.executeUpdate(connection, sql, params);
+      } catch (SQLException e) {
+        throw new QueryException("Failed to execute insert", e);
+      }
+    });
   }
 
   /**
@@ -187,14 +186,13 @@ public class HibernateInsertClause implements InsertClause<HibernateInsertClause
         JpaInsertNativeHelper.resolveConstants(
             serializer.getConstants(), queryMixin.getMetadata().getParams());
 
-    return session.doReturningWork(
-        connection -> {
-          try {
-            return JpaInsertNativeHelper.executeUpdate(connection, sql, params);
-          } catch (SQLException e) {
-            throw new QueryException("Failed to execute multi-row insert", e);
-          }
-        });
+    return session.doReturningWork(connection -> {
+      try {
+        return JpaInsertNativeHelper.executeUpdate(connection, sql, params);
+      } catch (SQLException e) {
+        throw new QueryException("Failed to execute multi-row insert", e);
+      }
+    });
   }
 
   /**
@@ -276,14 +274,13 @@ public class HibernateInsertClause implements InsertClause<HibernateInsertClause
         JpaInsertNativeHelper.resolveConstants(
             serializer.getConstants(), queryMixin.getMetadata().getParams());
 
-    return session.doReturningWork(
-        connection -> {
-          try {
-            return JpaInsertNativeHelper.executeAndReturnKey(connection, sql, params, type);
-          } catch (SQLException e) {
-            throw new QueryException("Failed to execute insert with generated key", e);
-          }
-        });
+    return session.doReturningWork(connection -> {
+      try {
+        return JpaInsertNativeHelper.executeAndReturnKey(connection, sql, params, type);
+      } catch (SQLException e) {
+        throw new QueryException("Failed to execute insert with generated key", e);
+      }
+    });
   }
 
   /**
@@ -377,14 +374,13 @@ public class HibernateInsertClause implements InsertClause<HibernateInsertClause
         JpaInsertNativeHelper.resolveConstants(
             serializer.getConstants(), queryMixin.getMetadata().getParams());
 
-    return session.doReturningWork(
-        connection -> {
-          try {
-            return JpaInsertNativeHelper.executeAndReturnKeys(connection, sql, params, type);
-          } catch (SQLException e) {
-            throw new QueryException("Failed to execute insert with generated keys", e);
-          }
-        });
+    return session.doReturningWork(connection -> {
+      try {
+        return JpaInsertNativeHelper.executeAndReturnKeys(connection, sql, params, type);
+      } catch (SQLException e) {
+        throw new QueryException("Failed to execute insert with generated keys", e);
+      }
+    });
   }
 
   @Override

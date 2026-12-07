@@ -29,18 +29,16 @@ record VertxBoundSession(Context vertxContext, Mutiny.Session session) {
 
   static <T> T runOnContextAndAwait(Context vertxContext, Supplier<Uni<T>> reactiveOperation) {
     var completionOfOperation = new CompletableFuture<T>();
-    vertxContext.runOnContext(
-        ignored -> {
-          try {
-            reactiveOperation
-                .get()
-                .subscribe()
-                .with(
-                    completionOfOperation::complete, completionOfOperation::completeExceptionally);
-          } catch (RuntimeException e) {
-            completionOfOperation.completeExceptionally(e);
-          }
-        });
+    vertxContext.runOnContext(ignored -> {
+      try {
+        reactiveOperation
+            .get()
+            .subscribe()
+            .with(completionOfOperation::complete, completionOfOperation::completeExceptionally);
+      } catch (RuntimeException e) {
+        completionOfOperation.completeExceptionally(e);
+      }
+    });
     try {
       return completionOfOperation.join();
     } catch (CompletionException e) {

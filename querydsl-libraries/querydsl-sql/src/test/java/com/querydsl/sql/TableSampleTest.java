@@ -89,7 +89,8 @@ class TableSampleTest {
             """
             from EMPLOYEE e
             inner join SURVEY s tablesample bernoulli (20)
-            on s.ID = e.ID""");
+            on s.ID = e.ID\
+            """);
   }
 
   @Test

@@ -98,8 +98,8 @@ public class BeanPathTest {
         .isEqualTo(pred1)
         .hasToString(
             """
-        p instanceof class com.querydsl.core.types.dsl.BeanPathTest || \
-        p instanceof class com.querydsl.core.types.dsl.BeanPathTest$SubClass\
-        """);
+            p instanceof class com.querydsl.core.types.dsl.BeanPathTest || \
+            p instanceof class com.querydsl.core.types.dsl.BeanPathTest$SubClass\
+            """);
   }
 }

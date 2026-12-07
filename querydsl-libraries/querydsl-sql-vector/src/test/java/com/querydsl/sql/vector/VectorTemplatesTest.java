@@ -190,9 +190,8 @@ class VectorTemplatesTest {
     assertThat(DuckDBVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("cast([1.0,0.0,0.5] as float[3])");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                renderSelectClauseSql(duckDBVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+        .isThrownBy(() ->
+            renderSelectClauseSql(duckDBVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
         .withMessageStartingWith("No pattern found for L1_DISTANCE");
   }
 
@@ -210,10 +209,8 @@ class VectorTemplatesTest {
             () -> renderSelectClauseSql(mySQLVectorTemplates, embedding.l2Distance(embedding)))
         .withMessageStartingWith("No pattern found for L2_DISTANCE");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                renderSelectClauseSql(
-                    mySQLVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
+        .isThrownBy(() ->
+            renderSelectClauseSql(mySQLVectorTemplates, embedding.cosineDistance(QUERY_EMBEDDING)))
         .withMessageStartingWith("No pattern found for COSINE_DISTANCE");
   }
 
@@ -249,10 +246,9 @@ class VectorTemplatesTest {
     assertThat(renderSelectClauseSql(singleStoreVectorTemplates, embedding.l2Norm()))
         .isEqualTo("sqrt(dot_product(d.embedding, d.embedding))");
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () ->
-                renderSelectClauseSql(
-                    singleStoreVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
+        .isThrownBy(() ->
+            renderSelectClauseSql(
+                singleStoreVectorTemplates, embedding.l1Distance(QUERY_EMBEDDING)))
         .withMessageStartingWith("No pattern found for L1_DISTANCE");
     assertThat(SingleStoreVectorType.DEFAULT.getLiteral(QUERY_EMBEDDING))
         .isEqualTo("('[1.0,0.0,0.5]' :> vector(3))");

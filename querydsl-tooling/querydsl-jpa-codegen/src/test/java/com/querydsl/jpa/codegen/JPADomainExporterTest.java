@@ -44,9 +44,8 @@ public class JPADomainExporterTest {
 
     return files.stream()
         .sorted(Comparator.comparing(File::getName))
-        .map(
-            file ->
-                DynamicTest.dynamicTest(file.getName(), () -> assertMatches(outputFolder, file)));
+        .map(file ->
+            DynamicTest.dynamicTest(file.getName(), () -> assertMatches(outputFolder, file)));
   }
 
   private void assertMatches(Path outputFolder, File file) throws IOException {

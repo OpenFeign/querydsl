@@ -38,10 +38,8 @@ record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTe
 
   static <T> Mono<T> toMonoOnVertxContext(Supplier<Uni<T>> uniSupplier) {
     var vertxContextAtAssembly = Vertx.currentContext();
-    return Mono.fromCompletionStage(
-        () ->
-            subscribeOnVertxContext(vertxContextAtAssembly, uniSupplier)
-                .subscribeAsCompletionStage());
+    return Mono.fromCompletionStage(() ->
+        subscribeOnVertxContext(vertxContextAtAssembly, uniSupplier).subscribeAsCompletionStage());
   }
 
   private static <T> Uni<T> subscribeOnVertxContext(
@@ -61,58 +59,52 @@ record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTe
   }
 
   <T> Uni<List<T>> selectResultList(QueryMetadata metadata, QueryOptions options) {
-    return failOnThrow(
-        () -> {
-          var statement = buildSelectStatement(metadata, false, options);
-          var modifiers = metadata.getModifiers();
-          return sessionProvider.withSession(
-              session -> {
-                var query = statement.createConfiguredSelectionQuery(session);
-                if (modifiers.getLimit() != null) {
-                  query.setMaxResults(modifiers.getLimitAsInteger());
-                }
-                if (modifiers.getOffset() != null) {
-                  query.setFirstResult(modifiers.getOffsetAsInteger());
-                }
-                return query.getResultList().map(rawRows -> this.<T>projectRows(rawRows, metadata));
-              });
-        });
+    return failOnThrow(() -> {
+      var statement = buildSelectStatement(metadata, false, options);
+      var modifiers = metadata.getModifiers();
+      return sessionProvider.withSession(session -> {
+        var query = statement.createConfiguredSelectionQuery(session);
+        if (modifiers.getLimit() != null) {
+          query.setMaxResults(modifiers.getLimitAsInteger());
+        }
+        if (modifiers.getOffset() != null) {
+          query.setFirstResult(modifiers.getOffsetAsInteger());
+        }
+        return query.getResultList().map(rawRows -> this.<T>projectRows(rawRows, metadata));
+      });
+    });
   }
 
   Uni<Long> count(QueryMetadata metadata, QueryOptions options) {
-    return failOnThrow(
-        () -> {
-          if (JPQLSerializer.isCountedInMemory(templates, metadata)) {
-            var unrestricted = metadata.clone();
-            unrestricted.setModifiers(QueryModifiers.EMPTY);
-            return selectResultList(unrestricted, options).map(rows -> (long) rows.size());
-          }
-          var statement = buildSelectStatement(metadata, true, options);
-          return sessionProvider.withSession(
-              session ->
-                  statement
-                      .createConfiguredSelectionQuery(session)
-                      .getSingleResult()
-                      .map(n -> ((Number) n).longValue()));
-        });
+    return failOnThrow(() -> {
+      if (JPQLSerializer.isCountedInMemory(templates, metadata)) {
+        var unrestricted = metadata.clone();
+        unrestricted.setModifiers(QueryModifiers.EMPTY);
+        return selectResultList(unrestricted, options).map(rows -> (long) rows.size());
+      }
+      var statement = buildSelectStatement(metadata, true, options);
+      return sessionProvider.withSession(session ->
+          statement
+              .createConfiguredSelectionQuery(session)
+              .getSingleResult()
+              .map(n -> ((Number) n).longValue()));
+    });
   }
 
   Uni<Long> executeDmlReturningAffectedRows(
       Supplier<JPQLSerializer> serializerSupplier, QueryMetadata metadata) {
-    return failOnThrow(
-        () -> {
-          var jpqlSerializer = serializerSupplier.get();
-          var parameterValues =
-              HibernateUtil.resolveConstants(jpqlSerializer.getConstants(), metadata.getParams());
-          return sessionProvider.withSession(
-              session -> {
-                var query = session.createMutationQuery(jpqlSerializer.toString());
-                for (var i = 0; i < parameterValues.size(); i++) {
-                  query.setParameter(i + 1, parameterValues.get(i));
-                }
-                return query.executeUpdate().map(Integer::longValue);
-              });
-        });
+    return failOnThrow(() -> {
+      var jpqlSerializer = serializerSupplier.get();
+      var parameterValues =
+          HibernateUtil.resolveConstants(jpqlSerializer.getConstants(), metadata.getParams());
+      return sessionProvider.withSession(session -> {
+        var query = session.createMutationQuery(jpqlSerializer.toString());
+        for (var i = 0; i < parameterValues.size(); i++) {
+          query.setParameter(i + 1, parameterValues.get(i));
+        }
+        return query.executeUpdate().map(Integer::longValue);
+      });
+    });
   }
 
   private static <R> Uni<R> failOnThrow(Supplier<Uni<R>> uniSupplier) {
