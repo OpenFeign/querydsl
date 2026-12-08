@@ -1,4 +1,4 @@
-[![Build and Test](https://github.com/OpenFeign/querydsl/actions/workflows/build-and-test.yml/badge.svg?branch=master)](https://github.com/OpenFeign/querydsl/actions/workflows/build-and-test.yml?query=branch%3Amaster) [![codecov](https://codecov.io/gh/OpenFeign/querydsl/graph/badge.svg?token=6yJhkzBRmx)](https://codecov.io/gh/OpenFeign/querydsl) [![Maven Central Version](https://img.shields.io/maven-central/v/io.github.openfeign.querydsl/querydsl-core?versionPrefix=7)](https://central.sonatype.com/artifact/io.github.openfeign.querydsl/querydsl-core)
+[![Build and Test](https://github.com/OpenFeign/querydsl/actions/workflows/build-and-test.yml/badge.svg?branch=master)](https://github.com/OpenFeign/querydsl/actions/workflows/build-and-test.yml?query=branch%3Amaster) [![codecov](https://codecov.io/gh/OpenFeign/querydsl/graph/badge.svg?token=6yJhkzBRmx)](https://codecov.io/gh/OpenFeign/querydsl) [![Maven Central Version](https://img.shields.io/maven-central/v/io.github.openfeign.querydsl/querydsl-bom?versionPrefix=7)](https://central.sonatype.com/artifact/io.github.openfeign.querydsl/querydsl-bom)
 
 ## Querydsl
 
@@ -66,6 +66,43 @@ Use these tutorials to get started
 
 Free support is provided in the [Discussion Section](https://github.com/querydsl/querydsl/discussions) and on [StackOverflow](http://stackoverflow.com/questions/tagged/querydsl).
 Please do not post questions as issue. Such issues will be closed immediately.
+
+**How to use**
+
+Import the `querydsl-bom` and declare the modules without a version:
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.openfeign.querydsl</groupId>
+      <artifactId>querydsl-bom</artifactId>
+      <version>${querydsl.version}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <dependency>
+    <groupId>io.github.openfeign.querydsl</groupId>
+    <artifactId>querydsl-jpa</artifactId>
+  </dependency>
+</dependencies>
+```
+
+```kotlin
+dependencies {
+  implementation(platform("io.github.openfeign.querydsl:querydsl-bom:$querydslVersion"))
+  implementation("io.github.openfeign.querydsl:querydsl-jpa")
+}
+```
+
+Security fix releases ship only the modules the advisory affects, plus a new BOM.
+A patch version such as `7.8.1` therefore does not exist for every module: the BOM of
+that release is what lists the right version of each one. Don't share one version
+property across the individual modules.
 
 **How to build**
 
