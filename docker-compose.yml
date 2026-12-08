@@ -85,7 +85,7 @@ services:
       retries: 30
 
   singlestore:
-    image: ghcr.io/singlestore-labs/singlestoredb-dev:0.2.92
+    image: ghcr.io/singlestore-labs/singlestoredb-dev:0.2.93
     platform: linux/amd64
     ports:
       - "3308:3306"
