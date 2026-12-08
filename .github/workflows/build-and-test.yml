@@ -7,8 +7,6 @@ on:
       - "**/*.md"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - "**/*.md"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,9 +20,35 @@ env:
   ORACLE_MODULES: ":querydsl-jpa,:querydsl-sql,:querydsl-sql-codegen,:querydsl-vector,:querydsl-sql-vector,:querydsl-sql-json"
 
 jobs:
+  changes:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: Detect documentation-only pull requests
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          echo "$files"
+          if [[ -n "$files" && "$(echo "$files" | wc -l)" -lt 3000 ]] && ! echo "$files" | grep -qv '\.md$'; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   # Compile all core jars once and hand them to the test jobs below as a run-scoped artifact.
   warm-up:
-    if: ${{ !github.event.pull_request.draft }}
+    needs: changes
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -88,7 +112,8 @@ jobs:
 
   # Compile + package only (no databases) on Windows, mirroring the previous CircleCI job.
   windows:
-    if: ${{ !github.event.pull_request.draft }}
+    needs: changes
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.code == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 40
     env:
@@ -463,6 +488,7 @@ jobs:
     if: always() && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     needs:
+      - changes
       - warm-up
       - no-databases
       - windows
@@ -484,7 +510,14 @@ jobs:
       - examples-ksp
     steps:
       - name: Check upstream job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CODE_CHANGED: ${{ needs.changes.outputs.code }}
         run: |
+          if [[ "$CHANGES_RESULT" == "success" && "$CODE_CHANGED" == "false" ]]; then
+            echo "Documentation-only change, build and test jobs skipped."
+            exit 0
+          fi
           echo "Aggregating upstream job results..."
           FAILED=""
           ALL_SKIPPED=true
@@ -495,7 +528,7 @@ jobs:
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               FAILED="$FAILED $job"
             fi
-            if [[ "$result" != "skipped" ]]; then
+            if [[ "$result" != "skipped" && "$job" != "changes" ]]; then
               ALL_SKIPPED=false
             fi
           done
