@@ -45,12 +45,12 @@
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
-        <artifactId>querydsl-cassandra-codegen</artifactId>
+        <artifactId>querydsl-spatial</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
-        <artifactId>querydsl-spatial</artifactId>
+        <artifactId>querydsl-vector</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -61,6 +61,11 @@
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-sql-codegen</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-cassandra-codegen</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -76,6 +81,11 @@
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-hibernate-reactive</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-jpa-codegen</artifactId>
         <version>${project.version}</version>
       </dependency>
@@ -87,11 +97,6 @@
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-ksp-codegen</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>io.github.openfeign.querydsl</groupId>
-        <artifactId>querydsl-vector</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -132,11 +137,6 @@
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-r2dbc</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>io.github.openfeign.querydsl</groupId>
-        <artifactId>querydsl-hibernate-reactive</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -186,6 +186,12 @@
         <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-apt</artifactId>
         <version>${project.version}</version>
+        <classifier>jdo</classifier>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-apt</artifactId>
+        <version>${project.version}</version>
         <classifier>jpa</classifier>
       </dependency>
       <dependency>
@@ -198,7 +204,13 @@
         <groupId>io.github.openfeign.querydsl</groupId>
         <artifactId>querydsl-apt</artifactId>
         <version>${project.version}</version>
-        <classifier>general-one-jar</classifier>
+        <classifier>roo</classifier>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-apt</artifactId>
+        <version>${project.version}</version>
+        <classifier>general-one</classifier>
       </dependency>
       <dependency>
         <groupId>io.github.openfeign.querydsl</groupId>

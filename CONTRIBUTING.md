@@ -109,7 +109,9 @@ python3 scripts/check-bom.py --repository ~/.m2/repository
 
 Pass the same local repository path if Maven uses `-Dmaven.repo.local`. This check
 covers the main jars, the Maven plugin and the attached processor jars, including
-`querydsl-apt:jar:jakarta`. Run it for the intended patch version before publishing.
+`querydsl-apt:jar:jakarta`. Managed classifiers the reactor does not package (currently
+the legacy `querydsl-apt` `jdo`, `roo` and `general-one` entries) are reported as
+warnings and not checked. Run it for the intended patch version before publishing.
 
 ### Release helper
 

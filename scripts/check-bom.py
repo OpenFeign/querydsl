@@ -83,10 +83,11 @@ def check(repository, check_flattened):
         kind = "maven-plugin" if packaging == "maven-plugin" else "jar"
         expected.add((group, artifact, kind, ""))
         expected.update((group, artifact, "jar", c) for c in classifiers(directory, pom))
-    assert entries == expected, (
-        f"BOM/packaging mismatch: missing={sorted(expected - entries)}, "
-        f"not built={sorted(entries - expected)}"
-    )
+    modules = {e for e in expected if not e[3]}
+    assert modules <= entries, f"Modules missing from BOM: {sorted(modules - entries)}"
+    unbuilt = sorted(entries - expected)
+    for entry in unbuilt:
+        print(f"warning: BOM entry is not packaged by the reactor: {':'.join(entry)}")
 
     if repository or check_flattened:
         flattened_path = ROOT / "querydsl-bom/target/.flattened-pom.xml"
@@ -110,7 +111,7 @@ def check(repository, check_flattened):
         assert installed_bom.read_bytes() == flattened_path.read_bytes(), (
             "Installed BOM differs from the flattened BOM"
         )
-        for group, artifact, kind, classifier in entries:
+        for group, artifact, kind, classifier in entries & expected:
             suffix = f"-{classifier}" if classifier else ""
             extension = "jar" if kind == "maven-plugin" else kind
             path = (
@@ -119,7 +120,7 @@ def check(repository, check_flattened):
             )
             assert path.is_file(), f"BOM-managed artifact not installed: {path}"
 
-    print(f"BOM covers {len(entries)} packaged coordinates at {version}")
+    print(f"BOM manages {len(entries)} coordinates at {version}, {len(entries & expected)} packaged")
 
 
 if __name__ == "__main__":

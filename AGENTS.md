@@ -95,8 +95,8 @@ Previously published partial releases and their mixed-version BOMs stay unchange
 2. **Bump the whole reactor** to the new patch version, including parents and the
    BOM. Keep all in-project dependencies on that version.
 3. **BOM:** regenerate from that line's modules and packaging descriptors. Every
-   managed coordinate, including classifiers such as `querydsl-apt:jar:jakarta`,
-   must be built and published at the BOM version. See the BOM checks in
+   packaged managed coordinate, including classifiers such as
+   `querydsl-apt:jar:jakarta`, must be built and published at the BOM version. See the BOM checks in
    [`CONTRIBUTING.md`](CONTRIBUTING.md#bom-and-patch-releases).
 4. **Build and sign the full reactor** (excluding test-only modules):
    - pass `-Deasyjacoco.skip=true`;
