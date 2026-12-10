@@ -12,11 +12,6 @@
   <name>Querydsl - Hibernate Reactive support</name>
   <description>Hibernate Reactive support for Querydsl</description>
 
-  <properties>
-    <hibernate-reactive.version>4.5.15.Final</hibernate-reactive.version>
-    <vertx.version>5.2.3</vertx.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>org.jetbrains</groupId>

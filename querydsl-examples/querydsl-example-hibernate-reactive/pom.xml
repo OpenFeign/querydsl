@@ -11,11 +11,6 @@
   <artifactId>querydsl-example-hibernate-reactive</artifactId>
   <name>Querydsl example - Hibernate Reactive</name>
 
-  <properties>
-    <hibernate-reactive.version>4.5.15.Final</hibernate-reactive.version>
-    <vertx.version>5.2.3</vertx.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>io.github.openfeign.querydsl</groupId>

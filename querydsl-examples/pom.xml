@@ -44,7 +44,7 @@
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>
         <artifactId>log4j-core</artifactId>
-        <version>2.26.1</version>
+        <version>${log4j.version}</version>
       </dependency>
       <dependency>
         <!-- Hibernate 7.4 pulls jakarta.xml.bind-api 4.0.4 directly and 4.0.5
@@ -52,7 +52,7 @@
              enforcer dependency-convergence rule passes. -->
         <groupId>jakarta.xml.bind</groupId>
         <artifactId>jakarta.xml.bind-api</artifactId>
-        <version>4.0.5</version>
+        <version>${jakarta.xml.bind.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -71,17 +71,17 @@
     <plugins>
       <plugin>
         <artifactId>maven-eclipse-plugin</artifactId>
-        <version>2.10</version>
+        <version>${maven-eclipse-plugin.version}</version>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>${maven-enforcer-plugin.version}</version>
         <dependencies>
           <dependency>
             <groupId>org.semver</groupId>
             <artifactId>enforcer-rule</artifactId>
-            <version>0.9.33</version>
+            <version>${enforcer-rule.version}</version>
             <exclusions>
               <exclusion>
                 <groupId>org.ow2.asm</groupId>

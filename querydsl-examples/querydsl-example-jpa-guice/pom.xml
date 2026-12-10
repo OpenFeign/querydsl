@@ -11,10 +11,6 @@
   <artifactId>querydsl-example-jpa-guice</artifactId>
   <name>Querydsl example - JPA Guice</name>
 
-  <properties>
-    <guice.version>7.0.0</guice.version>
-  </properties>
-
   <dependencies>
 
     <!-- guice -->
@@ -61,7 +57,7 @@
     <dependency>
       <groupId>org.glassfish.expressly</groupId>
       <artifactId>expressly</artifactId>
-      <version>6.0.0</version>
+      <version>${expressly.version}</version>
     </dependency>
     <dependency>
       <groupId>org.hibernate.orm</groupId>
