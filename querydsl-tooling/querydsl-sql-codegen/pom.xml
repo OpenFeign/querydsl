@@ -12,10 +12,6 @@
   <name>Querydsl - SQL codegen support</name>
   <description>SQL codegen support for Querydsl</description>
 
-  <properties>
-    <ant.version>1.10.18</ant.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>org.jetbrains</groupId>
@@ -172,14 +168,14 @@
     <dependency>
       <groupId>jdepend</groupId>
       <artifactId>jdepend</artifactId>
-      <version>2.9.1</version>
+      <version>${jdepend.version}</version>
       <scope>test</scope>
     </dependency>
 
     <dependency>
       <groupId>jakarta.inject</groupId>
       <artifactId>jakarta.inject-api</artifactId>
-      <version>2.0.1.MR</version>
+      <version>${jakarta.inject.version}</version>
     </dependency>
   </dependencies>
 
@@ -204,7 +200,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.5.1</version>
+        <version>${maven-jar-plugin.version}</version>
         <configuration>
           <archive>
             <manifestEntries>

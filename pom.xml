@@ -154,6 +154,82 @@
     <asm.version>9.11.1</asm.version>
     <querydsl.version>${project.version}</querydsl.version>
 
+    <hibernate-reactive.version>4.5.15.Final</hibernate-reactive.version>
+    <vertx.version>5.2.3</vertx.version>
+    <r2dbc-h2.version>1.1.0.RELEASE</r2dbc-h2.version>
+    <r2dbc-mysql.version>1.4.3</r2dbc-mysql.version>
+    <r2dbc-mariadb.version>1.4.2</r2dbc-mariadb.version>
+    <r2dbc-postgresql.version>1.1.3.RELEASE</r2dbc-postgresql.version>
+    <postgis.version>2025.1.1</postgis.version>
+    <cubrid-jdbc-driver.version>1.0.0</cubrid-jdbc-driver.version>
+    <scram.version>3.4</scram.version>
+    <jsoup.version>1.24.1</jsoup.version>
+    <c3p0.version>0.15.1</c3p0.version>
+    <c3p0-legacy.version>0.9.1.2</c3p0-legacy.version>
+    <mchange-commons.version>0.7.1</mchange-commons.version>
+    <jandex.version>3.6.1</jandex.version>
+    <jetbrains-annotations.version>26.1.0</jetbrains-annotations.version>
+    <jts.version>1.13</jts.version>
+    <geolatte.version>1.13</geolatte.version>
+    <classgraph.version>5.0.3</classgraph.version>
+    <javassist.version>3.33.0-GA</javassist.version>
+    <classmate.version>1.8.0</classmate.version>
+    <jboss-logging.version>3.6.3.Final</jboss-logging.version>
+    <jakarta.validation.version>3.1.1</jakarta.validation.version>
+    <jakarta.activation.version>2.1.4</jakarta.activation.version>
+    <jakarta.inject.version>2.0.1.MR</jakarta.inject.version>
+    <jakarta.xml.bind.version>4.0.5</jakarta.xml.bind.version>
+    <expressly.version>6.0.0</expressly.version>
+    <javax.inject.version>1</javax.inject.version>
+    <reactor.version>2026.0.0</reactor.version>
+    <reactive-streams.version>1.0.4</reactive-streams.version>
+    <jspecify.version>1.0.1</jspecify.version>
+    <commons-lang3.version>3.22.0</commons-lang3.version>
+    <log4j.version>2.26.1</log4j.version>
+    <lombok.version>1.18.48</lombok.version>
+    <guice.version>7.0.0</guice.version>
+    <quarkus.version>3.40.1.2</quarkus.version>
+    <joda-money.version>2.0.3</joda-money.version>
+    <proxytoys.version>1.0</proxytoys.version>
+    <ant.version>1.10.18</ant.version>
+    <plexus-utils.version>4.3.0</plexus-utils.version>
+    <plexus-component-annotations.version>2.2.0</plexus-component-annotations.version>
+    <plexus-classworlds.version>2.12.2</plexus-classworlds.version>
+    <plexus-build-api.version>0.0.7</plexus-build-api.version>
+    <easymock.version>5.7.0</easymock.version>
+    <mockk.version>1.14.13</mockk.version>
+    <compile-testing.version>0.24.0</compile-testing.version>
+    <jdepend.version>2.9.1</jdepend.version>
+    <java18-signature.version>1.0</java18-signature.version>
+    <enforcer-rule.version>0.9.33</enforcer-rule.version>
+    <rewrite-testing-frameworks.version>3.44.0</rewrite-testing-frameworks.version>
+    <rewrite-migrate-java.version>3.42.1</rewrite-migrate-java.version>
+
+    <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+    <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <maven-assembly-plugin.version>3.8.0</maven-assembly-plugin.version>
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+    <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
+    <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <maven-scm-plugin.version>2.2.1</maven-scm-plugin.version>
+    <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
+    <maven-toolchains-plugin.version>3.3.0</maven-toolchains-plugin.version>
+    <maven-eclipse-plugin.version>2.10</maven-eclipse-plugin.version>
+    <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
+    <maven-bundle-plugin.version>6.2.0</maven-bundle-plugin.version>
+    <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
+    <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
+    <go-offline-maven-plugin.version>1.2.8</go-offline-maven-plugin.version>
+    <jacoco.version>0.8.16</jacoco.version>
+    <easy-jacoco-maven-plugin.version>0.1.4</easy-jacoco-maven-plugin.version>
+    <sundr-maven-plugin.version>0.400.1</sundr-maven-plugin.version>
+    <sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+    <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
+    <scala-maven-plugin.version>4.10.2</scala-maven-plugin.version>
+
     <!-- Import-Package definitions for maven-bundle-plugin -->
     <osgi.import.package.root>*</osgi.import.package.root>
     <osgi.import.package>${osgi.import.package.root}</osgi.import.package>
@@ -181,37 +257,37 @@
       <dependency>
         <groupId>com.ongres.scram</groupId>
         <artifactId>scram-client</artifactId>
-        <version>3.4</version>
+        <version>${scram.version}</version>
       </dependency>
       <dependency>
         <groupId>com.ongres.scram</groupId>
         <artifactId>scram-common</artifactId>
-        <version>3.4</version>
+        <version>${scram.version}</version>
       </dependency>
       <dependency>
         <groupId>org.jsoup</groupId>
         <artifactId>jsoup</artifactId>
-        <version>1.24.1</version>
+        <version>${jsoup.version}</version>
       </dependency>
       <dependency>
         <groupId>com.mchange</groupId>
         <artifactId>c3p0</artifactId>
-        <version>0.15.1</version>
+        <version>${c3p0.version}</version>
       </dependency>
       <dependency>
         <groupId>com.mchange</groupId>
         <artifactId>mchange-commons-java</artifactId>
-        <version>0.7.1</version>
+        <version>${mchange-commons.version}</version>
       </dependency>
       <dependency>
         <groupId>io.smallrye</groupId>
         <artifactId>jandex</artifactId>
-        <version>3.6.1</version>
+        <version>${jandex.version}</version>
       </dependency>
       <dependency>
         <groupId>org.jetbrains</groupId>
         <artifactId>annotations</artifactId>
-        <version>26.1.0</version>
+        <version>${jetbrains-annotations.version}</version>
         <scope>provided</scope>
       </dependency>
       <dependency>
@@ -222,7 +298,7 @@
       <dependency>
         <groupId>com.vividsolutions</groupId>
         <artifactId>jts</artifactId>
-        <version>1.13</version>
+        <version>${jts.version}</version>
       </dependency>
       <dependency>
         <groupId>com.h2database</groupId>
@@ -237,7 +313,7 @@
       <dependency>
         <groupId>io.github.classgraph</groupId>
         <artifactId>classgraph</artifactId>
-        <version>5.0.3</version>
+        <version>${classgraph.version}</version>
         <scope>test</scope>
         <exclusions>
           <exclusion>
@@ -249,7 +325,7 @@
       <dependency>
         <groupId>org.javassist</groupId>
         <artifactId>javassist</artifactId>
-        <version>3.33.0-GA</version>
+        <version>${javassist.version}</version>
       </dependency>
       <dependency>
         <groupId>com.google.guava</groupId>
@@ -259,7 +335,7 @@
       <dependency>
         <groupId>org.geolatte</groupId>
         <artifactId>geolatte-geom</artifactId>
-        <version>1.13</version>
+        <version>${geolatte.version}</version>
       </dependency>
       <dependency>
         <groupId>org.jetbrains.kotlin</groupId>
@@ -276,12 +352,12 @@
       <dependency>
         <groupId>com.fasterxml</groupId>
         <artifactId>classmate</artifactId>
-        <version>1.8.0</version>
+        <version>${classmate.version}</version>
       </dependency>
       <dependency>
         <groupId>org.jboss.logging</groupId>
         <artifactId>jboss-logging</artifactId>
-        <version>3.6.3.Final</version>
+        <version>${jboss-logging.version}</version>
       </dependency>
       <dependency>
         <groupId>org.ow2.asm</groupId>
@@ -304,34 +380,34 @@
       <dependency>
         <groupId>jakarta.validation</groupId>
         <artifactId>jakarta.validation-api</artifactId>
-        <version>3.1.1</version>
+        <version>${jakarta.validation.version}</version>
       </dependency>
       <dependency>
         <groupId>jakarta.activation</groupId>
         <artifactId>jakarta.activation-api</artifactId>
-        <version>2.1.4</version>
+        <version>${jakarta.activation.version}</version>
       </dependency>
       <dependency>
         <groupId>jakarta.inject</groupId>
         <artifactId>jakarta.inject-api</artifactId>
-        <version>2.0.1.MR</version>
+        <version>${jakarta.inject.version}</version>
       </dependency>
       <dependency>
         <groupId>io.projectreactor</groupId>
         <artifactId>reactor-bom</artifactId>
-        <version>2026.0.0</version>
+        <version>${reactor.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>org.jspecify</groupId>
         <artifactId>jspecify</artifactId>
-        <version>1.0.1</version>
+        <version>${jspecify.version}</version>
       </dependency>
       <dependency>
         <groupId>org.reactivestreams</groupId>
         <artifactId>reactive-streams</artifactId>
-        <version>1.0.4</version>
+        <version>${reactive-streams.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -351,7 +427,7 @@
     <dependency>
       <groupId>org.easymock</groupId>
       <artifactId>easymock</artifactId>
-      <version>5.7.0</version>
+      <version>${easymock.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -373,32 +449,32 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-source-plugin</artifactId>
-          <version>3.4.0</version>
+          <version>${maven-source-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-javadoc-plugin</artifactId>
-          <version>3.12.0</version>
+          <version>${maven-javadoc-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-gpg-plugin</artifactId>
-          <version>3.2.8</version>
+          <version>${maven-gpg-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-assembly-plugin</artifactId>
-          <version>3.8.0</version>
+          <version>${maven-assembly-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-compiler-plugin</artifactId>
-          <version>3.16.0</version>
+          <version>${maven-compiler-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-deploy-plugin</artifactId>
-          <version>3.2.0</version>
+          <version>${maven-deploy-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -421,7 +497,7 @@
         <plugin>
           <groupId>org.apache.felix</groupId>
           <artifactId>maven-bundle-plugin</artifactId>
-          <version>6.2.0</version>
+          <version>${maven-bundle-plugin.version}</version>
           <executions>
             <execution>
               <id>bundle-manifest</id>
@@ -467,7 +543,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>${maven-enforcer-plugin.version}</version>
         <executions>
           <execution>
             <id>enforce-maven</id>
@@ -492,7 +568,7 @@
       <plugin>
         <groupId>com.github.siom79.japicmp</groupId>
         <artifactId>japicmp-maven-plugin</artifactId>
-        <version>0.28.0</version>
+        <version>${japicmp-maven-plugin.version}</version>
         <!--
           Binary/source compatibility gate. Every jar module is compared against the
           ${japicmp.baseline} release; any incompatible change fails the build. Breaking changes
@@ -581,18 +657,18 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.5.1</version>
+        <version>${maven-jar-plugin.version}</version>
       </plugin>
       <plugin>
         <groupId>de.qaware.maven</groupId>
         <artifactId>go-offline-maven-plugin</artifactId>
-        <version>1.2.8</version>
+        <version>${go-offline-maven-plugin.version}</version>
         <configuration>
           <dynamicDependencies>
             <DynamicDependency>
               <groupId>org.codehaus.mojo.signature</groupId>
               <artifactId>java18</artifactId>
-              <version>1.0</version>
+              <version>${java18-signature.version}</version>
               <type>signature</type>
               <repositoryType>MAIN</repositoryType>
             </DynamicDependency>
@@ -627,7 +703,7 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-        <version>0.8.16</version>
+        <version>${jacoco.version}</version>
         <configuration>
           <includes>
             <include>com/querydsl/**</include>
@@ -638,7 +714,7 @@
       <plugin>
         <groupId>com.marvinformatics.jacoco</groupId>
         <artifactId>easy-jacoco-maven-plugin</artifactId>
-        <version>0.1.4</version>
+        <version>${easy-jacoco-maven-plugin.version}</version>
         <configuration>
           <projectRules>
             <rule>
@@ -668,7 +744,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-scm-plugin</artifactId>
-        <version>2.2.1</version>
+        <version>${maven-scm-plugin.version}</version>
         <configuration>
           <tag>${project.version}</tag>
         </configuration>
@@ -676,7 +752,7 @@
       <plugin>
         <groupId>io.sundr</groupId>
         <artifactId>sundr-maven-plugin</artifactId>
-        <version>0.400.1</version>
+        <version>${sundr-maven-plugin.version}</version>
         <inherited>false</inherited>
         <configuration>
           <bomTemplateUrl>${project.baseUri}src/main/resources/bom-template.xml.vm</bomTemplateUrl>
@@ -839,7 +915,7 @@
       <plugin>
         <groupId>com.github.ekryd.sortpom</groupId>
         <artifactId>sortpom-maven-plugin</artifactId>
-        <version>4.0.0</version>
+        <version>${sortpom-maven-plugin.version}</version>
         <configuration>
           <keepBlankLines>true</keepBlankLines>
           <lineSeparator>\n</lineSeparator>
@@ -859,7 +935,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-wrapper-plugin</artifactId>
-        <version>3.3.4</version>
+        <version>${maven-wrapper-plugin.version}</version>
         <configuration>
           <mavenVersion>${mvn.version}</mavenVersion>
         </configuration>
@@ -894,7 +970,7 @@
           <plugin>
             <groupId>org.sonatype.central</groupId>
             <artifactId>central-publishing-maven-plugin</artifactId>
-            <version>0.12.0</version>
+            <version>${central-publishing-maven-plugin.version}</version>
             <extensions>true</extensions>
             <configuration>
               <publishingServerId>central</publishingServerId>
@@ -1040,7 +1116,7 @@
           <plugin>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>build-helper-maven-plugin</artifactId>
-            <version>3.9.0</version>
+            <version>${build-helper-maven-plugin.version}</version>
             <executions>
               <execution>
                 <goals>
@@ -1158,18 +1234,18 @@
           <plugin>
             <groupId>org.openrewrite.maven</groupId>
             <artifactId>rewrite-maven-plugin</artifactId>
-            <version>6.46.1</version>
+            <version>${rewrite-maven-plugin.version}</version>
 
             <dependencies>
               <dependency>
                 <groupId>org.openrewrite.recipe</groupId>
                 <artifactId>rewrite-testing-frameworks</artifactId>
-                <version>3.44.0</version>
+                <version>${rewrite-testing-frameworks.version}</version>
               </dependency>
               <dependency>
                 <groupId>org.openrewrite.recipe</groupId>
                 <artifactId>rewrite-migrate-java</artifactId>
-                <version>3.42.1</version>
+                <version>${rewrite-migrate-java.version}</version>
               </dependency>
             </dependencies>
 
@@ -1227,7 +1303,7 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-toolchains-plugin</artifactId>
-            <version>3.3.0</version>
+            <version>${maven-toolchains-plugin.version}</version>
             <executions>
               <execution>
                 <goals>

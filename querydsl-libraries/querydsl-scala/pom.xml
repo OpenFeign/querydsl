@@ -66,7 +66,7 @@
     <dependency>
       <groupId>jakarta.inject</groupId>
       <artifactId>jakarta.inject-api</artifactId>
-      <version>2.0.1.MR</version>
+      <version>${jakarta.inject.version}</version>
     </dependency>
 
     <!-- test -->
@@ -123,7 +123,7 @@
       <plugin>
         <groupId>net.alchim31.maven</groupId>
         <artifactId>scala-maven-plugin</artifactId>
-        <version>4.10.2</version>
+        <version>${scala-maven-plugin.version}</version>
         <configuration>
           <scalaVersion>${scala.version}</scalaVersion>
 
@@ -173,7 +173,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-eclipse-plugin</artifactId>
-        <version>2.10</version>
+        <version>${maven-eclipse-plugin.version}</version>
         <configuration>
           <projectnatures>
             <projectnature>ch.epfl.lamp.sdt.core.scalanature</projectnature>
