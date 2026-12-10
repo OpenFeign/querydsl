@@ -735,12 +735,6 @@
                   <groupId>${project.groupId}</groupId>
                   <artifactId>querydsl-apt</artifactId>
                   <version>${project.version}</version>
-                  <classifier>jdo</classifier>
-                </dependency>
-                <dependency>
-                  <groupId>${project.groupId}</groupId>
-                  <artifactId>querydsl-apt</artifactId>
-                  <version>${project.version}</version>
                   <classifier>jpa</classifier>
                 </dependency>
                 <dependency>
@@ -753,13 +747,7 @@
                   <groupId>${project.groupId}</groupId>
                   <artifactId>querydsl-apt</artifactId>
                   <version>${project.version}</version>
-                  <classifier>roo</classifier>
-                </dependency>
-                <dependency>
-                  <groupId>${project.groupId}</groupId>
-                  <artifactId>querydsl-apt</artifactId>
-                  <version>${project.version}</version>
-                  <classifier>general-one</classifier>
+                  <classifier>general-one-jar</classifier>
                 </dependency>
 
                 <dependency>

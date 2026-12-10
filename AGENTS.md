@@ -84,28 +84,28 @@ publishes to Maven Central.
 
 ### Security advisory fixes
 
-Fix every supported major line. Each line gets a patch release that ships only the
-modules affected by the advisory, plus a BOM. This keeps the Central upload small.
+Fix every supported major line. Future patch releases publish the full reactor,
+including every BOM-managed module and classifier, at the same version as the BOM.
+Previously published partial releases and their mixed-version BOMs stay unchanged.
 
 1. **Branch from the latest release tag of the line**, not from a snapshot. Use the
    public maintenance branches `5.x` and `6.x`; create the branch from the tag if it
    does not exist yet. `master` and `8.x` can instead cut a regular release that
    includes the fix.
-2. **Bump only the affected modules.** Give each patched module its own `<version>`
-   (for example `6.12.1`) and leave the parent at the released version (`6.12`).
-   Dependencies on unpatched modules keep `${project.parent.version}`. A dependency
-   between two patched modules (such as `querydsl-r2dbc` on `querydsl-sql`) uses the
-   new patch version.
-3. **BOM:** download the BOM already published for the line from Central and change
-   only its own version and the entries for the patched modules. All other entries
-   keep pointing at artifacts that are already released.
-4. **Build and sign locally.** Build only the patched modules with `-pl`:
+2. **Bump the whole reactor** to the new patch version, including parents and the
+   BOM. Keep all in-project dependencies on that version.
+3. **BOM:** regenerate from that line's modules and packaging descriptors. Every
+   managed coordinate, including classifiers such as `querydsl-apt:jar:jakarta`,
+   must be built and published at the BOM version. See the BOM checks in
+   [`CONTRIBUTING.md`](CONTRIBUTING.md#bom-and-patch-releases).
+4. **Build and sign the full reactor** (excluding test-only modules):
    - pass `-Deasyjacoco.skip=true`;
    - on 6.x, move `.mvn/extensions.xml` aside while building and pass `-DjacocoArgLine=`;
    - on 5.x, pass `-Dsort.skip=true` and run with JDK 21.
 
-   Then assemble the jar, sources, javadoc and pom, with `.asc`, `.md5` and `.sha1`
-   files for each, into a Maven repository layout and zip it.
+   For lines using a manual bundle, include every managed module and classifier,
+   plus parent POMs, sources and javadoc, with `.asc`, `.md5` and `.sha1` files in
+   a Maven repository layout. Verify the bundle against the BOM before uploading.
 5. **Upload the bundle** to the Central Portal with
    `POST https://central.sonatype.com/api/v1/publisher/upload?publishingType=USER_MANAGED`.
    Poll `/api/v1/publisher/status?id=<id>` until it reports `VALIDATED`, then publish
