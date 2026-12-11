@@ -178,7 +178,7 @@
     <jakarta.validation.version>3.1.1</jakarta.validation.version>
     <jakarta.activation.version>2.1.4</jakarta.activation.version>
     <jakarta.inject.version>2.0.1.MR</jakarta.inject.version>
-    <jakarta.xml.bind.version>4.0.5</jakarta.xml.bind.version>
+    <jakarta.xml.bind.version>4.0.6</jakarta.xml.bind.version>
     <expressly.version>6.0.0</expressly.version>
     <javax.inject.version>1</javax.inject.version>
     <reactor.version>2026.0.0</reactor.version>
