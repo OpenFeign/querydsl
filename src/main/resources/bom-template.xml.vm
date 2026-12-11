@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <!-- GENERATED FILE - do not edit by hand.
-         Regenerate with: mvn -Pquickbuild validate && cp target/classes/querydsl-bom/pom.xml querydsl-bom/pom.xml
+         Regenerate with: ./mvnw -Pquickbuild io.sundr:sundr-maven-plugin:generate-bom && cp target/classes/querydsl-bom/pom.xml querydsl-bom/pom.xml
          Source of the dependency list: sundr-maven-plugin generate-bom (see root pom.xml).
          Inherits the release profile (gpg + central-publishing) from querydsl-root so it
          publishes through the same path as every other module. -->
@@ -19,14 +19,19 @@
     <name>${model.name}</name>
     <packaging>pom</packaging>
     <description>${model.description}</description>
+    <url>https://querydsl.github.io/</url>
 
     <dependencyManagement>
         <dependencies>#foreach($d in $model.dependencyManagement.dependencies)
+#set( $dependencyVersion = $d.version )
+#if( $d.groupId == $model.groupId )
+#set( $dependencyVersion = '${project.version}' )
+#end
 
             <dependency>
                 <groupId>${d.groupId}</groupId>
                 <artifactId>${d.artifactId}</artifactId>
-                <version>${d.version}</version>#if( $d.scope && $!d.scope != '' )
+                <version>${dependencyVersion}</version>#if( $d.scope && $!d.scope != '' )
 
                 <scope>${d.scope}</scope>#end#if( $d.type && $!d.type != '' && $!d.type != 'jar' && $!d.type != 'bundle')
 
@@ -68,13 +73,14 @@
                             <flattenMode>bom</flattenMode>
                             <pomElements>
                                 <dependencies>remove</dependencies>
-                                <dependencyManagement>keep</dependencyManagement>
+                                <!-- Resolve the inherited BOM version without copying parent dependency management. -->
+                                <dependencyManagement>extended_interpolate</dependencyManagement>
                                 <distributionManagement>remove</distributionManagement>
                                 <inceptionYear>remove</inceptionYear>
                                 <issueManagement>remove</issueManagement>
                                 <properties>remove</properties>
                                 <repositories>remove</repositories>
-                                <url>remove</url>
+                                <url>keep</url>
                             </pomElements>
                         </configuration>
                     </execution>
