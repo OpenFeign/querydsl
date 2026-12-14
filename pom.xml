@@ -155,7 +155,7 @@
     <querydsl.version>${project.version}</querydsl.version>
 
     <hibernate-reactive.version>4.5.15.Final</hibernate-reactive.version>
-    <vertx.version>5.2.3</vertx.version>
+    <vertx.version>5.2.4</vertx.version>
     <r2dbc-h2.version>1.1.0.RELEASE</r2dbc-h2.version>
     <r2dbc-mysql.version>1.4.3</r2dbc-mysql.version>
     <r2dbc-mariadb.version>1.4.2</r2dbc-mariadb.version>
