@@ -188,7 +188,7 @@
     <log4j.version>2.26.1</log4j.version>
     <lombok.version>1.18.48</lombok.version>
     <guice.version>7.0.0</guice.version>
-    <quarkus.version>3.40.1.2</quarkus.version>
+    <quarkus.version>4.0.2</quarkus.version>
     <joda-money.version>2.0.3</joda-money.version>
     <proxytoys.version>1.0</proxytoys.version>
     <ant.version>1.10.18</ant.version>
