@@ -71,10 +71,10 @@ def check(repository, check_flattened):
         for exclude in sundr.findall(".//m:modules/m:excludes/m:exclude", NS)
     ]
     expected = set()
+    versions = {}
     for directory, pom in reactor(ROOT):
         artifact = text(pom, "artifactId")
-        module_version = text(pom, "version", text(pom, "parent/version"))
-        assert module_version == version, f"{artifact} has version {module_version}, not {version}"
+        versions[artifact] = text(pom, "version", text(pom, "parent/version"))
         packaging = text(pom, "packaging", "jar")
         if packaging == "pom" or any(
             fnmatch.fnmatchcase(f"{group}:{artifact}", pattern) for pattern in excludes
@@ -114,9 +114,10 @@ def check(repository, check_flattened):
         for group, artifact, kind, classifier in entries & expected:
             suffix = f"-{classifier}" if classifier else ""
             extension = "jar" if kind == "maven-plugin" else kind
+            installed = versions[artifact]
             path = (
-                repository / group.replace(".", "/") / artifact / version
-                / f"{artifact}-{version}{suffix}.{extension}"
+                repository / group.replace(".", "/") / artifact / installed
+                / f"{artifact}-{installed}{suffix}.{extension}"
             )
             assert path.is_file(), f"BOM-managed artifact not installed: {path}"
 

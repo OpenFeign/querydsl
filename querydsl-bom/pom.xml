@@ -265,7 +265,6 @@
               <flattenMode>bom</flattenMode>
               <pomElements>
                 <dependencies>remove</dependencies>
-                <!-- Resolve the inherited BOM version without copying parent dependency management. -->
                 <dependencyManagement>extended_interpolate</dependencyManagement>
                 <distributionManagement>remove</distributionManagement>
                 <inceptionYear>remove</inceptionYear>

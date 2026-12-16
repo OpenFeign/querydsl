@@ -99,11 +99,31 @@ dependencies {
 }
 ```
 
-Future releases, including security patches, publish all BOM-managed modules and
-classifiers at the BOM version. Earlier security fix releases published only the
-affected modules plus a BOM: for example, BOM `7.8.1` manages `querydsl-core` at
-`7.8.1` but `querydsl-apt:jar:jakarta` at `7.8`. Those releases are unchanged; use
-their BOM-managed versions rather than sharing one version across their modules.
+Security fix releases ship only the modules the advisory affects, plus a new BOM.
+A patch version such as `7.8.1` therefore does not exist for every module: the BOM of
+that release is what lists the right version of each one. Don't share one version
+property across the individual modules.
+
+The same goes for the annotation processor: leave its version out and let the BOM
+pick it. `maven-compiler-plugin` 3.12.0 and later does this when
+`annotationProcessorPathsUseDepMgmt` is on:
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <annotationProcessorPathsUseDepMgmt>true</annotationProcessorPathsUseDepMgmt>
+    <annotationProcessorPaths>
+      <path>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-apt</artifactId>
+        <classifier>jakarta</classifier>
+      </path>
+    </annotationProcessorPaths>
+  </configuration>
+</plugin>
+```
 
 **How to build**
 
