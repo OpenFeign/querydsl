@@ -104,6 +104,27 @@ A patch version such as `7.8.1` therefore does not exist for every module: the B
 that release is what lists the right version of each one. Don't share one version
 property across the individual modules.
 
+The same goes for the annotation processor: leave its version out and let the BOM
+pick it. `maven-compiler-plugin` 3.12.0 and later does this when
+`annotationProcessorPathsUseDepMgmt` is on:
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <annotationProcessorPathsUseDepMgmt>true</annotationProcessorPathsUseDepMgmt>
+    <annotationProcessorPaths>
+      <path>
+        <groupId>io.github.openfeign.querydsl</groupId>
+        <artifactId>querydsl-apt</artifactId>
+        <classifier>jakarta</classifier>
+      </path>
+    </annotationProcessorPaths>
+  </configuration>
+</plugin>
+```
+
 **How to build**
 
 Querydsl provides releases via public Maven repositories, but you can also build the sources yourself like this

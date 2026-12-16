@@ -66,6 +66,9 @@ jobs:
       - name: Build (no tests)
         run: ./mvnw -B -T1C clean install -Pno-databases -DskipTests
 
+      - name: Check BOM versions and published artifact coverage
+        run: python3 scripts/check-bom.py --repository ~/.m2/repository
+
       - name: Package build artifacts
         run: tar -czf "$GITHUB_WORKSPACE/build-artifacts.tgz" -C ~/.m2/repository io/github/openfeign/querydsl
 
