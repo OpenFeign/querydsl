@@ -136,7 +136,7 @@
     <assertj.version>3.27.7</assertj.version>
     <mvn.version>3.10.3</mvn.version>
     <guava.version>33.8.0-jre</guava.version>
-    <jackson.version>2.23.0</jackson.version>
+    <jackson.version>2.23.1</jackson.version>
     <codegen.version>0.6.8</codegen.version>
     <byte-buddy.version>1.18.17</byte-buddy.version>
     <slf4j.version>2.0.20</slf4j.version>
