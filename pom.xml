@@ -94,7 +94,7 @@
 
     <git-code-format-maven-plugin.version>6.4</git-code-format-maven-plugin.version>
 
-    <junit.version>6.1.3</junit.version>
+    <junit.version>6.2.0-M1</junit.version>
     <ecj.version>3.47.0</ecj.version>
     <jdo.version>3.2.1</jdo.version>
     <springboot.version>4.2.0</springboot.version>
@@ -112,7 +112,7 @@
     <mariadb.version>4.0.0</mariadb.version>
     <singlestore.version>1.2.12</singlestore.version>
     <mssql.version>13.6.3.jre11</mssql.version>
-    <cubrid.version>9.3.9.0002</cubrid.version>
+    <cubrid.version>10.1.1.7691</cubrid.version>
     <sqlite.version>3.54.1.0</sqlite.version>
     <turso.version>0.8.3</turso.version>
     <duckdb.version>2.0.1.0</duckdb.version>
@@ -126,20 +126,20 @@
     <r2dbc-mssql.version>1.0.7.RELEASE</r2dbc-mssql.version>
 
     <!-- JPA deps -->
-    <hibernate.version>8.0.0.CR2</hibernate.version>
+    <hibernate.version>8.0.0.CR3</hibernate.version>
     <hibernate.validator.version>9.2.0.Final</hibernate.validator.version>
     <eclipselink.version>6.0.0-M1</eclipselink.version>
     <jpa.version>4.0.0-M8</jpa.version>
     <jakarta.annotation.version>3.0.0</jakarta.annotation.version>
 
-    <assertj.version>3.27.7</assertj.version>
+    <assertj.version>4.0.0-M1</assertj.version>
     <mvn.version>3.10.3</mvn.version>
     <guava.version>33.8.0-jre</guava.version>
     <jackson.version>2.23.1</jackson.version>
     <byte-buddy.version>1.18.17</byte-buddy.version>
-    <slf4j.version>2.0.20</slf4j.version>
-    <surefire.version>3.6.1</surefire.version>
-    <animal-sniffer.version>1.29.2</animal-sniffer.version>
+    <slf4j.version>2.1.0-alpha1</slf4j.version>
+    <surefire.version>3.7.0</surefire.version>
+    <animal-sniffer.version>1.30.0</animal-sniffer.version>
     <h2gis.version>2.2.6</h2gis.version>
     <morphia.version>2.5.3</morphia.version>
     <jmh.version>1.37</jmh.version>
@@ -148,7 +148,7 @@
     <kctfork.version>0.16.0</kctfork.version>
     <kotlinpoet.version>2.4.0</kotlinpoet.version>
     <dokka.version>2.3.1</dokka.version>
-    <scala.version>2.13.18</scala.version>
+    <scala.version>2.13.19-M1</scala.version>
     <asm.version>9.11.1</asm.version>
     <querydsl.version>${project.version}</querydsl.version>
 
@@ -159,7 +159,7 @@
     <r2dbc-mariadb.version>1.4.2</r2dbc-mariadb.version>
     <r2dbc-postgresql.version>1.1.3.RELEASE</r2dbc-postgresql.version>
     <postgis.version>2025.1.1</postgis.version>
-    <cubrid-jdbc-driver.version>1.0.0</cubrid-jdbc-driver.version>
+    <cubrid-jdbc-driver.version>1.0.1</cubrid-jdbc-driver.version>
     <scram.version>3.4</scram.version>
     <jsoup.version>1.24.1</jsoup.version>
     <c3p0.version>0.15.1</c3p0.version>
@@ -173,20 +173,20 @@
     <javassist.version>3.33.0-GA</javassist.version>
     <classmate.version>1.8.0</classmate.version>
     <jboss-logging.version>3.6.3.Final</jboss-logging.version>
-    <jakarta.validation.version>3.1.1</jakarta.validation.version>
-    <jakarta.activation.version>2.1.4</jakarta.activation.version>
+    <jakarta.validation.version>4.0.0-M1</jakarta.validation.version>
+    <jakarta.activation.version>2.2.0-M3</jakarta.activation.version>
     <jakarta.inject.version>2.0.1.MR</jakarta.inject.version>
-    <jakarta.xml.bind.version>4.0.6</jakarta.xml.bind.version>
+    <jakarta.xml.bind.version>4.1.0-M2</jakarta.xml.bind.version>
     <expressly.version>6.0.0</expressly.version>
     <javax.inject.version>1</javax.inject.version>
     <reactor.version>2026.0.0</reactor.version>
     <reactive-streams.version>1.0.4</reactive-streams.version>
     <jspecify.version>1.0.1</jspecify.version>
     <commons-lang3.version>3.22.0</commons-lang3.version>
-    <log4j.version>2.26.1</log4j.version>
+    <log4j.version>3.0.0-beta3</log4j.version>
     <lombok.version>1.18.48</lombok.version>
     <guice.version>7.0.0</guice.version>
-    <quarkus.version>4.0.1</quarkus.version>
+    <quarkus.version>4.0.2.1</quarkus.version>
     <joda-money.version>2.0.3</joda-money.version>
     <proxytoys.version>1.0</proxytoys.version>
     <ant.version>1.10.18</ant.version>
@@ -208,8 +208,8 @@
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <maven-assembly-plugin.version>3.8.0</maven-assembly-plugin.version>
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-    <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
-    <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+    <maven-deploy-plugin.version>4.0.0-beta-3</maven-deploy-plugin.version>
+    <maven-jar-plugin.version>4.0.0-beta-2</maven-jar-plugin.version>
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <maven-scm-plugin.version>2.2.1</maven-scm-plugin.version>
     <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
@@ -217,8 +217,8 @@
     <maven-eclipse-plugin.version>2.10</maven-eclipse-plugin.version>
     <lifecycle-mapping.version>1.0.0</lifecycle-mapping.version>
     <docker-maven-plugin.version>0.49.0</docker-maven-plugin.version>
-    <rewrite-recipe-bom.version>3.33.0</rewrite-recipe-bom.version>
-    <maven-plugin.version>3.16.0</maven-plugin.version>
+    <rewrite-recipe-bom.version>3.37.0</rewrite-recipe-bom.version>
+    <maven-plugin.version>4.0.0-beta-3</maven-plugin.version>
     <maven-bundle-plugin.version>6.2.0</maven-bundle-plugin.version>
     <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
     <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
