@@ -245,9 +245,10 @@ public class MetaDataExporter {
       }
       typesArray = types.toArray(new String[0]);
     } else if (!config.isExportAll()) {
-      List<String> types = new ArrayList<>(2);
+      List<String> types = new ArrayList<>(3);
       if (config.isExportTables()) {
         types.add("TABLE");
+        types.add("VIRTUAL TABLE");
       }
       if (config.isExportViews()) {
         types.add("VIEW");

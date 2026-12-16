@@ -114,7 +114,7 @@
     <singlestore.version>1.2.12</singlestore.version>
     <mssql.version>13.6.3.jre11</mssql.version>
     <cubrid.version>9.3.9.0002</cubrid.version>
-    <sqlite.version>3.54.1.0</sqlite.version>
+    <sqlite.version>3.55.0.0</sqlite.version>
     <turso.version>0.8.3</turso.version>
     <duckdb.version>2.0.1.0</duckdb.version>
     <teradata.version>13.10.00.35</teradata.version>
