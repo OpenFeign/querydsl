@@ -85,7 +85,7 @@ services:
       retries: 30
 
   singlestore:
-    image: ghcr.io/singlestore-labs/singlestoredb-dev:0.2.92
+    image: ghcr.io/singlestore-labs/singlestoredb-dev:0.2.93
     platform: linux/amd64
     ports:
       - "3308:3306"
@@ -126,7 +126,7 @@ services:
       start_period: 60s
 
   mongo:
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     platform: linux/amd64
     ports:
       - "27017:27017"

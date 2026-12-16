@@ -12,11 +12,6 @@
   <name>FluentQ - Hibernate Reactive support</name>
   <description>Hibernate Reactive support for FluentQ</description>
 
-  <properties>
-    <hibernate-reactive.version>5.1.0.CR3</hibernate-reactive.version>
-    <vertx.version>5.2.3</vertx.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>org.jetbrains</groupId>

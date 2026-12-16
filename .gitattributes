@@ -15,4 +15,5 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 *.cmd           text eol=crlf
+/mvnw.cmd       -text
 

@@ -11,10 +11,6 @@
   <artifactId>querydsl-example-sql-guice</artifactId>
   <name>Querydsl example - SQL Guice</name>
 
-  <properties>
-    <guice.version>7.0.0</guice.version>
-  </properties>
-
   <dependencies>
 
     <!-- guice -->
@@ -38,7 +34,7 @@
     <dependency>
       <groupId>c3p0</groupId>
       <artifactId>c3p0</artifactId>
-      <version>0.9.1.2</version>
+      <version>${c3p0-legacy.version}</version>
     </dependency>
   </dependencies>
 
