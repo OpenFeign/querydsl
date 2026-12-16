@@ -75,7 +75,7 @@
     <dependency>
       <groupId>net.postgis</groupId>
       <artifactId>postgis-jdbc</artifactId>
-      <version>2025.1.1</version>
+      <version>${postgis.version}</version>
       <scope>runtime</scope>
       <exclusions>
         <exclusion>
@@ -87,7 +87,7 @@
     <dependency>
       <groupId>net.postgis</groupId>
       <artifactId>postgis-jdbc-jts</artifactId>
-      <version>2025.1.1</version>
+      <version>${postgis.version}</version>
       <scope>runtime</scope>
       <exclusions>
         <exclusion>
@@ -112,7 +112,7 @@
       <plugin>
         <groupId>io.fabric8</groupId>
         <artifactId>docker-maven-plugin</artifactId>
-        <version>0.49.0</version>
+        <version>${docker-maven-plugin.version}</version>
         <configuration>
           <images>
             <image>

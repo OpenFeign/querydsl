@@ -13,10 +13,6 @@
   <name>FluentQ - OpenRewrite recipes</name>
   <description>OpenRewrite recipes that migrate projects to fluentQ</description>
 
-  <properties>
-    <rewrite-recipe-bom.version>3.33.0</rewrite-recipe-bom.version>
-  </properties>
-
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -60,7 +56,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.5.0</version>
+        <version>${maven-jar-plugin.version}</version>
         <configuration>
           <archive>
             <manifestEntries>

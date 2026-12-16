@@ -94,8 +94,6 @@
 
     <git-code-format-maven-plugin.version>6.4</git-code-format-maven-plugin.version>
 
-    <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
-
     <junit.version>6.1.3</junit.version>
     <ecj.version>3.47.0</ecj.version>
     <jdo.version>3.2.1</jdo.version>
@@ -138,7 +136,6 @@
     <mvn.version>3.10.3</mvn.version>
     <guava.version>33.8.0-jre</guava.version>
     <jackson.version>2.23.1</jackson.version>
-    <codegen.version>0.6.8</codegen.version>
     <byte-buddy.version>1.18.17</byte-buddy.version>
     <slf4j.version>2.0.20</slf4j.version>
     <surefire.version>3.6.1</surefire.version>
@@ -218,7 +215,10 @@
     <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
     <maven-toolchains-plugin.version>3.3.0</maven-toolchains-plugin.version>
     <maven-eclipse-plugin.version>2.10</maven-eclipse-plugin.version>
-    <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
+    <lifecycle-mapping.version>1.0.0</lifecycle-mapping.version>
+    <docker-maven-plugin.version>0.49.0</docker-maven-plugin.version>
+    <rewrite-recipe-bom.version>3.33.0</rewrite-recipe-bom.version>
+    <maven-plugin.version>3.16.0</maven-plugin.version>
     <maven-bundle-plugin.version>6.2.0</maven-bundle-plugin.version>
     <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
     <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
