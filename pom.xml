@@ -194,7 +194,7 @@
     <ant.version>1.10.18</ant.version>
     <plexus-utils.version>4.3.0</plexus-utils.version>
     <plexus-component-annotations.version>2.2.0</plexus-component-annotations.version>
-    <plexus-classworlds.version>2.12.2</plexus-classworlds.version>
+    <plexus-classworlds.version>2.12.3</plexus-classworlds.version>
     <plexus-build-api.version>0.0.7</plexus-build-api.version>
     <easymock.version>5.7.0</easymock.version>
     <mockk.version>1.14.13</mockk.version>
