@@ -181,7 +181,7 @@
     <jakarta.xml.bind.version>4.0.6</jakarta.xml.bind.version>
     <expressly.version>6.0.0</expressly.version>
     <javax.inject.version>1</javax.inject.version>
-    <reactor.version>2026.0.0</reactor.version>
+    <reactor.version>2026.0.1</reactor.version>
     <reactive-streams.version>1.0.4</reactive-streams.version>
     <jspecify.version>1.0.1</jspecify.version>
     <commons-lang3.version>3.22.0</commons-lang3.version>
