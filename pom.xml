@@ -100,7 +100,7 @@
     <ecj.version>3.47.0</ecj.version>
     <jdo.version>3.2.1</jdo.version>
     <springboot.version>4.2.1</springboot.version>
-    <spring.version>7.1.0</spring.version>
+    <spring.version>7.1.1</spring.version>
 
     <!-- SQL deps -->
     <db2.version>12.1.5.0</db2.version>
