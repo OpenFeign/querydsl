@@ -15,16 +15,22 @@
  */
 package com.querydsl.mongodb.document;
 
+import static com.querydsl.core.types.PathMetadataFactory.forVariable;
 import static org.junit.Assert.*;
 
 import com.mongodb.DBRef;
 import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.ExpressionUtils;
+import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.dsl.DatePath;
 import com.querydsl.core.types.dsl.DateTimePath;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.MapPath;
 import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.PathBuilder;
+import com.querydsl.core.types.dsl.StringExpression;
 import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.mongodb.Point;
 import com.querydsl.mongodb.domain.QAddress;
@@ -279,6 +285,71 @@ public class MongodbDocumentSerializerTest {
     assertEquals("mainAddress.street", serializer.visit(user.mainAddress().street, null));
     assertEquals(
         "mainAddress.street", serializer.visit(user.mainAddress().as(QAddress.class).street, null));
+  }
+
+  @Test
+  public void operator_names_rejected_as_field_paths() {
+    MapPath<String, String, StringPath> map =
+        Expressions.mapPath(String.class, String.class, StringPath.class, forVariable("obj"));
+    for (String name :
+        Arrays.asList(
+            "$where",
+            "$expr",
+            "$comment",
+            "$or",
+            "$and",
+            "$nor",
+            "$text",
+            "$jsonSchema",
+            "$natural",
+            "$$ROOT",
+            "$where.x")) {
+      List<Path<String>> paths =
+          Arrays.<Path<String>>asList(
+              entityPath.getString(name),
+              entityPath.get(name, String.class),
+              Expressions.stringPath(entityPath, name),
+              ExpressionUtils.path(String.class, entityPath, name),
+              ExpressionUtils.path(String.class, entityPath.getString(name), "x"),
+              Expressions.stringPath(name),
+              map.get(name));
+      for (Path<String> path : paths) {
+        IllegalStateException error =
+            assertThrows(
+                IllegalStateException.class,
+                () -> serializer.handle(ExpressionUtils.eqConst(path, "true")));
+        assertTrue(name, error.getMessage().contains(name));
+        assertThrows(
+            IllegalStateException.class,
+            () -> serializer.handle(ExpressionUtils.isNull(path).not()));
+        assertThrows(
+            IllegalStateException.class,
+            () -> serializer.toSort(sortList(new OrderSpecifier<>(Order.ASC, path))));
+      }
+    }
+  }
+
+  @Test
+  public void operator_names_rejected_as_constant_keys() {
+    StringExpression operator = Expressions.asString("$where");
+    assertThrows(IllegalStateException.class, () -> serializer.handle(operator.lt("true")));
+    assertThrows(IllegalStateException.class, () -> serializer.handle(operator.isEmpty()));
+    assertThrows(IllegalStateException.class, () -> serializer.toSort(sortList(operator.asc())));
+  }
+
+  @Test
+  public void field_paths_with_dollar_serialized() {
+    PathBuilder<Object> mate = entityPath.get("mate");
+    assertEquals(
+        "mate.$id", serializer.visit(ExpressionUtils.path(String.class, mate, "$id"), null));
+    assertEquals(
+        "mate.$ref", serializer.visit(ExpressionUtils.path(String.class, mate, "$ref"), null));
+    assertEquals(
+        "items.0", serializer.visit(entityPath.getList("items", String.class).get(0), null));
+    for (String name : Arrays.asList("_id", "address.street", "a$b", "price$", "_$")) {
+      assertQuery(entityPath.getString(name).eq("$where"), document(name, "$where"));
+      assertEquals(document(name, 1), serializer.toSort(sortList(entityPath.getString(name).asc())));
+    }
   }
 
   private List<OrderSpecifier<?>> sortList(OrderSpecifier<?>... order) {
