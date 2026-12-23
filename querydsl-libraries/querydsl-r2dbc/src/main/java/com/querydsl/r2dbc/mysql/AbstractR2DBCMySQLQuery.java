@@ -134,7 +134,7 @@ public abstract class AbstractR2DBCMySQLQuery<T, C extends AbstractR2DBCMySQLQue
    * @return the current object
    */
   public C intoDumpfile(File file) {
-    return addFlag(Position.END, "\ninto dumpfile '" + file.getPath() + "'");
+    return addFlag(Position.END, "\ninto dumpfile '" + escapedPath(file) + "'");
   }
 
   /**
@@ -145,7 +145,11 @@ public abstract class AbstractR2DBCMySQLQuery<T, C extends AbstractR2DBCMySQLQue
    * @return the current object
    */
   public C intoOutfile(File file) {
-    return addFlag(Position.END, "\ninto outfile '" + file.getPath() + "'");
+    return addFlag(Position.END, "\ninto outfile '" + escapedPath(file) + "'");
+  }
+
+  private String escapedPath(File file) {
+    return configuration.getTemplates().escapeLiteral(file.getPath());
   }
 
   /**

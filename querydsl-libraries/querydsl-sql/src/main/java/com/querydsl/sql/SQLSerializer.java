@@ -1226,12 +1226,44 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     return null;
   }
 
+  private List<? extends Expression<?>> escapeConstantsInsideStringLiterals(
+      Template template, List<? extends Expression<?>> args) {
+    if (template == null) {
+      return args;
+    }
+    List<Expression<?>> escaped = null;
+    var insideLiteral = false;
+    for (Element element : template.getElements()) {
+      if (element instanceof Template.StaticText text) {
+        for (char ch : text.getText().toCharArray()) {
+          if (ch == '\'') {
+            insideLiteral = !insideLiteral;
+          }
+        }
+      } else if (insideLiteral
+          && element instanceof Template.AsString asString
+          && asString.getIndex() < args.size()
+          && args.get(asString.getIndex()) instanceof Constant<?> constant
+          && (constant.getConstant() instanceof String
+              || constant.getConstant() instanceof Character)) {
+        if (escaped == null) {
+          escaped = new ArrayList<>(args);
+        }
+        escaped.set(
+            asString.getIndex(),
+            ConstantImpl.create(templates.escapeLiteral(constant.getConstant().toString())));
+      }
+    }
+    return escaped == null ? args : escaped;
+  }
+
   @SuppressWarnings("unchecked")
   @Override
   protected void visitOperation(
       Class<?> type, Operator operator, List<? extends Expression<?>> args) {
     var pathAdded = false;
     var template = templates.getTemplate(operator);
+    args = escapeConstantsInsideStringLiterals(template, args);
     if (args.size() == 2
         && !useLiterals
         && template != null
