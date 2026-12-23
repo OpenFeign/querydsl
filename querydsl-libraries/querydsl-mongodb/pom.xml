@@ -9,6 +9,7 @@
   </parent>
 
   <artifactId>querydsl-mongodb</artifactId>
+  <version>6.12.4</version>
   <name>Querydsl - Mongodb support</name>
   <description>Mongodb support for Querydsl</description>
 
@@ -60,12 +61,12 @@
     <dependency>
       <groupId>io.github.openfeign.querydsl</groupId>
       <artifactId>querydsl-core</artifactId>
-      <version>${project.version}</version>
+      <version>6.12.2</version>
     </dependency>
     <dependency>
       <groupId>io.github.openfeign.querydsl</groupId>
       <artifactId>querydsl-apt</artifactId>
-      <version>${project.version}</version>
+      <version>${project.parent.version}</version>
       <scope>provided</scope>
     </dependency>
 
@@ -73,7 +74,7 @@
     <dependency>
       <groupId>io.github.openfeign.querydsl</groupId>
       <artifactId>querydsl-core</artifactId>
-      <version>${project.version}</version>
+      <version>6.12.2</version>
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>
