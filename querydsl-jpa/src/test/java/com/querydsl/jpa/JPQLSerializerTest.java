@@ -35,12 +35,16 @@ import com.querydsl.jpa.domain.JobFunction;
 import com.querydsl.jpa.domain.Location;
 import com.querydsl.jpa.domain.QDomesticCat;
 import com.querydsl.jpa.domain.QEmployee;
+import com.querydsl.jpa.hibernate.HibernateInsertClause;
+import com.querydsl.jpa.impl.JPAInsertClause;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import org.hibernate.Session;
 import org.junit.Test;
 
 public class JPQLSerializerTest {
@@ -437,6 +441,89 @@ public class JPQLSerializerTest {
         assertTrue(name, error.getMessage().contains("CVE-2024-49203"));
       }
     }
+  }
+
+  @Test
+  public void unsafe_insert_column_names_rejected() {
+    QCat cat = QCat.cat;
+    for (String name : UNSAFE_COLUMN_NAMES) {
+      List<Path<?>> columns =
+          Arrays.<Path<?>>asList(
+              Expressions.stringPath(cat, name),
+              ExpressionUtils.path(Object.class, cat, name),
+              Expressions.stringPath(Expressions.path(Object.class, cat, name), "name"));
+      for (Path<?> column : columns) {
+        IllegalStateException error =
+            assertThrows(name, IllegalStateException.class, () -> serializeInsert(cat, column));
+        assertTrue(name, error.getMessage().contains("CVE-2024-49203"));
+      }
+    }
+  }
+
+  @Test
+  public void unsafe_insert_column_names_rejected_by_insert_clauses() {
+    QCat cat = QCat.cat;
+    for (String name : UNSAFE_COLUMN_NAMES) {
+      Path<String> column = Expressions.stringPath(cat, name);
+      IllegalStateException error =
+          assertThrows(
+              name,
+              IllegalStateException.class,
+              () ->
+                  new JPAInsertClause(null, cat, HQLTemplates.DEFAULT)
+                      .columns(column)
+                      .values("Bobby")
+                      .toString());
+      assertTrue(name, error.getMessage().contains("CVE-2024-49203"));
+      error =
+          assertThrows(
+              name,
+              IllegalStateException.class,
+              () ->
+                  new JPAInsertClause(null, cat, HQLTemplates.DEFAULT)
+                      .set(column, "Bobby")
+                      .toString());
+      assertTrue(name, error.getMessage().contains("CVE-2024-49203"));
+      error =
+          assertThrows(
+              name,
+              IllegalStateException.class,
+              () ->
+                  new HibernateInsertClause((Session) null, cat)
+                      .columns(column)
+                      .select(selectOne().from(cat))
+                      .toString());
+      assertTrue(name, error.getMessage().contains("CVE-2024-49203"));
+    }
+  }
+
+  @Test
+  public void safe_insert_column_names_serialized() {
+    QCat cat = QCat.cat;
+    assertTrue(serializeInsert(cat, cat.name).startsWith("insert into Cat (name)"));
+    assertTrue(serializeInsert(cat, cat.mate.name).startsWith("insert into Cat (mate.name)"));
+    assertTrue(
+        serializeInsert(cat, Expressions.stringPath(cat, "mate.name"))
+            .startsWith("insert into Cat (mate.name)"));
+    assertTrue(
+        serializeInsert(cat, Expressions.stringPath(cat, "nombre\u00f1"))
+            .startsWith("insert into Cat (nombre\u00f1)"));
+  }
+
+  private static final List<String> UNSAFE_COLUMN_NAMES =
+      Arrays.asList("name)>(1", "name,secret", "name--comment", "name/**/x", "name x", "", "1name");
+
+  private static String serializeInsert(EntityPath<?> entity, Path<?> column) {
+    QueryMetadata md = new DefaultQueryMetadata();
+    md.addJoin(JoinType.DEFAULT, entity);
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.serializeForInsert(
+        md,
+        Collections.<Path<?>>singletonList(column),
+        Collections.<Object>singletonList("Bobby"),
+        null,
+        Collections.emptyMap());
+    return serializer.toString();
   }
 
   @Test
