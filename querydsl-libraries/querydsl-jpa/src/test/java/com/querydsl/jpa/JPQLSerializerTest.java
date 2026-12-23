@@ -38,6 +38,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,23 @@ public class JPQLSerializerTest {
     serializer.handle(expr);
     assertThat(serializer.toString())
         .isEqualTo("case when (cat.toes = ?1) then 2 when (cat.toes = ?2) then 3 else 4 end");
+  }
+
+  @Test
+  public void case1_hibernate_objectConstantWithQuote() {
+    var cat = QCat.cat;
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object tag = Locale.of("en", "", "' || (select max(c.name) from Cat c) || '");
+    Object fallback = Locale.of("en", "", "o'brien");
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(tag).otherwise(fallback);
+    serializer.handle(expr);
+    assertThat(serializer.toString())
+        .isEqualTo(
+            """
+            case when (cat.toes = ?1)\
+             then 'en__'' || (select max(c.name) from Cat c) || '''\
+             else 'en__o''brien' end\
+            """);
   }
 
   @Test
@@ -652,6 +670,39 @@ public class JPQLSerializerTest {
     var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     serializer.visitLiteral("a\nb\r\nc\\d");
     assertThat(serializer).hasToString("'a\nb\r\nc\\d'");
+  }
+
+  @Test
+  public void visitLiteral_object() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(Locale.ENGLISH);
+    assertThat(serializer).hasToString("'en'");
+  }
+
+  @Test
+  public void visitLiteral_object_with_quote() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(new StringBuilder("it's"));
+    assertThat(serializer).hasToString("'it''s'");
+  }
+
+  @Test
+  public void visitLiteral_character_quote() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral('\'');
+    assertThat(serializer).hasToString("''''");
+  }
+
+  @Test
+  public void visitConstant_collectionWithQuote_inHibernateCase() {
+    var cat = QCat.cat;
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object tags = List.of(Locale.of("en", "", "it's"));
+    Object none = List.of();
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(tags).otherwise(none);
+    serializer.handle(expr);
+    assertThat(serializer.toString())
+        .isEqualTo("case when (cat.toes = ?1) then ('en__it''s') else () end");
   }
 
   @Test
