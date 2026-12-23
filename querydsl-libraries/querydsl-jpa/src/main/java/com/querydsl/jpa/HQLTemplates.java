@@ -127,6 +127,18 @@ public class HQLTemplates extends JPQLTemplates {
   }
 
   @Override
+  public String asLiteral(Object constant) {
+    if (constant instanceof Long) {
+      return constant + "L";
+    } else if (constant instanceof BigInteger) {
+      return constant + "BI";
+    } else if (constant instanceof BigDecimal bigDecimal) {
+      return bigDecimal.toPlainString() + "BD";
+    }
+    return super.asLiteral(constant);
+  }
+
+  @Override
   public boolean isSubQueryModifiersSupported() {
     return true;
   }

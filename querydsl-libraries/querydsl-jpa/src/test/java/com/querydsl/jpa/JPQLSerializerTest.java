@@ -36,6 +36,8 @@ import com.querydsl.jpa.hibernate.HQLOps;
 import com.querydsl.jpa.hibernate.HibernateInsertClause;
 import com.querydsl.jpa.impl.JPAInsertClause;
 import java.io.Serializable;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -713,6 +715,31 @@ public class JPQLSerializerTest {
     var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     serializer.visitLiteral(JobFunction.MANAGER);
     assertThat(serializer).hasToString("com.querydsl.jpa.domain.JobFunction.MANAGER");
+  }
+
+  @Test
+  public void visitLiteral_long() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(3_000_000_000L);
+    assertThat(serializer).hasToString("3000000000L");
+  }
+
+  @Test
+  public void visitLiteral_bigInteger() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(new BigInteger("123456789012345678901234567890"));
+    assertThat(serializer).hasToString("123456789012345678901234567890BI");
+  }
+
+  @Test
+  public void visitLiteral_bigDecimal() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(new BigDecimal("1234567890.123456789"));
+    assertThat(serializer).hasToString("1234567890.123456789BD");
+
+    serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(new BigDecimal("1E+3"));
+    assertThat(serializer).hasToString("1000BD");
   }
 
   @Test
