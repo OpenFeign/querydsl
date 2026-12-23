@@ -240,7 +240,7 @@ public class MyR2DBCQueryTest {
         .isEqualTo(
             "select survey.NAME from SURVEY survey "
                 + "order by survey.NAME asc into outfile 'target"
-                + File.separator
+                + File.separator.replace("\\", "\\\\")
                 + "out'");
   }
 
@@ -251,7 +251,7 @@ public class MyR2DBCQueryTest {
         .isEqualTo(
             "select survey.NAME from SURVEY survey "
                 + "order by survey.NAME asc into dumpfile 'target"
-                + File.separator
+                + File.separator.replace("\\", "\\\\")
                 + "out'");
   }
 
