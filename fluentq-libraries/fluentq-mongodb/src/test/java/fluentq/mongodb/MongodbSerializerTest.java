@@ -13,15 +13,21 @@
  */
 package fluentq.mongodb;
 
+import static fluentq.core.types.PathMetadataFactory.forVariable;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import com.mongodb.BasicDBList;
 import com.mongodb.BasicDBObject;
 import dev.morphia.Morphia;
 import fluentq.core.types.Expression;
+import fluentq.core.types.ExpressionUtils;
+import fluentq.core.types.Order;
 import fluentq.core.types.OrderSpecifier;
+import fluentq.core.types.Path;
 import fluentq.core.types.dsl.DatePath;
 import fluentq.core.types.dsl.DateTimePath;
+import fluentq.core.types.dsl.Expressions;
 import fluentq.core.types.dsl.NumberPath;
 import fluentq.core.types.dsl.PathBuilder;
 import fluentq.core.types.dsl.StringPath;
@@ -297,6 +303,72 @@ public class MongodbSerializerTest {
     assertThat(serializer.visit(user.mainAddress().street, null)).isEqualTo("mainAddress.street");
     assertThat(serializer.visit(user.mainAddress().as(QAddress.class).street, null))
         .isEqualTo("mainAddress.street");
+  }
+
+  @Test
+  void operator_names_rejected_as_field_paths() {
+    var map = Expressions.mapPath(String.class, String.class, StringPath.class, forVariable("obj"));
+    for (var name :
+        List.of(
+            "$where",
+            "$expr",
+            "$comment",
+            "$or",
+            "$and",
+            "$nor",
+            "$text",
+            "$jsonSchema",
+            "$natural",
+            "$$ROOT",
+            "$where.x")) {
+      for (Path<String> path :
+          List.of(
+              entityPath.getString(name),
+              entityPath.get(name, String.class),
+              Expressions.stringPath(entityPath, name),
+              ExpressionUtils.path(String.class, entityPath, name),
+              ExpressionUtils.path(String.class, entityPath.getString(name), "x"),
+              Expressions.stringPath(name),
+              map.get(name))) {
+        assertThatIllegalStateException()
+            .as(name)
+            .isThrownBy(() -> serializer.handle(ExpressionUtils.eqConst(path, "true")))
+            .withMessageContaining(name);
+        assertThatIllegalStateException()
+            .as(name)
+            .isThrownBy(() -> serializer.handle(ExpressionUtils.eq(title, path)));
+        assertThatIllegalStateException()
+            .as(name)
+            .isThrownBy(() -> serializer.handle(ExpressionUtils.isNull(path).not()));
+        assertThatIllegalStateException()
+            .as(name)
+            .isThrownBy(() -> serializer.toSort(sortList(new OrderSpecifier<>(Order.ASC, path))));
+      }
+    }
+  }
+
+  @Test
+  void operator_names_rejected_as_constant_keys() {
+    var operator = Expressions.asString("$where");
+    assertThatIllegalStateException().isThrownBy(() -> serializer.handle(operator.lt("true")));
+    assertThatIllegalStateException().isThrownBy(() -> serializer.handle(operator.isEmpty()));
+    assertThatIllegalStateException().isThrownBy(() -> serializer.toSort(sortList(operator.asc())));
+  }
+
+  @Test
+  void field_paths_with_dollar_serialized() {
+    var mate = entityPath.get("mate");
+    assertThat(serializer.visit(ExpressionUtils.path(String.class, mate, "$id"), null))
+        .isEqualTo("mate.$id");
+    assertThat(serializer.visit(ExpressionUtils.path(String.class, mate, "$ref"), null))
+        .isEqualTo("mate.$ref");
+    assertThat(serializer.visit(entityPath.getList("items", String.class).get(0), null))
+        .isEqualTo("items.0");
+    for (var name : List.of("_id", "address.street", "a$b", "price$", "_$")) {
+      assertQuery(entityPath.getString(name).eq("$where"), dbo(name, "$where"));
+      assertThat(serializer.toSort(sortList(entityPath.getString(name).asc())))
+          .isEqualTo(dbo(name, 1));
+    }
   }
 
   private List<OrderSpecifier<?>> sortList(OrderSpecifier<?>... order) {
