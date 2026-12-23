@@ -6,7 +6,8 @@ baseurl: "/querydsl"
 
 remote_theme: just-the-docs/just-the-docs@v0.10.0
 
-querydsl_version: "8.0"
+querydsl_version: "8.0-alpha3"
+fluentq_version: "8.0-alpha3"
 group_id: "io.github.openfeign.fluentq"
 
 permalink: pretty
@@ -37,7 +38,7 @@ aux_links_new_tab: true
 gh_edit_link: true
 gh_edit_link_text: "Edit this page on GitHub"
 gh_edit_repository: "https://github.com/OpenFeign/querydsl"
-gh_edit_branch: "master"
+gh_edit_branch: "8.x"
 gh_edit_source: "docs"
 gh_edit_view_mode: "edit"
 

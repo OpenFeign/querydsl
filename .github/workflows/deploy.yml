@@ -43,4 +43,4 @@ jobs:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: >
           ./mvnw -ntp -B -nsu -s .github/settings.xml -DskipTests=true
-          deploy -Prelease,staging -Deasyjacoco.skip=true -pl '!:fluentq-apt-test,!:querydsl-apt-test'
+          deploy -Prelease -Deasyjacoco.skip=true -pl '!:fluentq-apt-test,!:querydsl-apt-test'
