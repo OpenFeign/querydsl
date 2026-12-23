@@ -38,8 +38,13 @@ record ReactiveHibernateExecutor(ReactiveSessionProvider sessionProvider, JPQLTe
 
   static <T> Mono<T> toMonoOnVertxContext(Supplier<Uni<T>> uniSupplier) {
     var vertxContextAtAssembly = Vertx.currentContext();
-    return Mono.fromCompletionStage(() ->
-        subscribeOnVertxContext(vertxContextAtAssembly, uniSupplier).subscribeAsCompletionStage());
+    return Mono.create(sink -> {
+      var subscription =
+          subscribeOnVertxContext(vertxContextAtAssembly, uniSupplier)
+              .subscribe()
+              .with(sink::success, sink::error);
+      sink.onCancel(subscription::cancel);
+    });
   }
 
   private static <T> Uni<T> subscribeOnVertxContext(
