@@ -752,6 +752,7 @@
 
               <properties>
                 <license.skip>true</license.skip>
+                <skipPublishing>true</skipPublishing>
               </properties>
 
               <!-- sundr only generates the BOM pom; the committed querydsl-bom module
@@ -853,6 +854,7 @@
 
               <properties>
                 <license.skip>true</license.skip>
+                <skipPublishing>true</skipPublishing>
               </properties>
 
               <goals>

@@ -56,6 +56,21 @@ On 8.x `JPQLQuery<T, Q>` and `JPQLSubQuery<T, Q>` carry the self type `Q` and ex
 
 On 8.x the optional SQL modules contribute to the plain dialect templates through `fluentq.sql.SQLTemplatesExtension` (registered with `@AutoService`, which writes the `META-INF/services` file at compile time), so their dialect-specific templates (`PostGISTemplates`, `PostgreSQLJsonTemplates`, `PGvectorTemplates`, ...) no longer exist. `scripts/split-map.json` marks each of them `manual` and names the extension class whose `registry.registerDialect(...)` entry gets the change. Changes to the shared helpers (`JsonOperatorSqlPatterns`, `SpatialTemplatesSupport`, `VectorOperatorSqlPatterns`, `FullTextSqlPatterns`) and to the types still apply directly.
 
+## Releases (alphas)
+
+8.x ships pre-releases named `8.0-alphaN` while `8.0-SNAPSHOT` stays the development version. Do not use `scripts/release.sh` for them as it stands: it derives the release from the pom version, so it would tag `8.0` and move the branch to `8.1-SNAPSHOT`. Cut an alpha by hand:
+
+1. Set `fluentq_version` and `querydsl_version` in `docs/_config.yml` to the alpha, through a PR.
+2. `./mvnw -B versions:set -DnewVersion=8.0-alphaN -DgenerateBackupPoms=false -DprocessAllModules=true`. Every tracked `pom.xml` changes and nothing else; no `-SNAPSHOT` may remain.
+3. Commit the poms by explicit path as `prepare release 8.0-alphaN`, then `git tag -s -m "release 8.0-alphaN" 8.0-alphaN`.
+4. `versions:set` back to `8.0-SNAPSHOT` and commit as `[ci skip] updating versions to next development iteration 8.0-SNAPSHOT`.
+5. Push the tag, then the branch. The tag push starts `.github/workflows/deploy.yml`; the same workflow can be started for an existing tag with `gh workflow run deploy.yml --ref 8.x -f ref=8.0-alphaN`.
+6. Check that Maven Central serves the new version before anything else: a green deploy run is not proof. Then create the GitHub release with `--prerelease --latest=false` and set the alpha as patched version on the advisories it fixes.
+
+Maven 4 does not bind `central-publishing-maven-plugin` to the `deploy` phase, so the workflow calls its `publish` goal. Two things keep the upload identical to what Maven 3 produced: `-Dmaven.consumer.pom=false` (otherwise every module gains a `-consumer.pom`), and `skipPublishing` on the sundr-generated BOM sub-builds, because sundr's goal filter does nothing on Maven 4. The BOMs that get published are the committed `fluentq-bom` and `querydsl-bom` modules, as flattened poms.
+
+`8.0-alpha3` was uploaded to the Central Portal by hand from the tag, as a signed bundle of the `-Prelease` build's source poms, flattened BOM poms and jars, because the workflow at that tag published nothing.
+
 ## Build and Verification Commands
 
 ### Essential Build Commands
