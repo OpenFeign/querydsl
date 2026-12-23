@@ -1042,11 +1042,43 @@ public class SQLSerializer extends SerializerBase<SQLSerializer> {
     return null;
   }
 
+  private List<? extends Expression<?>> escapeConstantsInsideStringLiterals(
+      Template template, List<? extends Expression<?>> args) {
+    if (template == null) {
+      return args;
+    }
+    List<Expression<?>> escaped = null;
+    boolean insideLiteral = false;
+    for (Element element : template.getElements()) {
+      if (element instanceof Template.StaticText) {
+        for (char ch : ((Template.StaticText) element).getText().toCharArray()) {
+          if (ch == '\'') {
+            insideLiteral = !insideLiteral;
+          }
+        }
+      } else if (insideLiteral && element instanceof Template.AsString) {
+        int index = ((Template.AsString) element).getIndex();
+        Object constant =
+            index < args.size() && args.get(index) instanceof Constant<?>
+                ? ((Constant<?>) args.get(index)).getConstant()
+                : null;
+        if (constant instanceof String || constant instanceof Character) {
+          if (escaped == null) {
+            escaped = new ArrayList<>(args);
+          }
+          escaped.set(index, ConstantImpl.create(templates.escapeLiteral(constant.toString())));
+        }
+      }
+    }
+    return escaped == null ? args : escaped;
+  }
+
   @SuppressWarnings("unchecked")
   @Override
   protected void visitOperation(
       Class<?> type, Operator operator, List<? extends Expression<?>> args) {
     boolean pathAdded = false;
+    args = escapeConstantsInsideStringLiterals(templates.getTemplate(operator), args);
     if (args.size() == 2
         && !useLiterals
         && args.get(0) instanceof Path<?>

@@ -235,6 +235,23 @@ public class MySQLQueryTest {
   }
 
   @Test
+  public void intoOutfile_path_with_quote() {
+    query.intoOutfile(new File("o' into outfile 'x"));
+    assertEquals(
+        "select survey.NAME from SURVEY survey "
+            + "order by survey.NAME asc into outfile 'o'' into outfile ''x'",
+        toString(query));
+  }
+
+  @Test
+  public void intoDumpfile_path_with_quote() {
+    query.intoDumpfile(new File("o'x"));
+    assertEquals(
+        "select survey.NAME from SURVEY survey " + "order by survey.NAME asc into dumpfile 'o''x'",
+        toString(query));
+  }
+
+  @Test
   public void intoDumpfile() {
     query.intoDumpfile(new File("target/out"));
     assertEquals(
