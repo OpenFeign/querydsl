@@ -68,6 +68,8 @@
     <module>fluentq-tooling</module>
     <module>fluentq-libraries</module>
     <module>querydsl</module>
+    <module>fluentq-bom</module>
+    <module>querydsl-bom</module>
   </modules>
 
   <scm>
@@ -225,6 +227,7 @@
     <jacoco.version>0.8.16</jacoco.version>
     <easy-jacoco-maven-plugin.version>0.1.4</easy-jacoco-maven-plugin.version>
     <sundr-maven-plugin.version>0.400.1</sundr-maven-plugin.version>
+    <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
     <sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
     <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
@@ -770,7 +773,6 @@
                   <exclude>*:querydsl-apt-test</exclude>
                   <exclude>*:querydsl-examples</exclude>
                   <exclude>*:querydsl-example-*</exclude>
-                  <exclude>*:querydsl-jpa-spring</exclude>
                 </excludes>
               </modules>
 
@@ -797,12 +799,6 @@
                   <groupId>io.github.openfeign.querydsl</groupId>
                   <artifactId>querydsl-apt</artifactId>
                   <version>${project.version}</version>
-                  <classifier>jdo</classifier>
-                </dependency>
-                <dependency>
-                  <groupId>io.github.openfeign.querydsl</groupId>
-                  <artifactId>querydsl-apt</artifactId>
-                  <version>${project.version}</version>
                   <classifier>jpa</classifier>
                 </dependency>
                 <dependency>
@@ -815,13 +811,7 @@
                   <groupId>io.github.openfeign.querydsl</groupId>
                   <artifactId>querydsl-apt</artifactId>
                   <version>${project.version}</version>
-                  <classifier>roo</classifier>
-                </dependency>
-                <dependency>
-                  <groupId>io.github.openfeign.querydsl</groupId>
-                  <artifactId>querydsl-apt</artifactId>
-                  <version>${project.version}</version>
-                  <classifier>general-one</classifier>
+                  <classifier>general-one-jar</classifier>
                 </dependency>
 
                 <dependency>
@@ -865,11 +855,20 @@
                 <license.skip>true</license.skip>
               </properties>
 
+              <goals>
+                <excludes>
+                  <exclude>install</exclude>
+                  <exclude>deploy</exclude>
+                </excludes>
+              </goals>
+
               <modules>
                 <includes>
                   <include>io.github.openfeign.fluentq:*</include>
                 </includes>
                 <excludes>
+                  <exclude>*:fluentq-bom</exclude>
+                  <exclude>*:fluentq-apt-test</exclude>
                   <exclude>*:fluentq-examples</exclude>
                   <exclude>*:fluentq-example-*</exclude>
                 </excludes>
@@ -898,12 +897,6 @@
                   <groupId>${project.groupId}</groupId>
                   <artifactId>fluentq-apt</artifactId>
                   <version>${project.version}</version>
-                  <classifier>jdo</classifier>
-                </dependency>
-                <dependency>
-                  <groupId>${project.groupId}</groupId>
-                  <artifactId>fluentq-apt</artifactId>
-                  <version>${project.version}</version>
                   <classifier>jpa</classifier>
                 </dependency>
                 <dependency>
@@ -916,13 +909,7 @@
                   <groupId>${project.groupId}</groupId>
                   <artifactId>fluentq-apt</artifactId>
                   <version>${project.version}</version>
-                  <classifier>roo</classifier>
-                </dependency>
-                <dependency>
-                  <groupId>${project.groupId}</groupId>
-                  <artifactId>fluentq-apt</artifactId>
-                  <version>${project.version}</version>
-                  <classifier>general-one</classifier>
+                  <classifier>general-one-jar</classifier>
                 </dependency>
 
                 <dependency>
