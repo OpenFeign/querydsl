@@ -721,6 +721,24 @@ public abstract class AbstractJPATest {
   }
 
   @Test
+  public void caseBuilder_longResult() {
+    var value = new CaseBuilder().when(cat.name.eq("Bob123")).then(3_000_000_000L).otherwise(0L);
+
+    assertThat(query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst())
+        .isEqualTo(3_000_000_000L);
+  }
+
+  @Test
+  public void caseBuilder_bigDecimalResult() {
+    var amount = new BigDecimal("1234567890.123456789");
+    var value =
+        new CaseBuilder().when(cat.name.eq("Bob123")).then(amount).otherwise(BigDecimal.ZERO);
+
+    assertThat(query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst())
+        .isEqualByComparingTo(amount);
+  }
+
+  @Test
   public void cast() {
     var cats = query().from(cat).select(cat).fetch();
     var weights = query().from(cat).select(cat.bodyWeight.castToNum(Integer.class)).fetch();
