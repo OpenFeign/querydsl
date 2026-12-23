@@ -211,13 +211,15 @@ public class JPQLTemplates extends Templates {
       return constant.toString();
     } else if (constant instanceof Number) {
       return constant.toString();
-    } else if (constant instanceof String) {
-      return "'" + constant.toString().replace("'", "''") + "'";
     } else if (constant instanceof Enum<?> enumConstant) {
       return enumConstant.getDeclaringClass().getName() + "." + enumConstant.name();
     } else {
-      return "'" + constant.toString() + "'";
+      return asStringLiteral(constant.toString());
     }
+  }
+
+  private static String asStringLiteral(String text) {
+    return "'" + text.replace("'", "''") + "'";
   }
 
   public boolean isSubQueryModifiersSupported() {

@@ -240,7 +240,7 @@ public class MyR2DBCQueryTest {
         .isEqualTo(
             "select survey.NAME from SURVEY survey "
                 + "order by survey.NAME asc into outfile 'target"
-                + File.separator
+                + File.separator.replace("\\", "\\\\")
                 + "out'");
   }
 
@@ -251,8 +251,26 @@ public class MyR2DBCQueryTest {
         .isEqualTo(
             "select survey.NAME from SURVEY survey "
                 + "order by survey.NAME asc into dumpfile 'target"
-                + File.separator
+                + File.separator.replace("\\", "\\\\")
                 + "out'");
+  }
+
+  @Test
+  public void intoOutfile_path_with_quote() {
+    query.intoOutfile(new File("o' into outfile 'x"));
+    assertThat(toString(query))
+        .isEqualTo(
+            "select survey.NAME from SURVEY survey "
+                + "order by survey.NAME asc into outfile 'o'' into outfile ''x'");
+  }
+
+  @Test
+  public void intoDumpfile_path_with_quote() {
+    query.intoDumpfile(new File("o'x"));
+    assertThat(toString(query))
+        .isEqualTo(
+            "select survey.NAME from SURVEY survey "
+                + "order by survey.NAME asc into dumpfile 'o''x'");
   }
 
   @Test

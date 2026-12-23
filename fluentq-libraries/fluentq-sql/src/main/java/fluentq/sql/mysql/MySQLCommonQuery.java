@@ -3,6 +3,7 @@ package fluentq.sql.mysql;
 import fluentq.core.JoinFlag;
 import fluentq.core.QueryFlag.Position;
 import fluentq.sql.FlaggedSQLQuery;
+import fluentq.sql.MySQLTemplates;
 import java.io.File;
 
 /**
@@ -82,7 +83,7 @@ public interface MySQLCommonQuery<Q extends MySQLCommonQuery<Q>> extends Flagged
    * @return the current object
    */
   default Q intoDumpfile(File file) {
-    return addFlag(Position.END, "\ninto dumpfile '" + file.getPath() + "'");
+    return addFlag(Position.END, "\ninto dumpfile '" + escapedPath(file) + "'");
   }
 
   /**
@@ -93,7 +94,11 @@ public interface MySQLCommonQuery<Q extends MySQLCommonQuery<Q>> extends Flagged
    * @return the current object
    */
   default Q intoOutfile(File file) {
-    return addFlag(Position.END, "\ninto outfile '" + file.getPath() + "'");
+    return addFlag(Position.END, "\ninto outfile '" + escapedPath(file) + "'");
+  }
+
+  private static String escapedPath(File file) {
+    return MySQLTemplates.DEFAULT.escapeLiteral(file.getPath());
   }
 
   /**
