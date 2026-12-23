@@ -6,7 +6,7 @@ baseurl: "/querydsl"
 
 remote_theme: just-the-docs/just-the-docs@v0.10.0
 
-querydsl_version: "7.1"
+querydsl_version: "7.9"
 group_id: "io.github.openfeign.querydsl"
 
 permalink: pretty
