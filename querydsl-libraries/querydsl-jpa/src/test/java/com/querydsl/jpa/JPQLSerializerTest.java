@@ -30,12 +30,15 @@ import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.SubQueryExpression;
 import com.querydsl.core.types.dsl.*;
 import com.querydsl.jpa.domain.*;
+import com.querydsl.jpa.hibernate.HibernateInsertClause;
+import com.querydsl.jpa.impl.JPAInsertClause;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 
 public class JPQLSerializerTest {
@@ -785,6 +788,80 @@ public class JPQLSerializerTest {
             .withMessageContaining("CVE-2024-49203");
       }
     }
+  }
+
+  @Test
+  void unsafe_insert_column_names_rejected() {
+    var cat = QCat.cat;
+    for (var name : UNSAFE_COLUMN_NAMES) {
+      for (Path<?> column :
+          List.<Path<?>>of(
+              Expressions.stringPath(cat, name),
+              ExpressionUtils.path(Object.class, cat, name),
+              Expressions.stringPath(Expressions.path(Object.class, cat, name), "name"))) {
+        assertThatIllegalStateException()
+            .as(name)
+            .isThrownBy(() -> serializeInsert(cat, column))
+            .withMessageContaining("CVE-2024-49203");
+      }
+    }
+  }
+
+  @Test
+  void unsafe_insert_column_names_rejected_by_insert_clauses() {
+    var cat = QCat.cat;
+    for (var name : UNSAFE_COLUMN_NAMES) {
+      var column = Expressions.stringPath(cat, name);
+      assertThatIllegalStateException()
+          .as(name)
+          .isThrownBy(
+              () ->
+                  new JPAInsertClause(null, cat, HQLTemplates.DEFAULT)
+                      .columns(column)
+                      .values("Bobby")
+                      .toString())
+          .withMessageContaining("CVE-2024-49203");
+      assertThatIllegalStateException()
+          .as(name)
+          .isThrownBy(
+              () ->
+                  new JPAInsertClause(null, cat, HQLTemplates.DEFAULT)
+                      .set(column, "Bobby")
+                      .toString())
+          .withMessageContaining("CVE-2024-49203");
+      assertThatIllegalStateException()
+          .as(name)
+          .isThrownBy(
+              () ->
+                  new HibernateInsertClause((Session) null, cat)
+                      .columns(column)
+                      .select(selectOne().from(cat))
+                      .toString())
+          .withMessageContaining("CVE-2024-49203");
+    }
+  }
+
+  @Test
+  void safe_insert_column_names_serialized() {
+    var cat = QCat.cat;
+    assertThat(serializeInsert(cat, cat.name)).startsWith("insert into Cat (name)");
+    assertThat(serializeInsert(cat, cat.mate.name)).startsWith("insert into Cat (mate.name)");
+    assertThat(serializeInsert(cat, Expressions.stringPath(cat, "mate.name")))
+        .startsWith("insert into Cat (mate.name)");
+    assertThat(serializeInsert(cat, Expressions.stringPath(cat, "nombre\u00f1")))
+        .startsWith("insert into Cat (nombre\u00f1)");
+  }
+
+  private static final List<String> UNSAFE_COLUMN_NAMES =
+      List.of("name)>(1", "name,secret", "name--comment", "name/**/x", "name x", "", "1name");
+
+  private static String serializeInsert(EntityPath<?> entity, Path<?> column) {
+    QueryMetadata md = new DefaultQueryMetadata();
+    md.addJoin(JoinType.DEFAULT, entity);
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.serializeForInsert(
+        md, List.<Path<?>>of(column), Arrays.<Object>asList("Bobby"), null, Collections.emptyMap());
+    return serializer.toString();
   }
 
   @Test
