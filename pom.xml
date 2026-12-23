@@ -223,7 +223,7 @@
     <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
     <go-offline-maven-plugin.version>1.2.8</go-offline-maven-plugin.version>
     <jacoco.version>0.8.16</jacoco.version>
-    <easy-jacoco-maven-plugin.version>0.1.4</easy-jacoco-maven-plugin.version>
+    <easy-jacoco-maven-plugin.version>0.2.0</easy-jacoco-maven-plugin.version>
     <sundr-maven-plugin.version>0.400.1</sundr-maven-plugin.version>
     <sortpom-maven-plugin.version>4.0.0</sortpom-maven-plugin.version>
     <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
