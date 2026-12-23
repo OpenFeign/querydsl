@@ -35,8 +35,12 @@ import com.querydsl.jpa.domain.JobFunction;
 import com.querydsl.jpa.domain.Location;
 import com.querydsl.jpa.domain.QDomesticCat;
 import com.querydsl.jpa.domain.QEmployee;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import org.junit.Test;
 
 public class JPQLSerializerTest {
@@ -73,6 +77,33 @@ public class JPQLSerializerTest {
     serializer.handle(expr);
     assertEquals(
         "case when (cat.toes = ?1) then ?2 when (cat.toes = ?3) then ?4 else 4 end",
+        serializer.toString());
+  }
+
+  @Test
+  public void case1_hibernate_objectConstantWithQuote() throws MalformedURLException {
+    QCat cat = QCat.cat;
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object fallback = "none";
+    Object link = new URL("http://example.com/' end || cat.name || case when 1 = 1 then '' else '");
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(fallback).otherwise(link);
+    serializer.handle(expr);
+    assertEquals(
+        "case when (cat.toes = ?1) then ?2 else"
+            + " 'http://example.com/'' end || cat.name || case when 1 = 1 then '''' else ''' end",
+        serializer.toString());
+  }
+
+  @Test
+  public void caseForEq_hibernate_objectConstantWithQuote() {
+    QCat cat = QCat.cat;
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object fallback = "none";
+    Object link = URI.create("http://example.com/it's");
+    Expression<?> expr = cat.toes.when(2).then(fallback).otherwise(link);
+    serializer.handle(expr);
+    assertEquals(
+        "case when cat.toes = ?1 then ?2 else 'http://example.com/it''s' end",
         serializer.toString());
   }
 
@@ -337,6 +368,40 @@ public class JPQLSerializerTest {
     JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     serializer.visitLiteral(JobFunction.MANAGER);
     assertEquals("com.querydsl.jpa.domain.JobFunction.MANAGER", serializer.toString());
+  }
+
+  @Test
+  public void visitLiteral_object() {
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(Locale.ENGLISH);
+    assertEquals("'en'", serializer.toString());
+  }
+
+  @Test
+  public void visitLiteral_object_with_quote() {
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(URI.create("http://example.com/it's"));
+    assertEquals("'http://example.com/it''s'", serializer.toString());
+  }
+
+  @Test
+  public void visitLiteral_character_quote() {
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral('\'');
+    assertEquals("''''", serializer.toString());
+  }
+
+  @Test
+  public void visitConstant_collectionWithQuote_inHibernateCase() {
+    QCat cat = QCat.cat;
+    JPQLSerializer serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object none = "none";
+    Object links = Arrays.asList(URI.create("http://example.com/it's"));
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(none).otherwise(links);
+    serializer.handle(expr);
+    assertEquals(
+        "case when (cat.toes = ?1) then ?2 else ('http://example.com/it''s') end",
+        serializer.toString());
   }
 
   @Test
