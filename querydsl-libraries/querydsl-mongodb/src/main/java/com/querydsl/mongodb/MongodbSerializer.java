@@ -58,7 +58,7 @@ public abstract class MongodbSerializer implements Visitor<Object, Void> {
     var sort = new BasicDBObject();
     for (OrderSpecifier<?> orderBy : orderBys) {
       Object key = orderBy.getTarget().accept(this, null);
-      sort.append(key.toString(), orderBy.getOrder() == Order.ASC ? 1 : -1);
+      sort.append(requireFieldKey(key.toString()), orderBy.getOrder() == Order.ASC ? 1 : -1);
     }
     return sort;
   }
@@ -85,7 +85,14 @@ public abstract class MongodbSerializer implements Visitor<Object, Void> {
   }
 
   protected String asDBKey(Operation<?> expr, int index) {
-    return (String) asDBValue(expr, index);
+    return requireFieldKey((String) asDBValue(expr, index));
+  }
+
+  private static String requireFieldKey(String key) {
+    if (key != null && key.startsWith(MONGO_EXPR_SYMBOL)) {
+      throw new IllegalStateException("Field path must not start with '$': " + key);
+    }
+    return key;
   }
 
   protected Object asDBValue(Operation<?> expr, int index) {
@@ -556,6 +563,10 @@ public abstract class MongodbSerializer implements Visitor<Object, Void> {
 
   @Override
   public String visit(Path<?> expr, Void context) {
+    return requireFieldKey(keyOf(expr, context));
+  }
+
+  private String keyOf(Path<?> expr, Void context) {
     var metadata = expr.getMetadata();
     if (metadata.getParent() != null) {
       Path<?> parent = metadata.getParent();
