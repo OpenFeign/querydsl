@@ -22,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class MyR2DBCQueryTest {
+  private static final String ESCAPED_SEPARATOR = File.separator.replace("\\", "\\\\");
+
   private R2DBCMySQLQuery<?> query;
 
   private QSurvey survey = new QSurvey("survey");
@@ -240,7 +242,7 @@ public class MyR2DBCQueryTest {
         .isEqualTo(
             "select survey.NAME from SURVEY survey "
                 + "order by survey.NAME asc into outfile 'target"
-                + File.separator
+                + ESCAPED_SEPARATOR
                 + "out'");
   }
 
@@ -251,8 +253,26 @@ public class MyR2DBCQueryTest {
         .isEqualTo(
             "select survey.NAME from SURVEY survey "
                 + "order by survey.NAME asc into dumpfile 'target"
-                + File.separator
+                + ESCAPED_SEPARATOR
                 + "out'");
+  }
+
+  @Test
+  public void intoOutfile_path_with_quote() {
+    query.intoOutfile(new File("o' into outfile 'x"));
+    assertThat(toString(query))
+        .isEqualTo(
+            "select survey.NAME from SURVEY survey "
+                + "order by survey.NAME asc into outfile 'o'' into outfile ''x'");
+  }
+
+  @Test
+  public void intoDumpfile_path_with_quote() {
+    query.intoDumpfile(new File("o'x"));
+    assertThat(toString(query))
+        .isEqualTo(
+            "select survey.NAME from SURVEY survey "
+                + "order by survey.NAME asc into dumpfile 'o''x'");
   }
 
   @Test
