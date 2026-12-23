@@ -33,12 +33,16 @@ import com.querydsl.core.types.SubQueryExpression;
 import com.querydsl.core.types.dsl.*;
 import com.querydsl.jpa.domain.*;
 import com.querydsl.jpa.hibernate.HQLOps;
+import com.querydsl.jpa.hibernate.HibernateInsertClause;
+import com.querydsl.jpa.impl.JPAInsertClause;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import org.hibernate.Session;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -75,6 +79,23 @@ public class JPQLSerializerTest {
     serializer.handle(expr);
     assertThat(serializer.toString())
         .isEqualTo("case when (cat.toes = ?1) then 2 when (cat.toes = ?2) then 3 else 4 end");
+  }
+
+  @Test
+  public void case1_hibernate_objectConstantWithQuote() {
+    var cat = QCat.cat;
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object tag = Locale.of("en", "", "' || (select max(c.name) from Cat c) || '");
+    Object fallback = Locale.of("en", "", "o'brien");
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(tag).otherwise(fallback);
+    serializer.handle(expr);
+    assertThat(serializer.toString())
+        .isEqualTo(
+            """
+            case when (cat.toes = ?1)\
+             then 'en__'' || (select max(c.name) from Cat c) || '''\
+             else 'en__o''brien' end\
+            """);
   }
 
   @Test
@@ -655,6 +676,39 @@ public class JPQLSerializerTest {
   }
 
   @Test
+  public void visitLiteral_object() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(Locale.ENGLISH);
+    assertThat(serializer).hasToString("'en'");
+  }
+
+  @Test
+  public void visitLiteral_object_with_quote() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(new StringBuilder("it's"));
+    assertThat(serializer).hasToString("'it''s'");
+  }
+
+  @Test
+  public void visitLiteral_character_quote() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral('\'');
+    assertThat(serializer).hasToString("''''");
+  }
+
+  @Test
+  public void visitConstant_collectionWithQuote_inHibernateCase() {
+    var cat = QCat.cat;
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object tags = List.of(Locale.of("en", "", "it's"));
+    Object none = List.of();
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(tags).otherwise(none);
+    serializer.handle(expr);
+    assertThat(serializer.toString())
+        .isEqualTo("case when (cat.toes = ?1) then ('en__it''s') else () end");
+  }
+
+  @Test
   public void visitLiteral_enum() {
     var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     serializer.visitLiteral(JobFunction.MANAGER);
@@ -1002,6 +1056,75 @@ public class JPQLSerializerTest {
             .withMessageContaining("CVE-2024-49203");
       }
     }
+  }
+
+  @Test
+  void unsafe_insert_column_names_rejected() {
+    var cat = QCat.cat;
+    for (var name : UNSAFE_COLUMN_NAMES) {
+      for (Path<?> column :
+          List.<Path<?>>of(
+              Expressions.stringPath(cat, name),
+              ExpressionUtils.path(Object.class, cat, name),
+              Expressions.stringPath(Expressions.path(Object.class, cat, name), "name"))) {
+        assertThatIllegalStateException()
+            .as(name)
+            .isThrownBy(() -> serializeInsert(cat, column))
+            .withMessageContaining("CVE-2024-49203");
+      }
+    }
+  }
+
+  @Test
+  void unsafe_insert_column_names_rejected_by_insert_clauses() {
+    var cat = QCat.cat;
+    for (var name : UNSAFE_COLUMN_NAMES) {
+      var column = Expressions.stringPath(cat, name);
+      assertThatIllegalStateException()
+          .as(name)
+          .isThrownBy(() ->
+              new JPAInsertClause(null, cat, HQLTemplates.DEFAULT)
+                  .columns(column)
+                  .values("Bobby")
+                  .toString())
+          .withMessageContaining("CVE-2024-49203");
+      assertThatIllegalStateException()
+          .as(name)
+          .isThrownBy(() ->
+              new JPAInsertClause(null, cat, HQLTemplates.DEFAULT).set(column, "Bobby").toString())
+          .withMessageContaining("CVE-2024-49203");
+      assertThatIllegalStateException()
+          .as(name)
+          .isThrownBy(() ->
+              new HibernateInsertClause((Session) null, cat)
+                  .columns(column)
+                  .select(selectOne().from(cat))
+                  .toString())
+          .withMessageContaining("CVE-2024-49203");
+    }
+  }
+
+  @Test
+  void safe_insert_column_names_serialized() {
+    var cat = QCat.cat;
+    assertThat(serializeInsert(cat, cat.name)).startsWith("insert into Cat (name)");
+    assertThat(serializeInsert(cat, cat.mate.name)).startsWith("insert into Cat (mate.name)");
+    assertThat(serializeInsert(cat, Expressions.stringPath(cat, "mate.name")))
+        .startsWith("insert into Cat (mate.name)");
+    assertThat(serializeInsert(cat, Expressions.stringPath(cat, "nombre\u00f1")))
+        .startsWith("insert into Cat (nombre\u00f1)");
+  }
+
+  private static final List<String> UNSAFE_COLUMN_NAMES =
+      List.of("name)>(1", "name,secret", "name--comment", "name/**/x", "name x", "", "1name");
+
+  private static String serializeInsert(EntityPath<?> entity, Path<?> column) {
+    QueryMetadata md = new DefaultQueryMetadata();
+    md.addJoin(JoinType.DEFAULT, entity);
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.serializeForInsert(
+        md, List.<Path<?>>of(column), Arrays.<Object>asList("Bobby"), null, Collections.emptyMap());
+    return serializer.toString();
   }
 
   @Test
