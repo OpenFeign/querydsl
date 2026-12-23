@@ -11,7 +11,7 @@
 
   <groupId>io.github.openfeign.querydsl</groupId>
   <artifactId>querydsl-sql</artifactId>
-  <version>5.6.2</version>
+  <version>5.6.5</version>
   <packaging>jar</packaging>
   <name>Querydsl - SQL support</name>
   <description>SQL support for Querydsl</description>
@@ -32,7 +32,7 @@
     <dependency>
       <groupId>io.github.openfeign.querydsl</groupId>
       <artifactId>querydsl-core</artifactId>
-      <version>${project.parent.version}</version>
+      <version>5.6.3</version>
     </dependency>
 
     <dependency>
@@ -159,7 +159,7 @@
     <dependency>
       <groupId>io.github.openfeign.querydsl</groupId>
       <artifactId>querydsl-core</artifactId>
-      <version>${project.parent.version}</version>
+      <version>5.6.3</version>
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>
