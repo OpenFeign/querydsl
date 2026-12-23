@@ -39,6 +39,8 @@ These modules publish artifacts under the legacy `io.github.openfeign.querydsl` 
 </dependency>
 ```
 
+The `io.github.openfeign.querydsl:querydsl-bom` of the same version manages these compatibility artifacts, so an existing BOM import only needs its version raised.
+
 > [!NOTE]
 > All classes in `com.querydsl.*` and `io.github.openfeign.querydsl.*` inside these compatibility artifacts are annotated with `@Deprecated`. Under the hood, they extend/delegate to the corresponding `fluentq.*` classes. This ensures your project compiles and runs exactly as before, while signaling the deprecation in your IDE.
 
@@ -67,6 +69,22 @@ Update your `pom.xml` dependencies to point to the new GAV:
   <artifactId>fluentq-jpa</artifactId>
   <version>8.0</version>
 </dependency>
+```
+
+If you import the BOM, replace `querydsl-bom` with `fluentq-bom`, which manages every `fluentq-*` artifact:
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.openfeign.fluentq</groupId>
+      <artifactId>fluentq-bom</artifactId>
+      <version>8.0</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
 ```
 
 ### 2. Update Package Imports
