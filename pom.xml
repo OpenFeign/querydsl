@@ -152,7 +152,7 @@
     <asm.version>9.11.1</asm.version>
     <querydsl.version>${project.version}</querydsl.version>
 
-    <hibernate-reactive.version>5.1.0.CR3</hibernate-reactive.version>
+    <hibernate-reactive.version>5.1.0.CR4</hibernate-reactive.version>
     <vertx.version>5.2.4</vertx.version>
     <r2dbc-h2.version>1.1.0.RELEASE</r2dbc-h2.version>
     <r2dbc-mysql.version>1.4.3</r2dbc-mysql.version>
@@ -215,7 +215,6 @@
     <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
     <maven-toolchains-plugin.version>3.3.0</maven-toolchains-plugin.version>
     <maven-eclipse-plugin.version>2.10</maven-eclipse-plugin.version>
-    <lifecycle-mapping.version>1.0.0</lifecycle-mapping.version>
     <docker-maven-plugin.version>0.49.0</docker-maven-plugin.version>
     <rewrite-recipe-bom.version>3.37.0</rewrite-recipe-bom.version>
     <maven-plugin.version>4.0.0-beta-3</maven-plugin.version>
