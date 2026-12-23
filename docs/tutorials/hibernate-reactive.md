@@ -27,7 +27,7 @@ database:
 <dependency>
   <groupId>org.hibernate.reactive</groupId>
   <artifactId>hibernate-reactive-core</artifactId>
-  <version>5.1.0.CR3</version>
+  <version>5.1.0.CR4</version>
 </dependency>
 <dependency>
   <groupId>io.vertx</groupId>
