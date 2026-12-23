@@ -124,7 +124,7 @@
     <cassandra-driver.version>4.19.4</cassandra-driver.version>
 
     <r2dbc.version>1.0.0.RELEASE</r2dbc.version>
-    <r2dbc-mssql.version>1.0.7.RELEASE</r2dbc-mssql.version>
+    <r2dbc-mssql.version>1.0.8.RELEASE</r2dbc-mssql.version>
 
     <!-- JPA deps -->
     <hibernate.version>7.4.18.Final</hibernate.version>
