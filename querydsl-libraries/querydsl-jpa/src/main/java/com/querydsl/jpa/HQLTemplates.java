@@ -128,7 +128,6 @@ public class HQLTemplates extends JPQLTemplates {
 
   @Override
   public String asLiteral(Object constant) {
-    // Without a suffix HQL reads an integer literal as Integer and a decimal literal as Double
     if (constant instanceof Long) {
       return constant + "L";
     } else if (constant instanceof BigInteger) {
