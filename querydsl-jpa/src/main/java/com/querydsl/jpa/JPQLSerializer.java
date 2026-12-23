@@ -267,7 +267,9 @@ public class JPQLSerializer extends SerializerBase<JPQLSerializer> {
       if (pathString.length() > 0) {
         pathString.insert(0, '.');
       }
-      pathString.insert(0, path.getMetadata().getName());
+      String name = path.getMetadata().getName();
+      PathBuilderValidator.DEFAULT.validate(path.getType(), name, path.getType());
+      pathString.insert(0, name);
       path = path.getMetadata().getParent();
     }
     return pathString.toString();
