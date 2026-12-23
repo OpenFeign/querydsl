@@ -28,8 +28,12 @@ import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.*;
 import com.querydsl.jpa.domain.*;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import org.junit.Test;
 
 public class JPQLSerializerTest {
@@ -65,6 +69,23 @@ public class JPQLSerializerTest {
     serializer.handle(expr);
     assertThat(serializer.toString())
         .isEqualTo("case when (cat.toes = ?1) then 2 when (cat.toes = ?2) then 3 else 4 end");
+  }
+
+  @Test
+  public void case1_hibernate_objectConstantWithQuote() throws MalformedURLException {
+    var cat = QCat.cat;
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object link = new URL("http://example.com/' || (select max(c.name) from Cat c) || '");
+    Object fallback = new URL("http://example.com/o'brien");
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(link).otherwise(fallback);
+    serializer.handle(expr);
+    assertThat(serializer.toString())
+        .isEqualTo(
+            """
+            case when (cat.toes = ?1)\
+             then 'http://example.com/'' || (select max(c.name) from Cat c) || '''\
+             else 'http://example.com/o''brien' end\
+            """);
   }
 
   @Test
@@ -332,6 +353,39 @@ public class JPQLSerializerTest {
     var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     serializer.visitLiteral("abc''def");
     assertThat(serializer).hasToString("'abc''''def'");
+  }
+
+  @Test
+  public void visitLiteral_object() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(Locale.ENGLISH);
+    assertThat(serializer).hasToString("'en'");
+  }
+
+  @Test
+  public void visitLiteral_object_with_quote() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral(URI.create("http://example.com/it's"));
+    assertThat(serializer).hasToString("'http://example.com/it''s'");
+  }
+
+  @Test
+  public void visitLiteral_character_quote() {
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    serializer.visitLiteral('\'');
+    assertThat(serializer).hasToString("''''");
+  }
+
+  @Test
+  public void visitConstant_collectionWithQuote_inHibernateCase() {
+    var cat = QCat.cat;
+    var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
+    Object links = List.of(URI.create("http://example.com/it's"));
+    Object none = List.of();
+    Expression<?> expr = Expressions.cases().when(cat.toes.eq(2)).then(links).otherwise(none);
+    serializer.handle(expr);
+    assertThat(serializer.toString())
+        .isEqualTo("case when (cat.toes = ?1) then ('http://example.com/it''s') else () end");
   }
 
   @Test
