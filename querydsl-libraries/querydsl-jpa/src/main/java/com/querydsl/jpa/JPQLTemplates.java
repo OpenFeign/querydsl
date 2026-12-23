@@ -215,7 +215,7 @@ public class JPQLTemplates extends Templates {
     } else if (constant instanceof Enum<?> enumConstant) {
       return enumConstant.getDeclaringClass().getName() + "." + enumConstant.name();
     } else {
-      return "'" + constant.toString() + "'";
+      return "'" + constant.toString().replace("'", "''") + "'";
     }
   }
 
