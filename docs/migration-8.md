@@ -35,7 +35,7 @@ These modules publish artifacts under the legacy `io.github.openfeign.querydsl` 
 <dependency>
   <groupId>io.github.openfeign.querydsl</groupId>
   <artifactId>querydsl-jpa</artifactId>
-  <version>8.0</version>
+  <version>{{ site.fluentq_version }}</version>
 </dependency>
 ```
 
@@ -67,7 +67,7 @@ Update your `pom.xml` dependencies to point to the new GAV:
 <dependency>
   <groupId>io.github.openfeign.fluentq</groupId>
   <artifactId>fluentq-jpa</artifactId>
-  <version>8.0</version>
+  <version>{{ site.fluentq_version }}</version>
 </dependency>
 ```
 
@@ -79,7 +79,7 @@ If you import the BOM, replace `querydsl-bom` with `fluentq-bom`, which manages 
     <dependency>
       <groupId>io.github.openfeign.fluentq</groupId>
       <artifactId>fluentq-bom</artifactId>
-      <version>8.0</version>
+      <version>{{ site.fluentq_version }}</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -216,12 +216,12 @@ Since this migration is a mechanical rename of dependencies and package prefixes
 Use the following prompt in your AI assistant to migrate your repository:
 
 ````markdown
-I want to migrate this project from Querydsl to fluentQ (version 8.0). Please scan and refactor the codebase with the following rules:
+I want to migrate this project from Querydsl to fluentQ (version {{ site.fluentq_version }}). Please scan and refactor the codebase with the following rules:
 
 1. **Maven Dependencies (pom.xml)**:
    - Change parent/dependency Group ID from `io.github.openfeign.querydsl` to `io.github.openfeign.fluentq`.
    - Rename dependency/plugin Artifact IDs starting with `querydsl-` to `fluentq-` (e.g. `querydsl-jpa` to `fluentq-jpa`, `querydsl-apt` to `fluentq-apt`).
-   - Set the version of all these dependencies/plugins to `8.0`.
+   - Set the version of all these dependencies/plugins to `{{ site.fluentq_version }}`.
 
 2. **Java / Kotlin / Scala Source Files**:
    - In package declarations and imports, replace all occurrences of `com.querydsl` with `fluentq`.
