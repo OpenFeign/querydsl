@@ -32,6 +32,8 @@ import com.querydsl.jpa.domain4.QBookMark;
 import com.querydsl.jpa.domain4.QBookVersion;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.util.*;
 import java.util.Calendar;
 import java.util.Map.Entry;
@@ -526,6 +528,33 @@ public abstract class AbstractJPATest {
 
     query().from(cat, cat2).orderBy(casex.asc()).select(cat.id, cat2.id).fetch();
     query().from(cat, cat2).orderBy(casex.desc()).select(cat.id, cat2.id).fetch();
+  }
+
+  @Test
+  @NoEclipseLink
+  @NoOpenJPA
+  @NoBatooJPA
+  public void caseBuilder_objectResultWithQuote() throws MalformedURLException {
+    Object fallback = "none";
+    Object link = new URL("http://example.com/' end || cat.name || case when 1 = 1 then '' else '");
+    Expression<Object> value =
+        new CaseBuilder().when(cat.name.eq("Ruth123")).then(fallback).otherwise(link);
+
+    Object selected = query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst();
+
+    assertEquals(link.toString(), selected.toString());
+  }
+
+  @Test
+  @NoEclipseLink
+  @NoOpenJPA
+  @NoBatooJPA
+  public void caseBuilder_stringResultWithQuoteAndBackslash() {
+    String text = "\\' end || cat.name || case when 1 = 1 then '' else 'x\\";
+    Expression<String> value =
+        new CaseBuilder().when(cat.name.eq("Ruth123")).then("none").otherwise(text);
+
+    assertEquals(text, query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst());
   }
 
   @Test
