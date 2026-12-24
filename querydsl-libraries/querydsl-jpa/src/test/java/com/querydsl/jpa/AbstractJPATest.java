@@ -1935,6 +1935,18 @@ public abstract class AbstractJPATest {
   }
 
   @Test
+  @NoBatooJPA
+  public void not_in_empty_function() {
+    var count = query().from(cat).fetchCount();
+    assertThat(
+            query()
+                .from(cat)
+                .where(cat.name.lower().notIn(Collections.<String>emptyList()))
+                .fetchCount())
+        .isEqualTo(count);
+  }
+
+  @Test
   public void null_as_uniqueResult() {
     assertThat(
             query()
