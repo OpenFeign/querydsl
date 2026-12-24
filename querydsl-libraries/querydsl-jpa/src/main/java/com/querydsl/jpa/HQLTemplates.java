@@ -17,6 +17,13 @@ import com.querydsl.core.types.Operator;
 import com.querydsl.core.types.Ops;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -30,6 +37,19 @@ import java.util.Map;
  * @author tiwe
  */
 public class HQLTemplates extends JPQLTemplates {
+
+  private static final DateTimeFormatter DATE_TIME_LITERAL =
+      new DateTimeFormatterBuilder()
+          .append(DateTimeFormatter.ISO_LOCAL_DATE)
+          .appendLiteral(' ')
+          .append(DateTimeFormatter.ISO_LOCAL_TIME)
+          .toFormatter();
+
+  private static final DateTimeFormatter OFFSET_DATE_TIME_LITERAL =
+      new DateTimeFormatterBuilder()
+          .append(DATE_TIME_LITERAL)
+          .appendOffset("+HH:MM", "+00:00")
+          .toFormatter();
 
   private static final QueryHandler QUERY_HANDLER;
 
@@ -134,6 +154,22 @@ public class HQLTemplates extends JPQLTemplates {
       return constant + "BI";
     } else if (constant instanceof BigDecimal bigDecimal) {
       return bigDecimal.toPlainString() + "BD";
+    } else if (constant instanceof java.sql.Date) {
+      return "{d '" + constant + "'}";
+    } else if (constant instanceof java.sql.Time) {
+      return "{t '" + constant + "'}";
+    } else if (constant instanceof Timestamp) {
+      return "{ts '" + constant + "'}";
+    } else if (constant instanceof java.util.Date date) {
+      return "{ts '" + new Timestamp(date.getTime()) + "'}";
+    } else if (constant instanceof LocalDate date) {
+      return "{" + DateTimeFormatter.ISO_LOCAL_DATE.format(date) + "}";
+    } else if (constant instanceof LocalTime time) {
+      return "{" + DateTimeFormatter.ISO_LOCAL_TIME.format(time) + "}";
+    } else if (constant instanceof LocalDateTime dateTime) {
+      return "{" + DATE_TIME_LITERAL.format(dateTime) + "}";
+    } else if (constant instanceof OffsetDateTime dateTime) {
+      return "{" + OFFSET_DATE_TIME_LITERAL.format(dateTime) + "}";
     }
     return super.asLiteral(constant);
   }
