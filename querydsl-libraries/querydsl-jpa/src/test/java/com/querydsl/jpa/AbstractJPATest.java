@@ -103,6 +103,7 @@ import java.math.BigInteger;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -764,6 +765,41 @@ public abstract class AbstractJPATest {
 
     assertThat(query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst())
         .isEqualByComparingTo(amount);
+  }
+
+  @Test
+  @NoEclipseLink
+  public void caseBuilder_localDateResult() {
+    var value =
+        new CaseBuilder()
+            .when(cat.name.eq("Bob123"))
+            .then(LocalDate.of(2020, 1, 2))
+            .otherwise(LocalDate.of(2021, 3, 4));
+
+    assertThat(query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst())
+        .isEqualTo(LocalDate.of(2020, 1, 2));
+  }
+
+  @Test
+  @NoEclipseLink
+  public void caseBuilder_localDateTimeResult() {
+    var value =
+        new CaseBuilder()
+            .when(cat.name.eq("Bob123"))
+            .then(LocalDateTime.of(2020, 1, 2, 3, 4, 5))
+            .otherwise(LocalDateTime.of(2021, 3, 4, 5, 6, 7));
+
+    assertThat(query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst())
+        .isEqualTo(LocalDateTime.of(2020, 1, 2, 3, 4, 5));
+  }
+
+  @Test
+  public void caseBuilder_dateResultWithPath() {
+    var date = new Date(java.sql.Timestamp.valueOf("2000-01-02 03:04:05").getTime());
+    var value = new CaseBuilder().when(cat.name.eq("Bob123")).then(date).otherwise(cat.birthdate);
+
+    assertThat(query().from(cat).where(cat.name.eq("Bob123")).select(value).fetchFirst())
+        .hasSameTimeAs(date);
   }
 
   @Test
