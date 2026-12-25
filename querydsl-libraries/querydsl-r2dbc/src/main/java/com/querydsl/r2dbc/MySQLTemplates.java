@@ -80,6 +80,9 @@ public class MySQLTemplates extends SQLTemplates {
     add(Ops.MOD, "{0} % {1}", Precedence.ARITH_HIGH);
     add(Ops.CONCAT, "concat({0}, {1})", -1);
 
+    // length() counts bytes
+    add(Ops.STRING_LENGTH, "char_length({0})");
+
     add(Ops.StringOps.LPAD, "lpad({0},{1},' ')");
     add(Ops.StringOps.RPAD, "rpad({0},{1},' ')");
 

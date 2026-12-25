@@ -2150,6 +2150,25 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
+  @ExcludeIn({CUBRID, DB2, FIREBIRD}) // these test databases count bytes
+  public void string_length_nonAscii() {
+    StringExpression str = Expressions.stringTemplate("'Zürich, Genève'");
+
+    assertThat(firstResult(str.length())).isEqualTo(Integer.valueOf(14));
+    assertThat(firstResult(str.substring(str.length().subtract(3)))).isEqualTo("ève");
+  }
+
+  @Test
+  @ExcludeIn({CUBRID, DB2, FIREBIRD, TURSO})
+  public void string_indexOf_nonAscii() {
+    StringExpression str = Expressions.stringTemplate("'Zürich, Genève'");
+
+    assertThat(firstResult(str.indexOf("G"))).isEqualTo(Integer.valueOf(8));
+    assertThat(firstResult(str.indexOf("v", 9))).isEqualTo(Integer.valueOf(12));
+    assertThat(firstResult(str.substring(str.indexOf("G")))).isEqualTo("Genève");
+  }
+
+  @Test
   public void stringFunctions2() throws SQLException {
     for (BooleanExpression where :
         Arrays.asList(

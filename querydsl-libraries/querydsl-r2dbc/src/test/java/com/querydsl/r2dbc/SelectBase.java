@@ -2298,6 +2298,14 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
+  public void string_length_nonAscii() {
+    StringExpression str = Expressions.stringTemplate("'Zürich, Genève'");
+
+    assertEquals(Integer.valueOf(14), firstResult(str.length()));
+    assertEquals("ève", firstResult(str.substring(str.length().subtract(3))));
+  }
+
+  @Test
   public void stringFunctions2() {
     for (BooleanExpression where :
         Arrays.asList(
