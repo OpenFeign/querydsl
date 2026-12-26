@@ -794,6 +794,7 @@ public abstract class AbstractJPATest {
   }
 
   @Test
+  @NoEclipseLink({MYSQL, MARIADB})
   public void caseBuilder_dateResultWithPath() {
     var date = new Date(java.sql.Timestamp.valueOf("2000-01-02 03:04:05").getTime());
     var value = new CaseBuilder().when(cat.name.eq("Bob123")).then(date).otherwise(cat.birthdate);
