@@ -496,6 +496,13 @@ public class JPQLSerializerTest {
   }
 
   @Test
+  public void not_in_empty_function() {
+    var serializer = new JPQLSerializer(EclipseLinkTemplates.DEFAULT);
+    serializer.handle(Expressions.stringPath("name").lower().notIn(Collections.emptyList()));
+    assertThat(serializer).hasToString("1 <> 2");
+  }
+
+  @Test
   public void neAny_collection() {
     var serializer = new JPQLSerializer(HQLTemplates.DEFAULT);
     var kitten = new QCat("kitten");

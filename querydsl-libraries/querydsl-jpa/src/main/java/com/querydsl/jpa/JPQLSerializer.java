@@ -685,6 +685,13 @@ public class JPQLSerializer extends SerializerBase<JPQLSerializer> {
     } else if (operator == Ops.IN || operator == Ops.NOT_IN) {
       if (args.get(1) instanceof Path) {
         visitAnyInPath(type, operator, args);
+      } else if (args.get(1) instanceof Constant<?> constant
+          && constant.getConstant() instanceof Collection<?> collection
+          && collection.isEmpty()) {
+        super.visitOperation(
+            type,
+            operator == Ops.IN ? Ops.EQ : Ops.NE,
+            Arrays.asList(Expressions.ONE, Expressions.TWO));
       } else if (args.get(0) instanceof Path && args.get(1) instanceof Constant<?>) {
         visitPathInCollection(type, operator, args);
       } else {
@@ -772,10 +779,7 @@ public class JPQLSerializer extends SerializerBase<JPQLSerializer> {
     Path<?> lhs = (Path<?>) args.get(0);
     @SuppressWarnings("unchecked")
     Constant<? extends Collection<?>> rhs = (Constant<? extends Collection<?>>) args.get(1);
-    if (rhs.getConstant().isEmpty()) {
-      operator = operator == Ops.IN ? Ops.EQ : Ops.NE;
-      args = Arrays.<Expression<?>>asList(Expressions.ONE, Expressions.TWO);
-    } else if (entityManager != null
+    if (entityManager != null
         && !templates.isPathInEntitiesSupported()
         && args.get(0).getType().isAnnotationPresent(Entity.class)) {
       final var metamodel = entityManager.getMetamodel();
