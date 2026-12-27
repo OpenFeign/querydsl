@@ -112,6 +112,20 @@ public class OracleTemplatesTest extends AbstractSQLTemplatesTest {
   }
 
   @Test
+  public void string_indexOf_counts_characters() {
+    query.select(survey1.name.indexOf(survey1.name2)).from(survey1);
+    assertThat(query.toString())
+        .isEqualTo("select instr(survey1.NAME,survey1.NAME2)-1 from SURVEY survey1");
+  }
+
+  @Test
+  public void string_indexOf_from_position_counts_characters() {
+    query.select(survey1.name.indexOf(survey1.name2, 3)).from(survey1);
+    assertThat(query.toString())
+        .isEqualTo("select instr(survey1.NAME,survey1.NAME2,?)-1 from SURVEY survey1");
+  }
+
+  @Test
   public void precedence() {
     // +, - (as unary operators), PRIOR, CONNECT_BY_ROOT  identity, negation, location in hierarchy
     var p1 = getPrecedence(Ops.NEGATE);
