@@ -767,6 +767,20 @@ public abstract class SelectBase extends AbstractBaseTest {
   }
 
   @Test
+  @IncludeIn({POSTGRESQL, COCKROACHDB, DUCKDB})
+  public void date_diff_across_midnight() {
+    var evening = LocalDateTime.of(2026, 3, 1, 23, 30);
+    var morning =
+        Expressions.dateTimeTemplate(LocalDateTime.class, "timestamp '2026-03-02 01:00:00'");
+
+    var expected = Map.of(DatePart.hour, 1, DatePart.minute, 90, DatePart.second, 5400);
+    expected.forEach((unit, diff) -> {
+      assertThat(firstResult(SQLExpressions.datediff(unit, evening, morning))).isEqualTo(diff);
+      assertThat(firstResult(SQLExpressions.datediff(unit, morning, evening))).isEqualTo(-diff);
+    });
+  }
+
+  @Test
   @ExcludeIn({SQLITE, H2, TURSO}) // FIXME
   public void date_trunc() {
     var expr = DateTimeExpression.currentTimestamp();

@@ -70,11 +70,19 @@ public class CockroachDBTemplatesTest extends PostgreSQLTemplatesTest {
         "cast(trunc(" + completedMonths + " / 12) as int8)");
   }
 
+  @Override
   @Test
-  public void secondDiffUsesElapsedTime() {
+  public void datediff_uses_elapsed_time() {
+    var elapsed = "extract(epoch from (cast(b as timestamptz) - cast(a as timestamptz)))";
     assertSerialized(
         SQLExpressions.datediff(DatePart.second, datePath("a"), datePath("b")),
-        "cast(trunc(extract(epoch from (cast(b as timestamptz) - cast(a as timestamptz)))) as int8)");
+        "cast(trunc(" + elapsed + ") as int8)");
+    assertSerialized(
+        SQLExpressions.datediff(DatePart.minute, datePath("a"), datePath("b")),
+        "cast(trunc(" + elapsed + " / 60) as int8)");
+    assertSerialized(
+        SQLExpressions.datediff(DatePart.hour, datePath("a"), datePath("b")),
+        "cast(trunc(" + elapsed + " / 3600) as int8)");
   }
 
   private static DatePath<LocalDate> datePath(String name) {

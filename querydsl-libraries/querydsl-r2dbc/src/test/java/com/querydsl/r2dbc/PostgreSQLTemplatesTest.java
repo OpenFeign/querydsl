@@ -18,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.sql.DatePart;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 public class PostgreSQLTemplatesTest extends AbstractSQLTemplatesTest {
@@ -56,6 +58,20 @@ public class PostgreSQLTemplatesTest extends AbstractSQLTemplatesTest {
             union
             (select 3)\
             """);
+  }
+
+  @Test
+  public void datediff_uses_elapsed_time() {
+    var start = Expressions.dateTimePath(LocalDateTime.class, "a");
+    var end = Expressions.dateTimePath(LocalDateTime.class, "b");
+    var elapsed =
+        "cast(extract(epoch from case when true then b else a end)"
+            + " - extract(epoch from case when true then a else b end) as float8)";
+    assertSerialized(R2DBCExpressions.datediff(DatePart.second, start, end), elapsed);
+    assertSerialized(
+        R2DBCExpressions.datediff(DatePart.minute, start, end), "trunc(" + elapsed + " / 60)");
+    assertSerialized(
+        R2DBCExpressions.datediff(DatePart.hour, start, end), "trunc(" + elapsed + " / 3600)");
   }
 
   @Test
