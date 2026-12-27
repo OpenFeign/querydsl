@@ -56,6 +56,12 @@ public class MySQLTemplatesTest extends AbstractSQLTemplatesTest {
   }
 
   @Test
+  public void string_length_counts_characters() {
+    query.select(survey1.name.length()).from(survey1);
+    assertThat(query.toString()).isEqualTo("select char_length(survey1.NAME) from SURVEY survey1");
+  }
+
+  @Test
   public void precedence() {
     // INTERVAL
     // BINARY, COLLATE
