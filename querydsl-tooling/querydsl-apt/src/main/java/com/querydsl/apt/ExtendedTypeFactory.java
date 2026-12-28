@@ -172,7 +172,7 @@ public class ExtendedTypeFactory {
 
         @Override
         public Type visitTypeVariable(TypeVariable typeVariable, Boolean p) {
-          var varName = typeVariable.toString();
+          var varName = typeVariable.asElement().getSimpleName().toString();
           if (typeVariable.getUpperBound() != null) {
             var type = visit(typeVariable.getUpperBound(), p);
             return new TypeExtends(varName, type);
