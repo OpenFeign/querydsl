@@ -207,9 +207,7 @@ class JPAAnnotationProcessorCompileTest {
             """);
 
     Compilation compilation =
-        javac()
-            .withProcessors(new JPAAnnotationProcessor())
-            .compile(nullable, auditable, document);
+        javac().withProcessors(new JPAAnnotationProcessor()).compile(nullable, auditable, document);
 
     CompilationSubject.assertThat(compilation).succeeded();
     CompilationSubject.assertThat(compilation)
