@@ -551,9 +551,10 @@ public abstract class AbstractSQLQuery<T, Q extends AbstractSQLQuery<T, Q>>
           IllegalAccessException,
           InvocationTargetException,
           SQLException {
-    var args = new Object[c.getArgs().size()];
+    var expressions = c.getArgs();
+    var args = new Object[expressions.size()];
     for (var i = 0; i < args.length; i++) {
-      args[i] = get(rs, c.getArgs().get(i), offset + i + 1, c.getArgs().get(i).getType());
+      args[i] = get(rs, expressions.get(i), offset + i + 1, expressions.get(i).getType());
     }
     return c.newInstance(args);
   }
