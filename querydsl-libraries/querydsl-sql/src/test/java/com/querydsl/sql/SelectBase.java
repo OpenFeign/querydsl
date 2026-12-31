@@ -68,6 +68,7 @@ import com.querydsl.core.types.ParamNotSetException;
 import com.querydsl.core.types.Path;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.QBean;
 import com.querydsl.core.types.SubQueryExpression;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Coalesce;
@@ -1792,6 +1793,29 @@ public abstract class SelectBase extends AbstractBaseTest {
       System.out.println(names.next());
     }
     names.close();
+  }
+
+  @Test
+  public void qBean_iterate_reuses_arguments() throws IOException {
+    final var getArgsCalls = new AtomicLong();
+    var projection =
+        new QBean<Employee>(Employee.class, employee.id, employee.firstname) {
+          @Override
+          public List<Expression<?>> getArgs() {
+            getArgsCalls.incrementAndGet();
+            return super.getArgs();
+          }
+        };
+    var query = query().select(projection).from(employee).where(employee.id.eq(1));
+
+    try (var results = query.iterate()) {
+      getArgsCalls.set(0); // Exclude argument access during query serialization.
+      var row = results.next();
+
+      assertThat(row.getId()).isEqualTo(1);
+      assertThat(row.getFirstname()).isEqualTo("Mike");
+      assertThat(getArgsCalls.get()).isEqualTo(1);
+    }
   }
 
   @Test
