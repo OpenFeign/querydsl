@@ -160,4 +160,59 @@ class JPAAnnotationProcessorCompileTest {
     assertThat(compilation.generatedSourceFile("test.QBaseEntity")).isPresent();
     assertThat(compilation.generatedSourceFile("test.QOrder")).isPresent();
   }
+
+  @Test
+  void typeUseAnnotatedTypeVariableInGenericSupertype_isResolved() {
+    JavaFileObject nullable =
+        JavaFileObjects.forSourceString(
+            "test.Nullable",
+            """
+            package test;
+
+            import java.lang.annotation.ElementType;
+            import java.lang.annotation.Retention;
+            import java.lang.annotation.RetentionPolicy;
+            import java.lang.annotation.Target;
+
+            @Target(ElementType.TYPE_USE)
+            @Retention(RetentionPolicy.RUNTIME)
+            public @interface Nullable {}
+            """);
+    JavaFileObject auditable =
+        JavaFileObjects.forSourceString(
+            "test.Auditable",
+            """
+            package test;
+
+            import jakarta.persistence.MappedSuperclass;
+
+            @MappedSuperclass
+            public class Auditable<T> {
+              @Nullable private T createdBy;
+            }
+            """);
+    JavaFileObject document =
+        JavaFileObjects.forSourceString(
+            "test.Document",
+            """
+            package test;
+
+            import jakarta.persistence.Entity;
+            import jakarta.persistence.Id;
+
+            @Entity
+            public class Document extends Auditable<String> {
+              @Id public Long id;
+            }
+            """);
+
+    Compilation compilation =
+        javac().withProcessors(new JPAAnnotationProcessor()).compile(nullable, auditable, document);
+
+    CompilationSubject.assertThat(compilation).succeeded();
+    CompilationSubject.assertThat(compilation)
+        .generatedSourceFile("test.QDocument")
+        .contentsAsUtf8String()
+        .contains("StringPath createdBy");
+  }
 }
