@@ -247,55 +247,49 @@ public final class CollQueryFunctions {
   }
 
   public static boolean like(final String str, String like) {
-    final var pattern = new StringBuilder(like.length() + 4);
-    for (var i = 0; i < like.length(); i++) {
-      final var ch = like.charAt(i);
-      if (ch == '%') {
-        pattern.append(".*");
-        continue;
-      } else if (ch == '_') {
-        pattern.append('.');
-        continue;
-      } else if (ch == '.' || ch == '$' || ch == '^') {
-        pattern.append('\\');
-      }
-      pattern.append(ch);
-    }
-    if (pattern.toString().equals(like)) {
-      return str.equals(like);
-    } else {
-      return str.matches(pattern.toString());
-    }
+    return matchesLike(str, like, null, false);
   }
 
   public static boolean like(String str, String like, char escape) {
-    return like(str, like);
+    return matchesLike(str, like, escape, false);
   }
 
   public static boolean likeIgnoreCase(String str, String like) {
-    final var pattern = new StringBuilder(like.length() + 4);
-    for (var i = 0; i < like.length(); i++) {
-      final var ch = like.charAt(i);
-      if (ch == '%') {
-        pattern.append(".*");
-        continue;
-      } else if (ch == '_') {
-        pattern.append('.');
-        continue;
-      } else if (ch == '.' || ch == '$' || ch == '^') {
-        pattern.append('\\');
-      }
-      pattern.append(ch);
-    }
-    if (pattern.toString().equals(like)) {
-      return str.equalsIgnoreCase(like);
-    } else {
-      return Pattern.compile(pattern.toString(), Pattern.CASE_INSENSITIVE).matcher(str).matches();
-    }
+    return matchesLike(str, like, null, true);
   }
 
   public static boolean likeIgnoreCase(String str, String like, char escape) {
-    return likeIgnoreCase(str, like);
+    return matchesLike(str, like, escape, true);
+  }
+
+  private static boolean matchesLike(
+      String str, String like, @Nullable Character escape, boolean ignoreCase) {
+    if (like.indexOf('%') < 0
+        && like.indexOf('_') < 0
+        && (escape == null || like.indexOf(escape) < 0)) {
+      return ignoreCase ? str.equalsIgnoreCase(like) : str.equals(like);
+    }
+
+    var regex = new StringBuilder(like.length());
+    var literalStart = 0;
+    for (var i = 0; i < like.length(); i++) {
+      var ch = like.charAt(i);
+      if (escape != null && ch == escape) {
+        if (i + 1 < like.length()) {
+          regex.append(Pattern.quote(like.substring(literalStart, i)));
+          // Keep the escaped character in the next literal segment.
+          i++;
+          literalStart = i;
+        }
+      } else if (ch == '%' || ch == '_') {
+        regex.append(Pattern.quote(like.substring(literalStart, i)));
+        regex.append(ch == '%' ? ".*" : ".");
+        literalStart = i + 1;
+      }
+    }
+    regex.append(Pattern.quote(like.substring(literalStart)));
+    var flags = Pattern.DOTALL | (ignoreCase ? Pattern.CASE_INSENSITIVE : 0);
+    return Pattern.compile(regex.toString(), flags).matcher(str).matches();
   }
 
   public static <T> T get(Object parent, String f) {
