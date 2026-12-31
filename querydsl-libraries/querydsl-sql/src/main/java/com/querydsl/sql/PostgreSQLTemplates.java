@@ -160,9 +160,11 @@ public class PostgreSQLTemplates extends SQLTemplates {
     var monthsDiff = "(" + yearsDiff + " * 12 + date_part('month', age({1}, {0})))";
     var weeksDiff = "trunc((cast({1} as date) - cast({0} as date))/7)";
     var daysDiff = "(cast({1} as date) - cast({0} as date))";
-    var hoursDiff = "(" + daysDiff + " * 24 + date_part('hour', age({1}, {0})))";
-    var minutesDiff = "(" + hoursDiff + " * 60 + date_part('minute', age({1}, {0})))";
-    var secondsDiff = "(" + minutesDiff + " * 60 + date_part('second', age({1}, {0})))";
+    var startEpoch = "extract(epoch from case when true then {0} else {1} end)";
+    var endEpoch = "extract(epoch from case when true then {1} else {0} end)";
+    var secondsDiff = "cast(" + endEpoch + " - " + startEpoch + " as float8)";
+    var minutesDiff = "trunc(" + secondsDiff + " / 60)";
+    var hoursDiff = "trunc(" + secondsDiff + " / 3600)";
 
     add(Ops.DateTimeOps.DIFF_YEARS, yearsDiff);
     add(Ops.DateTimeOps.DIFF_MONTHS, monthsDiff);
